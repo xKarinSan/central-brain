@@ -1,0 +1,40 @@
+# Decisions
+
+Running log of product and technical decisions. Newest entries go at the bottom of each section.
+
+## Scope
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| D1 | 2026-11-28 | Current focus is the UI only. The AI agent harness (FlightLLM, URL ingestion, search/chat, browser sandbox) is out of scope until the UI is in place. | Get the notes and diagram experience right first. |
+| D2 | 2026-11-28 | Plans are split into three docs: Foundations (home + folders), Notes, Diagrams. They live in `docs/plans/` and are filed under `backlog/` until work starts. | Matches the three areas of the Frontend spec. |
+
+## Stack
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| D3 | 2026-11-28 | Electron with electron-vite. | Faster development; performance is not the top priority at this stage (Frontend spec). |
+| D4 | 2026-11-28 | Renderer: React 18, TypeScript (strict), Tailwind, Zustand. | Best ecosystem fit for Excalidraw and block editors. |
+| D5 | 2026-11-28 | Notes editor: TipTap. | Headless, so it can match the custom UI in the designs; Markdown round-trip via `tiptap-markdown`. |
+| D6 | 2026-11-28 | Diagrams: embed the official `@excalidraw/excalidraw`, restyled to match design 03. | Native `.excalidraw` schema and built-in PNG export. |
+
+## Storage
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| D7 | 2026-11-28 | Notes are Markdown (`main.md`) in a UUID folder; child pages nest as UUID subfolders; images go in `files/`. Diagrams are `.excalidraw` files. | Stored locally and readable without the app. |
+| D8 | 2026-11-28 | `index.json` is a cache. Files on disk are the source of truth and the index is rebuilt at startup if missing or stale. | Robust against outside edits. |
+| D9 | 2026-11-28 | Soft-deleted items keep their files (including images); only hard delete removes them from disk. | Allows restoration. |
+
+## Behaviour
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| D10 | 2026-11-28 | "Creates a new page in the same markdown file" means creating a child page. | Clarified by the user. |
+| D11 | 2026-11-28 | The diagram creation flow uses **New diagram**, not "New notes". | Clarified by the user; matches the designs. |
+| D12 | 2026-11-28 | Trashing the current page redirects to its direct parent; if there is no parent, to Home. | Clarified by the user. |
+| D13 | 2026-11-28 | Diagram text styling is native Excalidraw only (font family, size, alignment). The B/I/S/U row in design 03 is a known gap, not a v1 task. | Clarified by the user. |
+| D14 | 2026-11-28 | Restoring a trashed parent also restores all its children and descendants. Descendants trashed with a parent are not listed separately in Archived. | Clarified by the user. |
+
+## Open
+- Diagram soft-delete state lives in the index only, so the index must also store `deletedAt` for diagrams. Confirm when building `TrashService`.

@@ -1,2 +1,44 @@
-# central-brain
+# Central Brain
 
+A local-first desktop app that keeps your notes and diagrams in one place, with a Notion-quality editor and an Excalidraw-style canvas. An AI agent harness for ingesting content and chatting with your notes is planned, but it is **not** part of the current work.
+
+## Why
+
+- Notes are scattered across paper, Notion and video/article sources, and they get lost or disorganised.
+- Learning sources are diverse (YouTube, Medium, Notion, Hello Interview) and hard to track.
+
+## What it needs to be
+
+- Runs locally on the computer, free to use.
+- Notes stored locally, editable in real time, with a UI comparable to Notion.
+- Diagrams created interactively on the same canvas workflow.
+- Runnable by anyone, not just the author.
+
+## Current focus: the UI (no AI harness yet)
+
+Build the desktop UI first: a Notion-like notes editor plus a diagram canvas over a local vault.
+
+| Area | Choice |
+|---|---|
+| Shell | Electron (electron-vite) |
+| Renderer | React 18, TypeScript (strict), Tailwind, Zustand |
+| Notes | TipTap, stored as Markdown (`main.md`) |
+| Diagrams | `@excalidraw/excalidraw`, stored as `.excalidraw` |
+
+Plans and design references:
+- [docs/plans/README.md](docs/plans/README.md): index of the plan docs (foundations, notes, diagrams)
+- [docs/designs/v1/](docs/designs/v1/): UI designs
+- [docs/decisions.md](docs/decisions.md): decisions made so far
+
+## Later: the agent harness (out of scope for now)
+
+Planned after the UI is in place:
+- A DIY AI agent harness (FlightLLM) that runs locally on the desktop.
+- Notes generation from URLs: YouTube, Medium, Notion, Hello Interview.
+- Searching notes, and starting new chats against them.
+- Tools: a sandboxed web browser the user can watch, search/read/write files, and query history.
+- Exporting notes in various formats, tracked internally.
+
+## Status
+
+Planning. No application code yet.
