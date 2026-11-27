@@ -1,0 +1,99 @@
+# Architecture
+
+Central Brain is a single Electron app: a **modular monolith** split across two processes (renderer and main). The services in the main process are plain TypeScript classes that call each other directly. They are not separate deployable services, and IPC is only the boundary between the renderer and main.
+
+Status key: **built** = exists in the repo, **planned** = described in [plans/executing/01-foundations.md](plans/executing/01-foundations.md).
+
+## Process overview
+
+```mermaid
+flowchart LR
+  subgraph R["Renderer process (React 18, Tailwind, Zustand, React Router)"]
+    UI["Pages and components<br/>AppShell, Sidebar, Home, Archived<br/>(planned)"]
+    Store["Zustand stores<br/>(planned)"]
+    UI --> Store
+  end
+
+  subgraph P["Preload (contextIsolation: true, sandbox: true)"]
+    Bridge["window.api<br/>typed bridge (built)"]
+  end
+
+  subgraph M["Main process (Node)"]
+    IPC["IPC handlers<br/>thin facade (app:getInfo built, vault:* planned)"]
+    Naming["NamingService<br/>(planned)"]
+    Trash["TrashService<br/>(planned)"]
+    Vault["VaultService<br/>scan, index, paths, atomic write<br/>(planned)"]
+    Watcher["File watcher (chokidar)<br/>(planned)"]
+    IPC --> Naming
+    IPC --> Trash
+    IPC --> Vault
+    Naming --> Vault
+    Trash --> Vault
+    Watcher --> Vault
+  end
+
+  Disk[("Vault folder on disk<br/>notes/, diagrams/, .central-brain/index.json")]
+
+  Store -->|"calls"| Bridge
+  Bridge <-->|"ipcRenderer.invoke / ipcMain.handle"| IPC
+  Vault <--> Disk
+  Disk -.->|"outside edits"| Watcher
+  IPC -.->|"events: tree changed"| Bridge
+```
+
+## Layers
+
+| Layer | Responsibility | Talks to |
+|---|---|---|
+| Renderer | UI and view state only. It never sees file paths, only item ids. | `window.api` |
+| Preload | Exposes a typed `window.api` through `contextBridge`. No logic. | Main via `ipcRenderer` |
+| IPC handlers | Validate input and forward to a service. | Services |
+| `NamingService` | `untitled`, `untitled (1)`, ... unique among non-deleted items of the same type. | `VaultService` |
+| `TrashService` | Soft delete and restore cascade to descendants. Purge is a recursive `fs.rm`. | `VaultService` |
+| `VaultService` | The only code that touches the vault on disk. Scan, load and save the index, resolve paths, atomic writes. | Disk |
+| Watcher | Picks up outside edits and refreshes the index and tree. | `VaultService` |
+
+## Shared contract
+
+`src/shared/api.ts` defines the IPC channel names and the `Api` type. Main, preload and renderer all import it, so a channel change that isn't applied everywhere fails the typecheck. New channels are added there first.
+
+## Data on disk
+
+```
+<vault>/
+  .central-brain/index.json     cache of all items (rebuildable)
+  notes/<uuid>/main.md          frontmatter + markdown
+  notes/<uuid>/files/           images
+  notes/<uuid>/<child-uuid>/    child pages nest as subfolders
+  diagrams/<uuid>/main.excalidraw
+  diagrams/<uuid>/metadata.json   name, isDeleted, lastModified, deletedDate
+```
+
+Files on disk are the source of truth. If `index.json` is missing or stale it is rebuilt from the folder tree, note frontmatter and diagram `metadata.json`.
+
+## Create-note flow
+
+```mermaid
+sequenceDiagram
+  participant UI as Renderer (Home)
+  participant API as window.api
+  participant IPC as IPC handler
+  participant N as NamingService
+  participant V as VaultService
+  participant D as Disk
+
+  UI->>API: vault.create("note", parentId?)
+  API->>IPC: invoke vault:create
+  IPC->>N: next free title
+  N->>V: titles of non-deleted notes
+  N-->>IPC: "untitled (1)"
+  IPC->>V: create note with title
+  V->>D: write main.md (temp file, then rename)
+  V->>D: update index.json (temp file, then rename)
+  IPC-->>UI: new id
+  UI->>UI: navigate to the note page
+```
+
+## Future boundary
+
+The planned agent harness (FlightLLM) is out of scope for now. It would be the first real process boundary, for example a separate local process the main process talks to. That is where service-style isolation would start to apply.
