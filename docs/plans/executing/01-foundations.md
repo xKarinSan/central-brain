@@ -90,7 +90,7 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
 - External edits to `main.md` frontmatter: watcher refreshes the index.
 
 ## Milestones
-- [ ] Scaffold + preload bridge
+- [x] Scaffold + preload bridge
 - [ ] Vault picker + VaultService + index rebuild
 - [ ] NamingService + create flows
 - [ ] Sidebar tree
