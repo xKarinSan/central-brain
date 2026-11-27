@@ -91,7 +91,7 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
 
 ## Milestones
 - [x] Scaffold + preload bridge
-- [ ] Vault picker + VaultService + index rebuild
+- [x] Vault picker + VaultService + index rebuild
 - [ ] NamingService + create flows
 - [ ] Sidebar tree
 - [ ] Home page

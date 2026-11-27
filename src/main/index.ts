@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAppIpc } from './ipc/app'
+import { initVault, registerVaultIpc } from './ipc/vault'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -35,7 +36,7 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   electronApp.setAppUserModelId('com.centralbrain.app')
 
   app.on('browser-window-created', (_, window) => {
@@ -43,6 +44,8 @@ app.whenReady().then(() => {
   })
 
   registerAppIpc()
+  registerVaultIpc()
+  await initVault()
   createWindow()
 
   app.on('activate', () => {

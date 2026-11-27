@@ -1,0 +1,205 @@
+import { access, constants, mkdir, readdir, readFile, stat } from 'fs/promises'
+import { join } from 'path'
+import type { DiagramItem, IndexEntry, NoteNode, VaultIndex, VaultTree } from '../../shared/api'
+import { atomicWrite } from './atomicWrite'
+import { parseDiagramMeta } from './diagramMeta'
+import { parseNote } from './frontmatter'
+
+const INDEX_DIR = '.central-brain'
+const INDEX_FILE = 'index.json'
+const NOTE_FILE = 'main.md'
+const ASSET_DIR = 'files'
+const DIAGRAM_FILE = 'main.excalidraw'
+const DIAGRAM_META_FILE = 'metadata.json'
+
+export class VaultService {
+  private index: VaultIndex = {}
+
+  constructor(readonly root: string) {}
+
+  /** True when the folder exists and is readable and writable. */
+  static async isUsable(root: string): Promise<boolean> {
+    try {
+      if (!(await stat(root)).isDirectory()) return false
+      await access(root, constants.R_OK | constants.W_OK)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** Creates the folder layout, rebuilds the index from disk and saves it. */
+  async init(): Promise<void> {
+    await mkdir(join(this.root, 'notes'), { recursive: true })
+    await mkdir(join(this.root, 'diagrams'), { recursive: true })
+    this.index = await this.scan()
+    await this.saveIndex()
+  }
+
+  getIndex(): VaultIndex {
+    return this.index
+  }
+
+  // ---- index file ----
+
+  private get indexPath(): string {
+    return join(this.root, INDEX_DIR, INDEX_FILE)
+  }
+
+  async saveIndex(): Promise<void> {
+    await atomicWrite(this.indexPath, JSON.stringify(this.index, null, 2))
+  }
+
+  // ---- scan ----
+
+  /**
+   * Rebuilds the index from the folder tree: note frontmatter and diagram metadata.json.
+   * The existing index.json is never read, so a missing or corrupt one cannot matter.
+   */
+  async scan(): Promise<VaultIndex> {
+    const next: VaultIndex = {}
+    await this.scanNotes(join(this.root, 'notes'), null, next)
+    await this.scanDiagrams(next)
+    return next
+  }
+
+  private async scanNotes(dir: string, parent: string | null, out: VaultIndex): Promise<void> {
+    let entries
+    try {
+      entries = await readdir(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name === ASSET_DIR) continue
+      const noteDir = join(dir, entry.name)
+      let text: string
+      try {
+        text = await readFile(join(noteDir, NOTE_FILE), 'utf8')
+      } catch {
+        continue // not a note folder
+      }
+      const { meta } = parseNote(text)
+      const record: IndexEntry = {
+        type: 'note',
+        title: meta.title,
+        parent,
+        deleted: meta.deleted
+      }
+      if (meta.deleted) record.deletedAt = meta.deletedAt ?? new Date(0).toISOString()
+      if (meta.lastUpdatedAt) record.lastUpdatedAt = meta.lastUpdatedAt
+      out[entry.name] = record
+      await this.scanNotes(noteDir, entry.name, out)
+    }
+  }
+
+  private async scanDiagrams(out: VaultIndex): Promise<void> {
+    const base = join(this.root, 'diagrams')
+    let entries
+    try {
+      entries = await readdir(base, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const dir = join(base, entry.name)
+      let mtime: string
+      try {
+        mtime = (await stat(join(dir, DIAGRAM_FILE))).mtime.toISOString()
+      } catch {
+        continue // not a diagram folder
+      }
+      let metaText = ''
+      try {
+        metaText = await readFile(join(dir, DIAGRAM_META_FILE), 'utf8')
+      } catch {
+        // missing metadata.json: fall back to defaults below
+      }
+      const meta = parseDiagramMeta(metaText, {
+        name: entry.name,
+        isDeleted: false,
+        lastModified: mtime,
+        deletedDate: null
+      })
+      const record: IndexEntry = {
+        type: 'diagram',
+        title: meta.name,
+        parent: null,
+        deleted: meta.isDeleted,
+        lastUpdatedAt: meta.lastModified
+      }
+      if (meta.deletedDate) record.deletedAt = meta.deletedDate
+      out[entry.name] = record
+    }
+  }
+
+  // ---- paths ----
+
+  /** Folder of a note: notes/<ancestor>/.../<id>. Ancestors come from the in-memory index. */
+  noteDir(id: string): string {
+    const chain: string[] = []
+    const seen = new Set<string>()
+    for (let cur: string | null = id; cur; cur = this.index[cur]?.parent ?? null) {
+      if (seen.has(cur)) throw new Error(`Cycle in note parents at ${cur}`)
+      seen.add(cur)
+      chain.unshift(cur)
+    }
+    return join(this.root, 'notes', ...chain)
+  }
+
+  notePath(id: string): string {
+    return join(this.noteDir(id), NOTE_FILE)
+  }
+
+  diagramDir(id: string): string {
+    return join(this.root, 'diagrams', id)
+  }
+
+  diagramPath(id: string): string {
+    return join(this.diagramDir(id), DIAGRAM_FILE)
+  }
+
+  diagramMetaPath(id: string): string {
+    return join(this.diagramDir(id), DIAGRAM_META_FILE)
+  }
+
+  // ---- tree ----
+
+  /**
+   * A deleted item gets its own Archived row unless it was trashed together with its parent
+   * (same deletedAt, set by the cascade). A child trashed earlier keeps its own row.
+   */
+  isArchiveRoot(id: string): boolean {
+    const item = this.index[id]
+    if (!item?.deleted) return false
+    const parent = item.parent ? this.index[item.parent] : undefined
+    if (!parent?.deleted) return true
+    return parent.deletedAt !== item.deletedAt
+  }
+
+  getTree(): VaultTree {
+    const byParent = new Map<string | null, string[]>()
+    const diagrams: DiagramItem[] = []
+    let archivedCount = 0
+    for (const [id, item] of Object.entries(this.index)) {
+      if (item.deleted) {
+        if (this.isArchiveRoot(id)) archivedCount++
+        continue
+      }
+      if (item.type === 'diagram') {
+        diagrams.push({ id, title: item.title })
+        continue
+      }
+      const siblings = byParent.get(item.parent) ?? []
+      siblings.push(id)
+      byParent.set(item.parent, siblings)
+    }
+    const build = (parent: string | null): NoteNode[] =>
+      (byParent.get(parent) ?? [])
+        .map((id) => ({ id, title: this.index[id].title, children: build(id) }))
+        .sort((a, b) => a.title.localeCompare(b.title))
+    diagrams.sort((a, b) => a.title.localeCompare(b.title))
+    return { notes: build(null), diagrams, archivedCount }
+  }
+}
