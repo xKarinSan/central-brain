@@ -39,6 +39,19 @@ Planned after the UI is in place:
 - Tools: a sandboxed web browser the user can watch, search/read/write files, and query history.
 - Exporting notes in various formats, tracked internally.
 
+## Run it
+
+Needs Node 22.22 or newer.
+
+```bash
+npm install
+npm run dev     # start the app
+npm test        # unit tests
+npm run lint && npm run typecheck
+```
+
+The vault lives in the app's data folder (`%APPDATA%\Central Brain\vault` on Windows, `~/Library/Application Support/Central Brain/vault` on macOS).
+
 ## Status
 
-Planning. No application code yet.
+Foundations are built: app shell, local vault, sidebar, Home, Archived, and a watcher for outside edits. The note editor and the diagram canvas are next. Packaging as an installer is deferred ([decisions](docs/decisions.md), D19).

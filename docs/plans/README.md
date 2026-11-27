@@ -3,7 +3,7 @@
 Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/`.
 
 ## Reading order
-1. [01-foundations.md](backlog/01-foundations.md): app shell, vault/folders, sidebar, Home, Archived
+1. [01-foundations.md](complete/01-foundations.md): app shell, vault/folders, sidebar, Home, Archived
 2. [02-notes.md](backlog/02-notes.md): Markdown block editor (TipTap)
 3. [03-diagrams.md](backlog/03-diagrams.md): Excalidraw canvas
 

@@ -2,7 +2,7 @@
 
 Central Brain is a single Electron app: a **modular monolith** split across two processes (renderer and main). The services in the main process are plain TypeScript classes that call each other directly. They are not separate deployable services, and IPC is only the boundary between the renderer and main.
 
-Status key: **built** = exists in the repo, **planned** = described in [plans/executing/01-foundations.md](plans/executing/01-foundations.md).
+Status key: **built** = exists in the repo, **planned** = described in [plans/complete/01-foundations.md](plans/complete/01-foundations.md).
 
 ## Process overview
 

@@ -1,7 +1,7 @@
 # 03. Diagrams: logic and content
 
 ## Goal
-An Excalidraw-based diagram page in the shell from [01-foundations.md](01-foundations.md), saved as `.excalidraw`, with a custom UI matching the designs.
+An Excalidraw-based diagram page in the shell from [01-foundations.md](../complete/01-foundations.md), saved as `.excalidraw`, with a custom UI matching the designs.
 
 ## Design refs
 - ![Diagram page](../../designs/v1/03%20-%20Diagram%20page.png)

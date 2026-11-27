@@ -9,7 +9,7 @@ A running Electron app with a local vault, a sidebar tree, a Home page and an Ar
 
 ## Scope / out of scope
 In: scaffold, vault storage, index, naming, trash/restore/purge, sidebar, Home, Archived, confirm dialog.
-Out: search (Ctrl K is shown but stubbed), sync, multiple vaults, editors themselves.
+Out: search (Ctrl K is shown but stubbed), sync, multiple vaults, editors themselves, packaging and distribution (deferred, see D19).
 
 ## Project scaffold
 - electron-vite with `main/`, `preload/`, `renderer/`.
@@ -97,7 +97,7 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
 - [x] Home page
 - [x] TrashService + Archived page + confirm dialog
 - [x] Watcher
-- [ ] Packaging smoke test
+- [ ] ~~Packaging smoke test~~ (deferred, see D19)
 
 ## Acceptance criteria
 - Creating three notes in a row yields `untitled`, `untitled (1)`, `untitled (2)`.

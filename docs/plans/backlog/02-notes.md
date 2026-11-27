@@ -1,7 +1,7 @@
 # 02. Notes: logic and content
 
 ## Goal
-A Notion-like Markdown page editor inside the shell from [01-foundations.md](01-foundations.md), with child pages, rich blocks, autosave and export.
+A Notion-like Markdown page editor inside the shell from [01-foundations.md](../complete/01-foundations.md), with child pages, rich blocks, autosave and export.
 
 ## Design refs
 - ![Note page](../../designs/v1/02%20-%20Note%20page.png)
