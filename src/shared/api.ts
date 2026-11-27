@@ -40,10 +40,8 @@ export interface VaultTree {
 }
 
 export type VaultStatus =
-  | { state: 'needs-vault' }
-  /** Saved vault path is missing or unreadable: show the re-pick screen. */
-  | { state: 'unavailable'; path: string }
-  | { state: 'ready'; path: string }
+  /** The vault folder is missing or unreadable: show the re-pick screen. */
+  { state: 'unavailable'; path: string } | { state: 'ready'; path: string }
 
 export const IpcChannels = {
   appGetInfo: 'app:getInfo',

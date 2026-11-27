@@ -1,13 +1,16 @@
 import { app, dialog, ipcMain } from 'electron'
+import { mkdir } from 'fs/promises'
 import { join } from 'path'
 import { IpcChannels, type VaultStatus, type VaultTree } from '../../shared/api'
 import { loadSettings, saveSettings } from '../services/settings'
 import { VaultService } from '../services/VaultService'
 
 let vault: VaultService | null = null
-let status: VaultStatus = { state: 'needs-vault' }
+let status: VaultStatus = { state: 'unavailable', path: '' }
 
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
+/** Default vault: <userData>/vault, e.g. C:\Users\<name>\AppData\Roaming\Central Brain\vault. */
+const defaultVaultPath = (): string => join(app.getPath('userData'), 'vault')
 
 async function open(path: string): Promise<VaultStatus> {
   if (!(await VaultService.isUsable(path))) {
@@ -20,10 +23,23 @@ async function open(path: string): Promise<VaultStatus> {
   return { state: 'ready', path }
 }
 
-/** Opens the vault saved in settings, if any. Call once before the window loads. */
+/**
+ * Opens the vault before the window loads. Uses the default folder inside the app's data folder,
+ * created on first run, unless the user re-picked another folder (saved in settings).
+ */
 export async function initVault(): Promise<void> {
   const { vaultPath } = await loadSettings(settingsFile())
-  status = vaultPath ? await open(vaultPath) : { state: 'needs-vault' }
+  if (vaultPath) {
+    status = await open(vaultPath)
+    return
+  }
+  const path = defaultVaultPath()
+  try {
+    await mkdir(path, { recursive: true })
+  } catch {
+    // open() reports the folder as unavailable
+  }
+  status = await open(path)
 }
 
 export function registerVaultIpc(): void {

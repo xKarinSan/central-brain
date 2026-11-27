@@ -36,6 +36,7 @@ Running log of product and technical decisions. Newest entries go at the bottom 
 | D13 | 2026-11-28 | Diagram text styling is native Excalidraw only (font family, size, alignment). The B/I/S/U row in design 03 is a known gap, not a v1 task. | Clarified by the user. |
 | D14 | 2026-11-28 | Restoring a trashed parent also restores all its children and descendants. Descendants trashed with a parent are not listed separately in Archived. | Clarified by the user. |
 | D15 | 2026-11-28 | Each diagram is `diagrams/<uuid>/main.excalidraw` plus `metadata.json` with `name`, `isDeleted`, `lastModified`, `deletedDate`. Supersedes the single `<uuid>.excalidraw` file and the index-only deleted state. | Keeps the scene file schema-pure while making the index fully rebuildable, and lets the title differ from the id. |
+| D16 | 2026-11-28 | The vault defaults to `<userData>/vault` (`%APPDATA%\Central Brain\vault` on Windows, `~/Library/Application Support/Central Brain/vault` on macOS), created automatically; there is no first-run folder picker. The data folder name is pinned to "Central Brain" in dev and packaged builds. A folder picker only appears when the vault folder is missing or unreadable. Supersedes the first-run picker in the foundations plan. | Zero setup for a local-first app; the user can still find the plain files. |
 
 ## Open
 

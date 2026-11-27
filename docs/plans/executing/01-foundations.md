@@ -17,7 +17,7 @@ Out: search (Ctrl K is shown but stubbed), sync, multiple vaults, editors themse
 - `contextIsolation: true`, `nodeIntegration: false`. The renderer only talks to main through a typed `window.api` defined in preload.
 
 ## Data & storage
-Vault path is picked on first run and saved in app settings. The sidebar header shows "Local vault · [path]".
+The vault defaults to a `vault` folder inside the app's data folder (`app.getPath('userData')`, pinned to "Central Brain"): `%APPDATA%\Central Brain\vault` on Windows, `~/Library/Application Support/Central Brain/vault` on macOS, `~/.config/Central Brain/vault` on Linux. It is created on first run, so there is no first-run picker. The path can be re-picked from the unavailable screen and is then saved in app settings. The sidebar header shows "Local vault · [path]".
 
 ```
 <vault>/
@@ -86,7 +86,7 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
 ## Edge cases
 - Restoring a trashed parent also restores all its children/descendants (confirmed by the user). Descendants trashed along with a parent are not listed separately in Archived, so the parent is the only restore entry point for them. A child trashed on its own earlier keeps its own Archived row; if its parent is trashed later, restoring the parent brings it back with the rest of the subtree.
 - Name collisions are only checked among non-deleted items.
-- Vault folder missing or unreadable: show a re-pick vault screen.
+- Vault folder missing or unreadable: show a re-pick vault screen (this is the only time the folder picker appears).
 - External edits to `main.md` frontmatter: watcher refreshes the index.
 
 ## Milestones

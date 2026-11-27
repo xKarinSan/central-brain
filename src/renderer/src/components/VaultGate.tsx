@@ -5,7 +5,10 @@ interface Props {
   children: (vaultPath: string) => React.ReactNode
 }
 
-/** Renders children only once a usable vault is open; otherwise shows the pick / re-pick screen. */
+/**
+ * Renders children once the vault is open. The vault lives in the app's data folder by default,
+ * so this screen only appears when the vault folder is missing or unreadable.
+ */
 export function VaultGate({ children }: Props): React.JSX.Element {
   const [status, setStatus] = useState<VaultStatus | null>(null)
 
@@ -20,16 +23,11 @@ export function VaultGate({ children }: Props): React.JSX.Element {
   if (!status) return <div className="h-full" />
   if (status.state === 'ready') return <>{children(status.path)}</>
 
-  const unavailable = status.state === 'unavailable'
   return (
     <main className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-      <h1 className="text-2xl font-semibold">
-        {unavailable ? 'Vault folder not found' : 'Choose your vault'}
-      </h1>
+      <h1 className="text-2xl font-semibold">Vault folder not found</h1>
       <p className="max-w-md text-neutral-600">
-        {unavailable
-          ? `Central Brain can't read "${status.path}". Pick the folder again, or choose a different one.`
-          : 'Your notes and diagrams are stored as plain files in a folder on this computer. Pick or create one to get started.'}
+        {`Central Brain can't read "${status.path}". Pick the folder again, or choose a different one.`}
       </p>
       <button
         type="button"

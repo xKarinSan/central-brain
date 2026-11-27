@@ -1,5 +1,5 @@
-appId: com.electron.app
-productName: app
+appId: com.centralbrain.app
+productName: Central Brain
 directories:
   buildResources: build
 files:
