@@ -86,6 +86,15 @@ export interface NoteContent {
   deleted: boolean
 }
 
+/** Image formats a note accepts, by lowercase file extension (no dot). */
+export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] as const
+
+/** Largest image a note accepts, in bytes. */
+export const MAX_IMAGE_BYTES = 25 * 1024 * 1024
+
+/** Scheme that serves note images to the renderer: cb-asset://note/<noteId>/files/<name>. */
+export const ASSET_SCHEME = 'cb-asset'
+
 export type VaultStatus =
   /** The vault folder is missing or unreadable: show the re-pick screen. */
   { state: 'unavailable'; path: string } | { state: 'ready'; path: string }
@@ -106,6 +115,7 @@ export const IpcChannels = {
   vaultListArchived: 'vault:listArchived',
   noteRead: 'note:read',
   noteSave: 'note:save',
+  noteAddImage: 'note:addImage',
   /** Sent from main to the renderer with a VaultChange when the vault changed outside the app. */
   vaultChanged: 'vault:changed'
 } as const
@@ -119,6 +129,11 @@ export interface Api {
     read(id: string): Promise<NoteContent>
     /** Atomic save. Pass `title` to rename. Resolves with the new lastUpdatedAt (ISO). */
     save(id: string, markdown: string, title?: string): Promise<string>
+    /**
+     * Stores an image in `files/` beside the note's main.md. `fileName` only supplies the extension
+     * (png, jpg, gif, webp or svg). Resolves with the relative path to put in the Markdown.
+     */
+    addImage(id: string, bytes: Uint8Array, fileName: string): Promise<string>
   }
   vault: {
     getStatus(): Promise<VaultStatus>

@@ -1,5 +1,7 @@
+import { randomUUID } from 'crypto'
 import { readFile } from 'fs/promises'
-import type { NoteContent } from '../../shared/api'
+import { extname, join } from 'path'
+import { IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, type NoteContent } from '../../shared/api'
 import { atomicWrite } from './atomicWrite'
 import { parseNote, serializeNote } from './frontmatter'
 import type { VaultService } from './VaultService'
@@ -37,5 +39,33 @@ export class NoteService {
       await this.vault.saveIndex()
       return now
     })
+  }
+
+  /** Lowercase extension of an allowed image name, or null. */
+  static imageExtension(fileName: string): string | null {
+    const ext = extname(fileName).slice(1).toLowerCase()
+    return (IMAGE_EXTENSIONS as readonly string[]).includes(ext) ? ext : null
+  }
+
+  /** Copies image bytes into the note's files/ folder under a fresh name. Returns `files/<name>`. */
+  async addImage(id: string, bytes: Uint8Array, fileName: string): Promise<string> {
+    const item = this.vault.getIndex()[id]
+    if (!item || item.type !== 'note') throw new Error(`Unknown note: ${id}`)
+    const ext = NoteService.imageExtension(fileName)
+    if (!ext) throw new Error('Unsupported image type. Use PNG, JPG, GIF, WebP or SVG.')
+    if (bytes.byteLength === 0) throw new Error('The image is empty')
+    if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error('The image is larger than 25 MB')
+    const name = `${randomUUID()}.${ext === 'jpeg' ? 'jpg' : ext}`
+    await atomicWrite(join(this.vault.noteDir(id), 'files', name), bytes)
+    return `files/${name}`
+  }
+
+  /** Absolute path of an image in a note's files/ folder, or null if the request is not valid. */
+  imagePath(id: string, name: string): string | null {
+    const item = this.vault.getIndex()[id]
+    if (!item || item.type !== 'note') return null
+    if (name !== name.replace(/[\\/]/g, '') || name.startsWith('.')) return null
+    if (!NoteService.imageExtension(name)) return null
+    return join(this.vault.noteDir(id), 'files', name)
   }
 }

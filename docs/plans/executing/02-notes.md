@@ -76,7 +76,7 @@ Debounce about 1.5 s after the last change, then `note:save(id, markdown)` write
 - [x] Marks + bubble menu + links
 - [x] Headings, lists, slash menu
 - [x] Child pages + trash redirect + Backspace delete
-- [ ] Images + fullscreen viewer
+- [x] Images + fullscreen viewer
 - [ ] Code blocks + Mermaid
 - [ ] Tables
 - [ ] Link preview card

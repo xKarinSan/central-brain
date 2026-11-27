@@ -5,12 +5,17 @@ import type { AnyExtension } from '@tiptap/core'
 import { Markdown } from 'tiptap-markdown'
 import { ChildPage } from './ChildPage'
 import { ChildPageNode } from './ChildPageNode'
+import { NoteImage } from './Image'
+import { ImageNode } from './ImageNode'
 import { SlashCommand } from './SlashCommand'
 
 /** Shared by the live editor and the round-trip tests, so both parse and serialize the same way. */
-export function baseExtensions(childPage: AnyExtension = ChildPageNode): AnyExtension[] {
+export function baseExtensions(
+  views: { childPage?: AnyExtension; image?: AnyExtension } = {}
+): AnyExtension[] {
   return [
-    childPage,
+    views.childPage ?? ChildPageNode,
+    views.image ?? ImageNode,
     StarterKit.configure({ link: { openOnClick: false, autolink: true } }),
     Highlight,
     Markdown.configure({
@@ -25,7 +30,10 @@ export function baseExtensions(childPage: AnyExtension = ChildPageNode): AnyExte
 
 export function editorExtensions(noteId: string): AnyExtension[] {
   return [
-    ...baseExtensions(ChildPage.configure({ parentId: noteId })),
+    ...baseExtensions({
+      childPage: ChildPage.configure({ parentId: noteId }),
+      image: NoteImage.configure({ noteId })
+    }),
     Placeholder.configure({
       placeholder: ({ node }) => (node.type.name === 'paragraph' ? 'Type / for blocks' : '')
     }),

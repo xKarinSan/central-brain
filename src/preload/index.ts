@@ -7,7 +7,9 @@ const api: Api = {
   },
   note: {
     read: (id) => ipcRenderer.invoke(IpcChannels.noteRead, id),
-    save: (id, markdown, title) => ipcRenderer.invoke(IpcChannels.noteSave, id, markdown, title)
+    save: (id, markdown, title) => ipcRenderer.invoke(IpcChannels.noteSave, id, markdown, title),
+    addImage: (id, bytes, fileName) =>
+      ipcRenderer.invoke(IpcChannels.noteAddImage, id, bytes, fileName)
   },
   vault: {
     getStatus: () => ipcRenderer.invoke(IpcChannels.vaultGetStatus),

@@ -1,4 +1,5 @@
 import type { Editor, Range } from '@tiptap/core'
+import { pickAndInsertImages } from './imageUpload'
 import { findNote } from '../lib/tree'
 import { useVaultStore } from '../store/vaultStore'
 
@@ -70,6 +71,17 @@ export const slashItems: SlashItem[] = [
     icon: '1.',
     keywords: ['ol', 'ordered'],
     run: (e, r) => start(e, r).toggleOrderedList().run()
+  },
+  {
+    title: 'Image',
+    icon: '▣',
+    keywords: ['picture', 'photo', 'upload', 'png', 'jpg'],
+    run: (e, r) => {
+      const noteId = e.extensionManager.extensions.find((x) => x.name === 'image')?.options
+        .noteId as string | undefined
+      e.chain().focus().deleteRange(r).run()
+      if (noteId) pickAndInsertImages(e, noteId)
+    }
   }
 ]
 

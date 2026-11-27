@@ -64,6 +64,14 @@ describe('markdown round trip', () => {
     }
   })
 
+  it('parses an image into a block node with a relative src', () => {
+    const editor = new Editor({ extensions: baseExtensions(), content: '![Shot](files/a.png)' })
+    const doc = editor.getJSON().content
+    editor.destroy()
+    expect(doc).toHaveLength(1)
+    expect(doc?.[0]).toMatchObject({ type: 'image', attrs: { src: 'files/a.png', alt: 'Shot' } })
+  })
+
   it('is idempotent after the first pass', () => {
     for (const markdown of Object.values(cases)) {
       const once = roundTrip(markdown)

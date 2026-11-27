@@ -19,6 +19,9 @@ let vault: VaultService | null = null
 let trash: TrashService | null = null
 let notes: NoteService | null = null
 let watcher: VaultWatcher | null = null
+/** The open vault's note service, for the image protocol. */
+export const getNoteService = (): NoteService | null => notes
+
 let status: VaultStatus = { state: 'unavailable', path: '' }
 
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
@@ -151,6 +154,15 @@ export function registerVaultIpc(): void {
     if (title !== undefined && typeof title !== 'string') throw new Error('Invalid title')
     return requireNotes().save(requireId(id), markdown, title)
   })
+
+  ipcMain.handle(
+    IpcChannels.noteAddImage,
+    (_event, id: unknown, bytes: unknown, fileName: unknown): Promise<string> => {
+      if (!(bytes instanceof Uint8Array)) throw new Error('Invalid image data')
+      if (typeof fileName !== 'string') throw new Error('Invalid image name')
+      return requireNotes().addImage(requireId(id), bytes, fileName)
+    }
+  )
 
   ipcMain.handle(IpcChannels.vaultGetTree, (): VaultTree => {
     if (!vault) throw new Error('No vault is open')

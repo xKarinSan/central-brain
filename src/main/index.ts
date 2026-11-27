@@ -3,7 +3,8 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAppIpc } from './ipc/app'
-import { closeVault, initVault, registerVaultIpc } from './ipc/vault'
+import { registerAssetProtocol, registerAssetScheme } from './ipc/assets'
+import { closeVault, getNoteService, initVault, registerVaultIpc } from './ipc/vault'
 
 // Pin the data folder name so dev and packaged builds share one vault:
 // %APPDATA%\Central Brain on Windows, ~/Library/Application Support/Central Brain on macOS,
@@ -13,6 +14,8 @@ app.setPath(
   'userData',
   process.env['CENTRAL_BRAIN_USER_DATA'] ?? join(app.getPath('appData'), 'Central Brain')
 )
+
+registerAssetScheme() // before the app is ready
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -54,6 +57,7 @@ app.whenReady().then(async () => {
 
   registerAppIpc()
   registerVaultIpc()
+  registerAssetProtocol(getNoteService)
   await initVault()
   createWindow()
 
