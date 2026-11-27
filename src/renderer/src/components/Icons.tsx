@@ -1,0 +1,64 @@
+interface IconProps {
+  className?: string
+}
+
+const base = {
+  width: 16,
+  height: 16,
+  viewBox: '0 0 16 16',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.3,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true
+}
+
+export const SearchIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <circle cx="7" cy="7" r="4.5" />
+    <path d="m10.5 10.5 3 3" />
+  </svg>
+)
+
+export const HomeIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M2.5 7.5 8 2.5l5.5 5M4 6.5v7h8v-7" />
+  </svg>
+)
+
+export const FileIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M4 2h5l3 3v9H4z" />
+    <path d="M9 2v3h3" />
+  </svg>
+)
+
+export const DiagramIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <rect x="2" y="2.5" width="5" height="4" rx="0.8" />
+    <rect x="9" y="9.5" width="5" height="4" rx="0.8" />
+    <path d="M7 4.5h2.5v5" />
+  </svg>
+)
+
+export const TrashIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5" />
+  </svg>
+)
+
+export const PlusIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M8 3.5v9M3.5 8h9" />
+  </svg>
+)
+
+export const ChevronIcon = ({
+  className,
+  open
+}: IconProps & { open: boolean }): React.JSX.Element => (
+  <svg {...base} width={12} height={12} className={className}>
+    <path d={open ? 'm3 5 3 3 3-3' : 'm5 3 3 3-3 3'} transform="translate(0.5 1)" />
+  </svg>
+)

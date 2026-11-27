@@ -93,7 +93,7 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
 - [x] Scaffold + preload bridge
 - [x] Vault picker + VaultService + index rebuild
 - [x] NamingService + create flows
-- [ ] Sidebar tree
+- [x] Sidebar tree
 - [ ] Home page
 - [ ] TrashService + Archived page + confirm dialog
 - [ ] Watcher
