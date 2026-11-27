@@ -81,7 +81,7 @@ Debounce about 1.5 s after the last change, then `note:save(id, markdown)` write
 - [x] Tables
 - [x] Link preview card
 - [x] Export (Markdown, PDF)
-- [ ] Round-trip test suite
+- [x] Round-trip test suite
 
 ## Acceptance criteria
 
@@ -89,3 +89,21 @@ Debounce about 1.5 s after the last change, then `note:save(id, markdown)` write
 - Editing then waiting about 2 s updates `main.md` and `lastUpdatedAt` without a manual save.
 - Trashing a page redirects as specified. Restoring brings back its images.
 - Exported Markdown opens correctly in another editor. Exported PDF matches the on-screen look.
+
+## As built
+Where the finished work differs from the plan, or stops short of it.
+
+- **IPC:** `note:read`, `note:save(id, markdown, title?)`, `note:addImage`, `link:preview`, `note:export` and `vault:revealInFolder` exist. `note:createChild` was not needed: the slash item reuses `vault:create("note", parentId)`. The native Save As dialog is shown by the export handler, so there is no separate `dialog:saveAs`.
+- **Images** are served to the page through a `cb-asset://` protocol (D20). The Markdown keeps the relative `files/<name>` path.
+- **Tables:** a cell holds one paragraph, so every table can be written as GFM. Enter moves to the cell below and adds a row at the end.
+- **Link preview** (D21): applying a new web link in the popover also inserts a card after its paragraph when the page has a preview. Only public web addresses are fetched.
+- **Export** (D22): Markdown turns child page links into a plain list of titles; PDF is rendered from a read-only print route.
+- **Design details taken from design 05:** the table size picker, the fullscreen viewer caption, the link popover and the export dialog.
+
+### Known gaps
+- No UI to add or remove table rows and columns, or to delete a table (Enter and Tab add rows).
+- A link preview card is itself a link, so the mouse always opens it. Only the keyboard selects it, for deleting.
+- Pasting a bare URL does not create a card; applying a link in the popover does.
+- Image errors (unsupported type, too large) show a browser alert until the app has a toast.
+- A Mermaid block always reopens on Preview, and the Code / Preview choice is not saved.
+- A note file ends without a trailing newline unless its last block is a table.
