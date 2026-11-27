@@ -1,11 +1,20 @@
 import { app, dialog, ipcMain } from 'electron'
 import { mkdir } from 'fs/promises'
 import { join } from 'path'
-import { IpcChannels, type HomeData, type VaultStatus, type VaultTree } from '../../shared/api'
+import {
+  IpcChannels,
+  type ArchivedFilter,
+  type ArchivedItem,
+  type HomeData,
+  type VaultStatus,
+  type VaultTree
+} from '../../shared/api'
 import { loadSettings, saveSettings } from '../services/settings'
+import { TrashService } from '../services/TrashService'
 import { VaultService } from '../services/VaultService'
 
 let vault: VaultService | null = null
+let trash: TrashService | null = null
 let status: VaultStatus = { state: 'unavailable', path: '' }
 
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
@@ -15,11 +24,13 @@ const defaultVaultPath = (): string => join(app.getPath('userData'), 'vault')
 async function open(path: string): Promise<VaultStatus> {
   if (!(await VaultService.isUsable(path))) {
     vault = null
+    trash = null
     return { state: 'unavailable', path }
   }
   const next = new VaultService(path)
   await next.init()
   vault = next
+  trash = new TrashService(next)
   return { state: 'ready', path }
 }
 
@@ -41,6 +52,18 @@ export async function initVault(): Promise<void> {
   }
   status = await open(path)
 }
+
+function requireTrash(): TrashService {
+  if (!trash) throw new Error('No vault is open')
+  return trash
+}
+
+function requireId(id: unknown): string {
+  if (typeof id !== 'string' || id.length === 0) throw new Error('Invalid item id')
+  return id
+}
+
+const FILTERS: ArchivedFilter[] = ['all', 'notes', 'diagrams']
 
 export function registerVaultIpc(): void {
   ipcMain.handle(IpcChannels.vaultGetStatus, (): VaultStatus => status)
@@ -72,6 +95,20 @@ export function registerVaultIpc(): void {
   ipcMain.handle(IpcChannels.vaultGetHome, (): HomeData => {
     if (!vault) throw new Error('No vault is open')
     return vault.getHome()
+  })
+
+  ipcMain.handle(IpcChannels.vaultTrash, (_event, id: unknown): Promise<void> =>
+    requireTrash().trash(requireId(id))
+  )
+  ipcMain.handle(IpcChannels.vaultRestore, (_event, id: unknown): Promise<void> =>
+    requireTrash().restore(requireId(id))
+  )
+  ipcMain.handle(IpcChannels.vaultPurge, (_event, id: unknown): Promise<void> =>
+    requireTrash().purge(requireId(id))
+  )
+  ipcMain.handle(IpcChannels.vaultListArchived, (_event, filter: unknown): ArchivedItem[] => {
+    if (!FILTERS.includes(filter as ArchivedFilter)) throw new Error('Invalid archive filter')
+    return requireTrash().listArchived(filter as ArchivedFilter)
   })
 
   ipcMain.handle(IpcChannels.vaultGetTree, (): VaultTree => {

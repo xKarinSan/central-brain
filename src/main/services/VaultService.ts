@@ -1,4 +1,4 @@
-import { access, constants, mkdir, readdir, readFile, stat } from 'fs/promises'
+import { access, constants, mkdir, readdir, readFile, rm, stat } from 'fs/promises'
 import { randomUUID } from 'crypto'
 import { join } from 'path'
 import type {
@@ -43,7 +43,8 @@ export class VaultService {
 
   constructor(readonly root: string) {}
 
-  private serialize<T>(task: () => Promise<T>): Promise<T> {
+  /** Runs a vault mutation after all earlier ones have finished. */
+  runExclusive<T>(task: () => Promise<T>): Promise<T> {
     const run = this.queue.then(task, task)
     this.queue = run.catch(() => undefined)
     return run
@@ -89,7 +90,7 @@ export class VaultService {
    * Files are written first, then the index, so a crash leaves a folder the next scan picks up.
    */
   createItem(type: ItemType, parentId?: string | null): Promise<string> {
-    return this.serialize(async () => {
+    return this.runExclusive(async () => {
       const parent = parentId ?? null
       if (type === 'diagram' && parent) throw new Error('Diagrams cannot have a parent')
       if (parent) {
@@ -125,6 +126,87 @@ export class VaultService {
       await this.saveIndex()
       return id
     })
+  }
+
+  // ---- item state (used by TrashService; call inside runExclusive) ----
+
+  /** Ids of every descendant of a note, at any depth. */
+  descendantIds(id: string): string[] {
+    const out: string[] = []
+    const walk = (parent: string): void => {
+      for (const [childId, item] of Object.entries(this.index)) {
+        if (item.parent === parent) {
+          out.push(childId)
+          walk(childId)
+        }
+      }
+    }
+    walk(id)
+    return out
+  }
+
+  /** Ids of the ancestors of an item, nearest parent first. */
+  ancestorIds(id: string): string[] {
+    const out: string[] = []
+    for (let p = this.index[id]?.parent ?? null; p; p = this.index[p]?.parent ?? null) {
+      if (out.includes(p)) break
+      out.push(p)
+    }
+    return out
+  }
+
+  /**
+   * Writes the deleted state to the item's own file (note frontmatter or diagram metadata.json)
+   * and updates the in-memory index. Does not save index.json: the caller does that once.
+   */
+  async setDeletedState(id: string, deletedAt: string | null): Promise<void> {
+    const item = this.index[id]
+    if (!item) throw new Error(`Unknown item: ${id}`)
+    const deleted = deletedAt !== null
+
+    if (item.type === 'note') {
+      const file = this.notePath(id)
+      const { meta, body } = parseNote(await readFile(file, 'utf8'))
+      await atomicWrite(
+        file,
+        serializeNote(
+          { ...meta, title: meta.title || item.title, deleted, deletedAt: deletedAt ?? undefined },
+          body
+        )
+      )
+    } else {
+      const file = join(this.diagramDir(id), DIAGRAM_META_FILE)
+      let text = ''
+      try {
+        text = await readFile(file, 'utf8')
+      } catch {
+        // missing metadata.json: rebuild it from the index entry
+      }
+      const meta = parseDiagramMeta(text, {
+        name: item.title,
+        isDeleted: false,
+        lastModified: item.lastUpdatedAt ?? new Date().toISOString(),
+        deletedDate: null
+      })
+      await atomicWrite(
+        file,
+        serializeDiagramMeta({ ...meta, isDeleted: deleted, deletedDate: deletedAt })
+      )
+    }
+
+    item.deleted = deleted
+    if (deletedAt) item.deletedAt = deletedAt
+    else delete item.deletedAt
+  }
+
+  /** Removes an item and all its descendants from disk and from the index, then saves the index. */
+  async removeFromDisk(id: string): Promise<void> {
+    if (!this.index[id]) throw new Error(`Unknown item: ${id}`)
+    const dir = this.index[id].type === 'note' ? this.noteDir(id) : this.diagramDir(id)
+    const doomed = [id, ...this.descendantIds(id)]
+    await rm(dir, { recursive: true, force: true })
+    for (const doomedId of doomed) delete this.index[doomedId]
+    await this.saveIndex()
   }
 
   // ---- scan ----

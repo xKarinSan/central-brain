@@ -63,6 +63,21 @@ export interface HomeData {
   recentDiagrams: RecentDiagram[]
 }
 
+export type ArchivedFilter = 'all' | 'notes' | 'diagrams'
+
+/** One Archived row: an item trashed on its own, or the top of a trashed subtree. */
+export interface ArchivedItem {
+  id: string
+  type: ItemType
+  title: string
+  /** Titles of the ancestors, top-level first. Empty for top-level notes and for diagrams. */
+  parentPath: string[]
+  /** Descendants that go with this item on restore or permanent delete. */
+  subPageCount: number
+  /** ISO timestamp. */
+  deletedAt: string
+}
+
 export type VaultStatus =
   /** The vault folder is missing or unreadable: show the re-pick screen. */
   { state: 'unavailable'; path: string } | { state: 'ready'; path: string }
@@ -73,7 +88,11 @@ export const IpcChannels = {
   vaultPickFolder: 'vault:pickFolder',
   vaultGetTree: 'vault:getTree',
   vaultCreate: 'vault:create',
-  vaultGetHome: 'vault:getHome'
+  vaultGetHome: 'vault:getHome',
+  vaultTrash: 'vault:trash',
+  vaultRestore: 'vault:restore',
+  vaultPurge: 'vault:purge',
+  vaultListArchived: 'vault:listArchived'
 } as const
 
 /** Shape of `window.api`, implemented in preload and handled in main. */
@@ -87,6 +106,13 @@ export interface Api {
     pickFolder(): Promise<VaultStatus>
     getTree(): Promise<VaultTree>
     getHome(): Promise<HomeData>
+    /** Soft delete: the item and all its descendants move to Archived. */
+    trash(id: string): Promise<void>
+    /** Restores the item and all its descendants (and any trashed ancestors, so it is reachable). */
+    restore(id: string): Promise<void>
+    /** Permanent delete of an archived item and its descendants. Cannot be undone. */
+    purge(id: string): Promise<void>
+    listArchived(filter: ArchivedFilter): Promise<ArchivedItem[]>
     /** Creates an untitled note (optionally a child of `parentId`) or diagram. Resolves with the new id. */
     create(type: ItemType, parentId?: string): Promise<string>
   }

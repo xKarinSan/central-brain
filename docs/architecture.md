@@ -9,8 +9,8 @@ Status key: **built** = exists in the repo, **planned** = described in [plans/ex
 ```mermaid
 flowchart LR
   subgraph R["Renderer process (React 18, Tailwind, Zustand, React Router)"]
-    UI["Pages and components<br/>AppShell, Sidebar, Home, Archived<br/>(planned)"]
-    Store["Zustand stores<br/>(planned)"]
+    UI["Pages and components<br/>AppShell, Sidebar, Home, Archived, ConfirmDialog<br/>(built)"]
+    Store["Zustand store<br/>(built)"]
     UI --> Store
   end
 
@@ -19,10 +19,10 @@ flowchart LR
   end
 
   subgraph M["Main process (Node)"]
-    IPC["IPC handlers<br/>thin facade (app:getInfo built, vault:* planned)"]
-    Naming["NamingService<br/>(planned)"]
-    Trash["TrashService<br/>(planned)"]
-    Vault["VaultService<br/>scan, index, paths, atomic write<br/>(planned)"]
+    IPC["IPC handlers<br/>thin facade (built)"]
+    Naming["NamingService<br/>(built)"]
+    Trash["TrashService<br/>soft delete, restore, purge (built)"]
+    Vault["VaultService<br/>scan, index, paths, atomic write<br/>(built)"]
     Watcher["File watcher (chokidar)<br/>(planned)"]
     IPC --> Naming
     IPC --> Trash

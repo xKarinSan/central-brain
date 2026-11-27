@@ -62,3 +62,9 @@ export const ChevronIcon = ({
     <path d={open ? 'm3 5 3 3 3-3' : 'm5 3 3 3-3 3'} transform="translate(0.5 1)" />
   </svg>
 )
+
+export const RestoreIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" />
+  </svg>
+)

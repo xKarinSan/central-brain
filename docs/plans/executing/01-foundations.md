@@ -95,7 +95,7 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
 - [x] NamingService + create flows
 - [x] Sidebar tree
 - [x] Home page
-- [ ] TrashService + Archived page + confirm dialog
+- [x] TrashService + Archived page + confirm dialog
 - [ ] Watcher
 - [ ] Packaging smoke test
 
