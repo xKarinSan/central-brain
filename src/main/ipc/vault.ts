@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { mkdir } from 'fs/promises'
 import { join } from 'path'
 import {
@@ -12,25 +12,50 @@ import {
 import { loadSettings, saveSettings } from '../services/settings'
 import { TrashService } from '../services/TrashService'
 import { VaultService } from '../services/VaultService'
+import { VaultWatcher, type VaultChange } from '../services/VaultWatcher'
 
 let vault: VaultService | null = null
 let trash: TrashService | null = null
+let watcher: VaultWatcher | null = null
 let status: VaultStatus = { state: 'unavailable', path: '' }
 
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 /** Default vault: <userData>/vault, e.g. C:\Users\<name>\AppData\Roaming\Central Brain\vault. */
 const defaultVaultPath = (): string => join(app.getPath('userData'), 'vault')
 
-async function open(path: string): Promise<VaultStatus> {
-  if (!(await VaultService.isUsable(path))) {
-    vault = null
-    trash = null
-    return { state: 'unavailable', path }
+function notifyRenderers(change: VaultChange): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) window.webContents.send(IpcChannels.vaultChanged, change)
   }
+}
+
+/** Stops watching and forgets the open vault. */
+export async function closeVault(): Promise<void> {
+  const old = watcher
+  watcher = null
+  vault = null
+  trash = null
+  await old?.stop()
+}
+
+function onVaultChange(change: VaultChange, path: string): void {
+  if (change === 'unavailable') {
+    // The folder was deleted or became unreadable while the app was running.
+    status = { state: 'unavailable', path }
+    void closeVault()
+  }
+  notifyRenderers(change)
+}
+
+async function open(path: string): Promise<VaultStatus> {
+  await closeVault()
+  if (!(await VaultService.isUsable(path))) return { state: 'unavailable', path }
   const next = new VaultService(path)
   await next.init()
   vault = next
   trash = new TrashService(next)
+  watcher = new VaultWatcher(next, (change) => onVaultChange(change, path))
+  await watcher.start()
   return { state: 'ready', path }
 }
 

@@ -35,6 +35,15 @@ const EMPTY_SCENE =
     2
   ) + '\n'
 
+/** Stable text form of an index, so key order does not matter when comparing two of them. */
+function canonical(index: VaultIndex): string {
+  const sortKeys = (_key: string, value: unknown): unknown =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : value
+  return JSON.stringify(index, sortKeys)
+}
+
 export class VaultService {
   private index: VaultIndex = {}
   private readonly naming = new NamingService()
@@ -81,6 +90,22 @@ export class VaultService {
 
   async saveIndex(): Promise<void> {
     await atomicWrite(this.indexPath, JSON.stringify(this.index, null, 2))
+  }
+
+  /**
+   * Re-reads the vault from disk to pick up edits made outside the app. Waits for in-flight
+   * mutations, writes index.json only when something changed, and never recreates a vault folder
+   * that was deleted or became unreadable.
+   */
+  refresh(): Promise<'changed' | 'unchanged' | 'unavailable'> {
+    return this.runExclusive(async () => {
+      if (!(await VaultService.isUsable(this.root))) return 'unavailable'
+      const next = await this.scan()
+      if (canonical(next) === canonical(this.index)) return 'unchanged'
+      this.index = next
+      await this.saveIndex()
+      return 'changed'
+    })
   }
 
   // ---- create ----

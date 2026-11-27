@@ -14,6 +14,13 @@ const api: Api = {
     restore: (id) => ipcRenderer.invoke(IpcChannels.vaultRestore, id),
     purge: (id) => ipcRenderer.invoke(IpcChannels.vaultPurge, id),
     listArchived: (filter) => ipcRenderer.invoke(IpcChannels.vaultListArchived, filter),
+    onChanged: (listener) => {
+      // Wrapped so the IPC event object never reaches the renderer.
+      const handler = (_event: unknown, change: unknown): void =>
+        listener(change === 'unavailable' ? 'unavailable' : 'changed')
+      ipcRenderer.on(IpcChannels.vaultChanged, handler)
+      return () => ipcRenderer.removeListener(IpcChannels.vaultChanged, handler)
+    },
     create: (type, parentId) => ipcRenderer.invoke(IpcChannels.vaultCreate, type, parentId)
   }
 }

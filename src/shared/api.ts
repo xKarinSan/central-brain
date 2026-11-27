@@ -82,6 +82,9 @@ export type VaultStatus =
   /** The vault folder is missing or unreadable: show the re-pick screen. */
   { state: 'unavailable'; path: string } | { state: 'ready'; path: string }
 
+/** What a vault change event means: files changed on disk, or the vault folder went away. */
+export type VaultChange = 'changed' | 'unavailable'
+
 export const IpcChannels = {
   appGetInfo: 'app:getInfo',
   vaultGetStatus: 'vault:getStatus',
@@ -92,7 +95,9 @@ export const IpcChannels = {
   vaultTrash: 'vault:trash',
   vaultRestore: 'vault:restore',
   vaultPurge: 'vault:purge',
-  vaultListArchived: 'vault:listArchived'
+  vaultListArchived: 'vault:listArchived',
+  /** Sent from main to the renderer with a VaultChange when the vault changed outside the app. */
+  vaultChanged: 'vault:changed'
 } as const
 
 /** Shape of `window.api`, implemented in preload and handled in main. */
@@ -113,6 +118,11 @@ export interface Api {
     /** Permanent delete of an archived item and its descendants. Cannot be undone. */
     purge(id: string): Promise<void>
     listArchived(filter: ArchivedFilter): Promise<ArchivedItem[]>
+    /**
+     * Called when files changed outside the app ('changed': refetch the tree) or the vault folder
+     * went away ('unavailable': refetch the status). Returns an unsubscribe function.
+     */
+    onChanged(listener: (change: VaultChange) => void): () => void
     /** Creates an untitled note (optionally a child of `parentId`) or diagram. Resolves with the new id. */
     create(type: ItemType, parentId?: string): Promise<string>
   }

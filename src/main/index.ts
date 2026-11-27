@@ -3,7 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAppIpc } from './ipc/app'
-import { initVault, registerVaultIpc } from './ipc/vault'
+import { closeVault, initVault, registerVaultIpc } from './ipc/vault'
 
 // Pin the data folder name so dev and packaged builds share one vault:
 // %APPDATA%\Central Brain on Windows, ~/Library/Application Support/Central Brain on macOS,
@@ -56,6 +56,10 @@ app.whenReady().then(async () => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
+})
+
+app.on('before-quit', () => {
+  void closeVault()
 })
 
 app.on('window-all-closed', () => {

@@ -14,6 +14,10 @@ export function VaultGate({ children }: Props): React.JSX.Element {
 
   useEffect(() => {
     window.api.vault.getStatus().then(setStatus)
+    // The vault folder can disappear while the app is open: show the re-pick screen when it does.
+    return window.api.vault.onChanged((change) => {
+      if (change === 'unavailable') void window.api.vault.getStatus().then(setStatus)
+    })
   }, [])
 
   const pick = useCallback(async () => {

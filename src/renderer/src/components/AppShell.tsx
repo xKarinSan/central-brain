@@ -10,6 +10,16 @@ export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Elemen
     refresh()
   }, [refresh])
 
+  // Files changed outside the app: reload the tree. (When the vault itself goes away, VaultGate
+  // takes over, so 'unavailable' is not handled here.)
+  useEffect(
+    () =>
+      window.api.vault.onChanged((change) => {
+        if (change === 'changed') void refresh().catch(() => {})
+      }),
+    [refresh]
+  )
+
   return (
     <div className="flex h-full bg-white text-neutral-900">
       <Sidebar vaultPath={vaultPath} />

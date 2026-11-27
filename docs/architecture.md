@@ -23,7 +23,7 @@ flowchart LR
     Naming["NamingService<br/>(built)"]
     Trash["TrashService<br/>soft delete, restore, purge (built)"]
     Vault["VaultService<br/>scan, index, paths, atomic write<br/>(built)"]
-    Watcher["File watcher (chokidar)<br/>(planned)"]
+    Watcher["VaultWatcher (chokidar)<br/>debounced rescan, health check (built)"]
     IPC --> Naming
     IPC --> Trash
     IPC --> Vault
@@ -38,7 +38,7 @@ flowchart LR
   Bridge <-->|"ipcRenderer.invoke / ipcMain.handle"| IPC
   Vault <--> Disk
   Disk -.->|"outside edits"| Watcher
-  IPC -.->|"events: tree changed"| Bridge
+  IPC -.->|"vault:changed (changed / unavailable)"| Bridge
 ```
 
 ## Layers

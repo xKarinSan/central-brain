@@ -96,7 +96,7 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
 - [x] Sidebar tree
 - [x] Home page
 - [x] TrashService + Archived page + confirm dialog
-- [ ] Watcher
+- [x] Watcher
 - [ ] Packaging smoke test
 
 ## Acceptance criteria
