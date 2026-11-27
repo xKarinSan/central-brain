@@ -10,9 +10,12 @@ const MAX_SCALE = 10
  * 100%, so the percentage is relative to the fitted size.
  */
 export function FullscreenViewer({
+  title,
   onClose,
   children
 }: {
+  /** What is being shown, for the caption, e.g. "Mermaid diagram". */
+  title: string
   onClose: () => void
   children: React.ReactNode
 }): React.JSX.Element {
@@ -59,7 +62,7 @@ export function FullscreenViewer({
       role="dialog"
       aria-modal="true"
       aria-label="Fullscreen viewer"
-      className="fixed inset-0 z-[100] select-none overflow-hidden bg-neutral-950/90"
+      className="fixed inset-0 z-[100] select-none overflow-hidden bg-[#1c1c1c]"
       style={{ cursor: dragging ? 'grabbing' : 'grab' }}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest('button')) return
@@ -85,6 +88,12 @@ export function FullscreenViewer({
         }}
       >
         {children}
+      </div>
+      <div className="pointer-events-none absolute left-5 top-5 text-sm text-white">
+        {title} · drag to pan, scroll to zoom
+      </div>
+      <div className="pointer-events-none absolute bottom-5 left-0 right-0 text-center text-xs text-neutral-400">
+        Esc to close
       </div>
       <div className="absolute right-4 top-4 flex items-center gap-3">
         <span className="rounded-md bg-white/10 px-2 py-1 text-sm text-white" aria-live="polite">

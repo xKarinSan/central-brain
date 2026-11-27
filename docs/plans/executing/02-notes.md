@@ -78,7 +78,7 @@ Debounce about 1.5 s after the last change, then `note:save(id, markdown)` write
 - [x] Child pages + trash redirect + Backspace delete
 - [x] Images + fullscreen viewer
 - [x] Code blocks + Mermaid
-- [ ] Tables
+- [x] Tables
 - [ ] Link preview card
 - [ ] Export (Markdown, PDF)
 - [ ] Round-trip test suite

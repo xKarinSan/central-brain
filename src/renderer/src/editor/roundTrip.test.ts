@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Editor } from '@tiptap/core'
+import { Editor, type JSONContent } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
 import { fenceFor } from './CodeBlockNode'
 import { baseExtensions } from './extensions'
@@ -12,7 +12,8 @@ function roundTrip(markdown: string): string {
     editor.storage as unknown as { markdown: { getMarkdown: () => string } }
   ).markdown.getMarkdown()
   editor.destroy()
-  return out
+  // A table as the last block ends with a newline, as a text file should. Ignore that one.
+  return out.replace(/\n$/, '')
 }
 
 /** A document is stable when parse and serialize reproduce it exactly. */
@@ -51,7 +52,17 @@ const cases: Record<string, string> = {
   'code block between paragraphs': 'Before.\n\n```json\n{"a": 1}\n```\n\nAfter.',
   'mermaid block': '```mermaid\ngraph LR\n  Home --> NewNote\n```',
   'html in a code block is not parsed': '```html\n<u>x</u> <mark>y</mark>\n```',
-  'code block with a nested fence': '````markdown\n```js\nx\n```\n````'
+  'code block with a nested fence': '````markdown\n```js\nx\n```\n````',
+  table:
+    '| Type | Format | Export |\n| --- | --- | --- |\n| Note | .md | Markdown, PDF |\n| Diagram | .excalidraw | .excalidraw, .png |',
+  'table with one column': '| Name |\n| --- |\n| a |\n| b |',
+  'table with empty cells': '| A | B |\n| --- | --- |\n|  | x |\n| y |  |',
+  'table between paragraphs': 'Before.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\nAfter.',
+  'table with marks in cells':
+    '| Name | Notes |\n| --- | --- |\n| **bold** | `code` and *italic* |\n| [link](https://a.com) | ~~gone~~ |',
+  'table with an escaped pipe': '| A | B |\n| --- | --- |\n| a \\| b | c |',
+  'table with a line break in a cell': '| A | B |\n| --- | --- |\n| one<br>two | c |',
+  'two tables': '| A |\n| --- |\n| 1 |\n\n| B |\n| --- |\n| 2 |'
 }
 
 describe('markdown round trip', () => {
@@ -146,5 +157,37 @@ describe('safeAlt', () => {
     editor.destroy()
     expect(markdown).toBe('![a ( b](files/a.png)')
     expect(roundTrip(markdown)).toBe(markdown)
+  })
+})
+
+describe('inserted tables', () => {
+  it('a 4 x 3 table has a header row and is written as GFM with three columns', () => {
+    const editor = new Editor({ extensions: baseExtensions(), content: '' })
+    editor.chain().insertTable({ rows: 4, cols: 3, withHeaderRow: true }).run()
+    const first: JSONContent | undefined = editor.getJSON().content?.[0]
+    const markdown = (
+      editor.storage as unknown as { markdown: { getMarkdown: () => string } }
+    ).markdown.getMarkdown()
+    editor.destroy()
+    expect(first?.type).toBe('table')
+    expect(first?.content).toHaveLength(4)
+    expect(first?.content?.[0].content?.every((c) => c.type === 'tableHeader')).toBe(true)
+    const lines = markdown.trim().split('\n')
+    expect(lines).toHaveLength(5) // header, delimiter, 3 body rows
+    expect(lines[1]).toBe('| --- | --- | --- |')
+    expect(lines.every((l) => l.split('|').length === 5)).toBe(true)
+  })
+
+  it('a table in a note keeps working after a round trip with edited cell text', () => {
+    const md = '| A | B |\n| --- | --- |\n| 1 | 2 |'
+    const editor = new Editor({ extensions: baseExtensions(), content: md })
+    editor.commands.setTextSelection(editor.state.doc.content.size - 3)
+    editor.commands.insertContent('x')
+    const out = (
+      editor.storage as unknown as { markdown: { getMarkdown: () => string } }
+    ).markdown.getMarkdown()
+    editor.destroy()
+    expect(out).toContain('| 1 | 2x |')
+    expect(roundTrip(out)).toBe(out.replace(/\n$/, ''))
   })
 })

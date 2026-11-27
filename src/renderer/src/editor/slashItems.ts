@@ -1,4 +1,5 @@
 import type { Editor, Range } from '@tiptap/core'
+import { openTablePicker } from './tablePicker'
 import { pickAndInsertImages } from './imageUpload'
 import { findNote } from '../lib/tree'
 import { useVaultStore } from '../store/vaultStore'
@@ -88,6 +89,15 @@ export const slashItems: SlashItem[] = [
     icon: '{ }',
     keywords: ['snippet', 'mermaid', 'diagram', 'pre'],
     run: (e, r) => start(e, r).setCodeBlock().run()
+  },
+  {
+    title: 'Table',
+    icon: '▦',
+    keywords: ['grid', 'rows', 'columns', 'spreadsheet'],
+    run: (e, r) => {
+      e.chain().focus().deleteRange(r).run()
+      openTablePicker(e)
+    }
   }
 ]
 

@@ -10,6 +10,7 @@ import { ChildPageNode } from './ChildPageNode'
 import { NoteImage } from './Image'
 import { ImageNode } from './ImageNode'
 import { SlashCommand } from './SlashCommand'
+import { tableExtensions } from './TableNodes'
 
 /** Shared by the live editor and the round-trip tests, so both parse and serialize the same way. */
 export function baseExtensions(
@@ -21,6 +22,7 @@ export function baseExtensions(
     views.codeBlock ?? CodeBlockNode,
     StarterKit.configure({ codeBlock: false, link: { openOnClick: false, autolink: true } }),
     Highlight,
+    ...tableExtensions(),
     Markdown.configure({
       html: true, // underline and highlight are stored as <u> and <mark>
       tightLists: true,

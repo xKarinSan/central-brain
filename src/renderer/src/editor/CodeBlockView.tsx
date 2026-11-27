@@ -128,7 +128,7 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps): React.
       )}
 
       {fullscreen && current && 'diagram' in current && (
-        <FullscreenViewer onClose={() => setFullscreen(false)}>
+        <FullscreenViewer title="Mermaid diagram" onClose={() => setFullscreen(false)}>
           <div
             className="rounded-lg bg-white p-6"
             style={{ width: Math.min(current.diagram.width + 48, window.innerWidth * 0.9) }}

@@ -44,7 +44,7 @@ export function ImageBlock({ node, extension, selected }: NodeViewProps): React.
         </button>
       )}
       {open && (
-        <FullscreenViewer onClose={() => setOpen(false)}>
+        <FullscreenViewer title="Image" onClose={() => setOpen(false)}>
           <img
             src={url}
             alt={alt}

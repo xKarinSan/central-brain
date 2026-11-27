@@ -135,3 +135,44 @@ body,
 .hljs-strong {
   font-weight: 700;
 }
+
+/* Tables (design 02): even columns, light borders, shaded header row */
+.note-editor .tableWrapper {
+  margin: 0.8em 0;
+  overflow-x: auto;
+}
+.note-editor table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 1px solid #e3e1de;
+  font-size: 0.92em;
+}
+.note-editor th,
+.note-editor td {
+  position: relative;
+  border: 1px solid #e3e1de;
+  padding: 6px 12px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.note-editor th {
+  background: #f6f5f3;
+  font-weight: 650;
+}
+.note-editor td > p,
+.note-editor th > p {
+  margin: 0;
+}
+.note-editor .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(120, 160, 255, 0.18);
+  pointer-events: none;
+}
+.note-editor .active-cell {
+  outline: 2px solid #4f8df7;
+  outline-offset: -2px;
+}
