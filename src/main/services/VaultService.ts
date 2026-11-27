@@ -11,6 +11,7 @@ import type {
   VaultTree
 } from '../../shared/api'
 import { atomicWrite } from './atomicWrite'
+import { removeChildLink } from './childLinks'
 import { parseDiagramMeta, serializeDiagramMeta } from './diagramMeta'
 import { parseNote, serializeNote } from './frontmatter'
 import { NamingService } from './NamingService'
@@ -229,9 +230,28 @@ export class VaultService {
     if (!this.index[id]) throw new Error(`Unknown item: ${id}`)
     const dir = this.index[id].type === 'note' ? this.noteDir(id) : this.diagramDir(id)
     const doomed = [id, ...this.descendantIds(id)]
+    const parent = this.index[id].parent
     await rm(dir, { recursive: true, force: true })
     for (const doomedId of doomed) delete this.index[doomedId]
+    if (parent) await this.dropChildLink(parent, id)
     await this.saveIndex()
+  }
+
+  /**
+   * Removes the child page line from the parent's file after the child is gone for good. This is
+   * cleanup, not an edit, so lastUpdatedAt is left alone. Best effort: a missing parent file is fine.
+   */
+  private async dropChildLink(parentId: string, childId: string): Promise<void> {
+    const file = this.notePath(parentId)
+    let text: string
+    try {
+      text = await readFile(file, 'utf8')
+    } catch {
+      return
+    }
+    const { meta, body } = parseNote(text)
+    const next = removeChildLink(body, childId)
+    if (next !== body) await atomicWrite(file, serializeNote(meta, next))
   }
 
   // ---- scan ----

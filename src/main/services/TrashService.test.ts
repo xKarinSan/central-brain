@@ -2,7 +2,8 @@ import { access, mkdtemp, readFile, rm } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { parseNote } from './frontmatter'
+import { atomicWrite } from './atomicWrite'
+import { parseNote, serializeNote } from './frontmatter'
 import { TrashService } from './TrashService'
 import { VaultService } from './VaultService'
 
@@ -146,6 +147,47 @@ describe('restore', () => {
   it('rejects items that are not in the trash', async () => {
     const { a } = await family()
     await expect(trash.restore(a)).rejects.toThrow()
+  })
+})
+
+describe('purge removes the child link from the parent', () => {
+  it('drops only the purged child line and keeps the rest and lastUpdatedAt', async () => {
+    const { a, b, d } = await family()
+    await new Promise((r) => setTimeout(r, 5))
+    const link = (id: string, t: string): string => `[${t}](./${id}/main.md)`
+    const file = vault.notePath(a)
+    const { meta } = parseNote(await readFile(file, 'utf8'))
+    const body = `Intro.
+
+${link(b, 'B')}
+
+${link(d, 'D')}
+
+Outro.
+`
+    await atomicWrite(file, serializeNote(meta, body))
+
+    await trash.trash(b)
+    expect(parseNote(await readFile(file, 'utf8')).body).toBe(body) // trashed: link stays
+
+    await trash.purge(b)
+    const after = parseNote(await readFile(file, 'utf8'))
+    expect(after.body).toBe(`Intro.
+
+${link(d, 'D')}
+
+Outro.
+`)
+    expect(after.meta.lastUpdatedAt).toBe(meta.lastUpdatedAt)
+    expect((await reopen()).getIndex()[a].title).toBe(meta.title)
+  })
+
+  it('leaves a parent without a link untouched', async () => {
+    const { a, d } = await family()
+    const before = await readFile(vault.notePath(a), 'utf8')
+    await trash.trash(d)
+    await trash.purge(d)
+    expect(await readFile(vault.notePath(a), 'utf8')).toBe(before)
   })
 })
 
