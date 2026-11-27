@@ -252,4 +252,59 @@ describe('VaultService', () => {
       expect(v.getIndex()[id].title).toBe('untitled')
     })
   })
+
+  describe('getHome', () => {
+    async function stamped(path: string[], title: string, at: string): Promise<void> {
+      const dir = join(root, 'notes', ...path)
+      await mkdir(dir, { recursive: true })
+      await writeFile(
+        join(dir, 'main.md'),
+        serializeNote({ title, deleted: false, lastUpdatedAt: at }, '')
+      )
+    }
+
+    it('lists notes newest first with parent title and sub-page count', async () => {
+      await stamped(['atlas'], 'Project Atlas', '2026-11-20T00:00:00Z')
+      await stamped(['atlas', 'arch'], 'Architecture', '2026-11-28T01:00:00Z')
+      await stamped(['atlas', 'arch', 'deep'], 'Deep', '2026-11-10T00:00:00Z')
+      await stamped(['solo'], 'Solo', '2026-11-27T00:00:00Z')
+      const v = new VaultService(root)
+      await v.init()
+      const { recentNotes } = v.getHome()
+      expect(recentNotes.map((n) => n.title)).toEqual([
+        'Architecture',
+        'Solo',
+        'Project Atlas',
+        'Deep'
+      ])
+      expect(recentNotes[0]).toMatchObject({ parentTitle: 'Project Atlas', subPageCount: 1 })
+      expect(recentNotes[2]).toMatchObject({ parentTitle: null, subPageCount: 2 })
+      expect(recentNotes[1]).toMatchObject({ parentTitle: null, subPageCount: 0 })
+    })
+
+    it('skips deleted items, does not count deleted sub-pages, and honours the limit', async () => {
+      await stamped(['a'], 'A', '2026-11-20T00:00:00Z')
+      await stamped(['a', 'b'], 'B', '2026-11-21T00:00:00Z')
+      await note(['a', 'gone'], 'Gone', { deleted: true, at: '2026-11-22T00:00:00Z' })
+      await diagram('d1', { name: 'Flow', lastModified: '2026-11-25T00:00:00Z' })
+      await diagram('d2', { name: 'Old', isDeleted: true, deletedDate: '2026-11-01T00:00:00Z' })
+      const v = new VaultService(root)
+      await v.init()
+      const home = v.getHome()
+      expect(home.recentNotes.map((n) => n.title)).toEqual(['B', 'A'])
+      expect(home.recentNotes[1].subPageCount).toBe(1)
+      expect(home.recentDiagrams.map((d) => d.title)).toEqual(['Flow'])
+      expect(v.getHome(1).recentNotes).toHaveLength(1)
+    })
+
+    it('falls back to the file time when a note has no lastUpdatedAt', async () => {
+      const dir = join(root, 'notes', 'x')
+      await mkdir(dir, { recursive: true })
+      await writeFile(join(dir, 'main.md'), '---\ntitle: "X"\n---\nbody')
+      const v = new VaultService(root)
+      await v.init()
+      const at = Date.parse(v.getIndex().x.lastUpdatedAt ?? '')
+      expect(Math.abs(Date.now() - at)).toBeLessThan(60_000)
+    })
+  })
 })

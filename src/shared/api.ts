@@ -39,6 +39,30 @@ export interface VaultTree {
   archivedCount: number
 }
 
+export interface RecentNote {
+  id: string
+  title: string
+  /** Title of the parent note, or null for a top-level note. */
+  parentTitle: string | null
+  /** Number of live descendants. */
+  subPageCount: number
+  /** ISO timestamp. */
+  lastUpdatedAt: string
+}
+
+export interface RecentDiagram {
+  id: string
+  title: string
+  /** ISO timestamp. */
+  lastUpdatedAt: string
+}
+
+/** Home page data, each list sorted by last edited, newest first. */
+export interface HomeData {
+  recentNotes: RecentNote[]
+  recentDiagrams: RecentDiagram[]
+}
+
 export type VaultStatus =
   /** The vault folder is missing or unreadable: show the re-pick screen. */
   { state: 'unavailable'; path: string } | { state: 'ready'; path: string }
@@ -48,7 +72,8 @@ export const IpcChannels = {
   vaultGetStatus: 'vault:getStatus',
   vaultPickFolder: 'vault:pickFolder',
   vaultGetTree: 'vault:getTree',
-  vaultCreate: 'vault:create'
+  vaultCreate: 'vault:create',
+  vaultGetHome: 'vault:getHome'
 } as const
 
 /** Shape of `window.api`, implemented in preload and handled in main. */
@@ -61,6 +86,7 @@ export interface Api {
     /** Opens the native folder picker. Resolves with the new status (unchanged if cancelled). */
     pickFolder(): Promise<VaultStatus>
     getTree(): Promise<VaultTree>
+    getHome(): Promise<HomeData>
     /** Creates an untitled note (optionally a child of `parentId`) or diagram. Resolves with the new id. */
     create(type: ItemType, parentId?: string): Promise<string>
   }

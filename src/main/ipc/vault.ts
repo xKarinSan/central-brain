@@ -1,7 +1,7 @@
 import { app, dialog, ipcMain } from 'electron'
 import { mkdir } from 'fs/promises'
 import { join } from 'path'
-import { IpcChannels, type VaultStatus, type VaultTree } from '../../shared/api'
+import { IpcChannels, type HomeData, type VaultStatus, type VaultTree } from '../../shared/api'
 import { loadSettings, saveSettings } from '../services/settings'
 import { VaultService } from '../services/VaultService'
 
@@ -68,6 +68,11 @@ export function registerVaultIpc(): void {
       return vault.createItem(type, parentId)
     }
   )
+
+  ipcMain.handle(IpcChannels.vaultGetHome, (): HomeData => {
+    if (!vault) throw new Error('No vault is open')
+    return vault.getHome()
+  })
 
   ipcMain.handle(IpcChannels.vaultGetTree, (): VaultTree => {
     if (!vault) throw new Error('No vault is open')

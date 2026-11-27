@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { join } from 'path'
 import type {
   DiagramItem,
+  HomeData,
   IndexEntry,
   ItemType,
   NoteNode,
@@ -150,8 +151,11 @@ export class VaultService {
       if (!entry.isDirectory() || entry.name === ASSET_DIR) continue
       const noteDir = join(dir, entry.name)
       let text: string
+      let mtime: string
       try {
-        text = await readFile(join(noteDir, NOTE_FILE), 'utf8')
+        const file = join(noteDir, NOTE_FILE)
+        text = await readFile(file, 'utf8')
+        mtime = (await stat(file)).mtime.toISOString()
       } catch {
         continue // not a note folder
       }
@@ -163,7 +167,7 @@ export class VaultService {
         deleted: meta.deleted
       }
       if (meta.deleted) record.deletedAt = meta.deletedAt ?? new Date(0).toISOString()
-      if (meta.lastUpdatedAt) record.lastUpdatedAt = meta.lastUpdatedAt
+      record.lastUpdatedAt = meta.lastUpdatedAt ?? mtime
       out[entry.name] = record
       await this.scanNotes(noteDir, entry.name, out)
     }
@@ -277,5 +281,43 @@ export class VaultService {
         .sort((a, b) => a.title.localeCompare(b.title))
     diagrams.sort((a, b) => a.title.localeCompare(b.title))
     return { notes: build(null), diagrams, archivedCount }
+  }
+
+  /** Recent notes and diagrams for the Home page, newest edit first. Deleted items are left out. */
+  getHome(limit = 8): HomeData {
+    const live = Object.entries(this.index).filter(([, item]) => !item.deleted)
+    const subPages = new Map<string, number>()
+    for (const [, item] of live) {
+      if (item.type !== 'note') continue
+      for (let p = item.parent; p; p = this.index[p]?.parent ?? null) {
+        subPages.set(p, (subPages.get(p) ?? 0) + 1)
+      }
+    }
+    const time = (iso: string | undefined): number => (iso ? Date.parse(iso) || 0 : 0)
+    const newestFirst = (a: [string, IndexEntry], b: [string, IndexEntry]): number =>
+      time(b[1].lastUpdatedAt) - time(a[1].lastUpdatedAt) || a[1].title.localeCompare(b[1].title)
+
+    return {
+      recentNotes: live
+        .filter(([, item]) => item.type === 'note')
+        .sort(newestFirst)
+        .slice(0, limit)
+        .map(([id, item]) => ({
+          id,
+          title: item.title,
+          parentTitle: item.parent ? (this.index[item.parent]?.title ?? null) : null,
+          subPageCount: subPages.get(id) ?? 0,
+          lastUpdatedAt: item.lastUpdatedAt ?? new Date(0).toISOString()
+        })),
+      recentDiagrams: live
+        .filter(([, item]) => item.type === 'diagram')
+        .sort(newestFirst)
+        .slice(0, limit)
+        .map(([id, item]) => ({
+          id,
+          title: item.title,
+          lastUpdatedAt: item.lastUpdatedAt ?? new Date(0).toISOString()
+        }))
+    }
   }
 }

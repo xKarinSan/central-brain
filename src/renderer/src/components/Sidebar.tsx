@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
-import { NavLink, useMatch, useNavigate } from 'react-router-dom'
+import { NavLink, useMatch } from 'react-router-dom'
 import type { NoteNode } from '@shared/api'
+import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
 import { useVaultStore } from '../store/vaultStore'
 import {
   ChevronIcon,
@@ -81,9 +82,8 @@ function NoteRow({ node, depth }: { node: NoteNode; depth: number }): React.JSX.
 }
 
 export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element {
-  const navigate = useNavigate()
+  const add = useCreateAndOpen()
   const tree = useVaultStore((s) => s.tree)
-  const createItem = useVaultStore((s) => s.createItem)
   const reveal = useVaultStore((s) => s.reveal)
   const noteId = useMatch('/note/:id')?.params.id
 
@@ -91,11 +91,6 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   useEffect(() => {
     if (noteId) reveal(noteId)
   }, [noteId, tree, reveal])
-
-  const add = async (type: 'note' | 'diagram'): Promise<void> => {
-    const id = await createItem(type)
-    navigate(type === 'note' ? `/note/${id}` : `/diagram/${id}`)
-  }
 
   return (
     <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-neutral-200 bg-neutral-50">

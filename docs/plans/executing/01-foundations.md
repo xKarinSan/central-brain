@@ -94,7 +94,7 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
 - [x] Vault picker + VaultService + index rebuild
 - [x] NamingService + create flows
 - [x] Sidebar tree
-- [ ] Home page
+- [x] Home page
 - [ ] TrashService + Archived page + confirm dialog
 - [ ] Watcher
 - [ ] Packaging smoke test
