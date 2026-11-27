@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import { Editor } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
+import { fenceFor } from './CodeBlockNode'
 import { baseExtensions } from './extensions'
+import { safeAlt } from './ImageNode'
 
 /** Parses Markdown into the editor, then serializes it back. */
 function roundTrip(markdown: string): string {
@@ -31,7 +33,25 @@ const cases: Record<string, string> = {
   'nested bullets': '- Pages\n  - md\n  - excalidraw\n- Other',
   'mixed nesting': '1. First\n   - inner\n2. Second',
   'marks combined': '**bold *and italic*** and ~~gone~~',
-  'two paragraphs': 'First.\n\nSecond.'
+  'two paragraphs': 'First.\n\nSecond.',
+  'child page': '[IPC contracts](./0b2f3c1e-9a4d-4c6e-8f10-2d5b7a9c1e34/main.md)',
+  'child pages between text':
+    'Before.\n\n[Data model](./0b2f3c1e-9a4d-4c6e-8f10-2d5b7a9c1e34/main.md)\n\n[Packaging](./7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f/main.md)\n\nAfter.',
+  'child page title with brackets':
+    '[A \\[draft\\] page](./0b2f3c1e-9a4d-4c6e-8f10-2d5b7a9c1e34/main.md)',
+  image: '![Screenshot](files/0b2f3c1e-9a4d-4c6e-8f10-2d5b7a9c1e34.png)',
+  'image without alt text': '![](files/a.webp)',
+  'image between paragraphs': 'Before.\n\n![Shot](files/a.png)\n\nAfter.',
+  'two images in a row': '![A](files/a.png)\n\n![B](files/b.jpg)',
+  'image alt with balanced brackets': '![a [1] b](files/a.png)',
+  'code block': '```typescript\nconst a = 1\n```',
+  'code block without language': '```\nplain text\n```',
+  'code block with blank lines and markdown characters':
+    '```python\ndef f():\n    return "*not bold* [x](y) # not a heading"\n\n\nprint(f())\n```',
+  'code block between paragraphs': 'Before.\n\n```json\n{"a": 1}\n```\n\nAfter.',
+  'mermaid block': '```mermaid\ngraph LR\n  Home --> NewNote\n```',
+  'html in a code block is not parsed': '```html\n<u>x</u> <mark>y</mark>\n```',
+  'code block with a nested fence': '````markdown\n```js\nx\n```\n````'
 }
 
 describe('markdown round trip', () => {
@@ -72,10 +92,59 @@ describe('markdown round trip', () => {
     expect(doc?.[0]).toMatchObject({ type: 'image', attrs: { src: 'files/a.png', alt: 'Shot' } })
   })
 
+  it('reads the language of a fence, and keeps the code as one text node', () => {
+    const editor = new Editor({
+      extensions: baseExtensions(),
+      content: '```mermaid\ngraph LR\n  A --> B\n```'
+    })
+    const node = editor.getJSON().content?.[0]
+    editor.destroy()
+    expect(node).toMatchObject({ type: 'codeBlock', attrs: { language: 'mermaid' } })
+    expect((node?.content?.[0] as { text?: string }).text).toBe('graph LR\n  A --> B')
+  })
+
   it('is idempotent after the first pass', () => {
     for (const markdown of Object.values(cases)) {
       const once = roundTrip(markdown)
       expect(roundTrip(once)).toBe(once)
     }
+  })
+})
+
+describe('fenceFor', () => {
+  it('uses three backticks unless the code has a fence', () => {
+    expect(fenceFor('const a = 1')).toBe('```')
+    expect(fenceFor('uses `inline` and ``double``')).toBe('```')
+    expect(fenceFor('```js\nx\n```')).toBe('````')
+    expect(fenceFor('`````five`````')).toBe('``````')
+  })
+})
+
+describe('safeAlt', () => {
+  it('keeps balanced brackets and turns unbalanced ones into parentheses', () => {
+    expect(safeAlt('a [1] b')).toBe('a [1] b')
+    expect(safeAlt('a [ b')).toBe('a ( b')
+    expect(safeAlt('a ] b')).toBe('a ) b')
+    expect(safeAlt('][')).toBe(')(')
+  })
+
+  it('removes backslashes and line breaks, which would change the Markdown', () => {
+    expect(safeAlt('a\\b\nc')).toBe('a/b c')
+  })
+
+  it('writes an unbalanced alt so it parses back as an image', () => {
+    const editor = new Editor({
+      extensions: baseExtensions(),
+      content: {
+        type: 'doc',
+        content: [{ type: 'image', attrs: { src: 'files/a.png', alt: 'a [ b' } }]
+      }
+    })
+    const markdown = (
+      editor.storage as unknown as { markdown: { getMarkdown: () => string } }
+    ).markdown.getMarkdown()
+    editor.destroy()
+    expect(markdown).toBe('![a ( b](files/a.png)')
+    expect(roundTrip(markdown)).toBe(markdown)
   })
 })

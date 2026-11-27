@@ -82,6 +82,12 @@ export const slashItems: SlashItem[] = [
       e.chain().focus().deleteRange(r).run()
       if (noteId) pickAndInsertImages(e, noteId)
     }
+  },
+  {
+    title: 'Code',
+    icon: '{ }',
+    keywords: ['snippet', 'mermaid', 'diagram', 'pre'],
+    run: (e, r) => start(e, r).setCodeBlock().run()
   }
 ]
 
