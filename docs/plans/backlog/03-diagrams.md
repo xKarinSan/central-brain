@@ -12,8 +12,8 @@ In: embedded canvas, custom toolbar and properties panel, images, rename, trash,
 Out: tables, links, slash menu, code/Mermaid blocks, fullscreen viewer (these are note-only), collaboration, libraries.
 
 ## Page chrome
-- Home button, editable diagram name (renames the index entry; the file stays `<uuid>.excalidraw`).
-- Status text "Saved . <name>.excalidraw".
+- Home button, editable diagram name (updates `name` in `metadata.json`; the folder stays `diagrams/<uuid>/`).
+- Status text "Saved . <name>".
 - **Move to trash** and primary **Export** button at top right.
 
 ## Canvas
@@ -33,7 +33,7 @@ Use only the text features Excalidraw already has: font family, size and alignme
 ## Persistence
 - File schema is the `.excalidraw` JSON: `type`, `version`, `source`, `elements`, `appState`, `files`. Serialize with `serializeAsJSON`.
 - `diagram:save` runs debounced (about 1 s) from `onChange`. Ignore changes that only touch viewport (scroll, zoom).
-- Deleted state is kept in the index only (see 01).
+- Name and deleted state are kept in `diagrams/<uuid>/metadata.json` (see 01). Saving the scene also updates `lastModified` there.
 
 ## IPC additions
 `diagram:read(id)`, `diagram:save(id, json)`, `diagram:export(id, 'excalidraw'|'png')`, `diagram:thumbnail(id)`.
@@ -42,7 +42,7 @@ Use only the text features Excalidraw already has: font family, size and alignme
 1. **Create**: Home, New diagram, create `untitled` or `untitled (n)`, open the diagram page.
 2. **Select**: click an existing diagram in the sidebar or Home.
 3. **Soft delete**: Move to trash, the file is flagged deleted, redirect to Home.
-4. **Restore** and **hard delete**: from Archived, see 01. Hard delete removes the `.excalidraw` file from disk.
+4. **Restore** and **hard delete**: from Archived, see 01. Hard delete removes the `diagrams/<uuid>/` folder from disk.
 5. **Edit**: add shapes, text, arrows and images; rename in the top bar.
 6. **Export**: Export menu with `.excalidraw` (editable scene file) or PNG image (whole canvas, transparent background), then native Save As.
 

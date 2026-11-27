@@ -25,7 +25,8 @@ Vault path is picked on first run and saved in app settings. The sidebar header 
   notes/<uuid>/main.md          # frontmatter + markdown
   notes/<uuid>/files/<img>.png  # images (kept on soft delete so restore works)
   notes/<uuid>/<child-uuid>/main.md
-  diagrams/<uuid>.excalidraw
+  diagrams/<uuid>/main.excalidraw
+  diagrams/<uuid>/metadata.json
 ```
 
 `main.md` frontmatter:
@@ -44,7 +45,11 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
   "c3d4": { "type": "note", "title": "Projects", "parent": "a1b2", "deleted": false } }
 ```
 - Files on disk are the source of truth. If the index is missing or stale it is rebuilt at startup from the folder tree and frontmatter.
-- Diagram deleted state lives only in the index, so `.excalidraw` files stay schema-pure. The index therefore also needs `deletedAt` for diagrams.
+- Diagram name and deleted state live in `diagrams/<uuid>/metadata.json`, so `main.excalidraw` stays schema-pure and the index is fully rebuildable:
+  ```json
+  { "name": "untitled", "isDeleted": false, "lastModified": "2026-11-28T02:08:00+08:00", "deletedDate": null }
+  ```
+  `deletedDate` is `null` unless `isDeleted` is true. A missing or invalid `metadata.json` falls back to name = id, not deleted.
 - All writes are atomic (write temp file, then rename).
 
 ## Main-process services
@@ -68,12 +73,12 @@ lastUpdatedAt: 2026-11-28T02:08:00+08:00
 - `AppShell`: sidebar + outlet.
 - `Sidebar`: brand header, Search (Ctrl K, stub), Home, Notes tree (collapsible, `+`), Diagrams list (`+`), Archived with count badge. The active item is highlighted.
 - `HomePage`: title and subtitle, **New note** and **New diagram** cards, Recent notes (cards: title, parent or "N sub-pages", relative edited time, sorted by last edited), Recent diagrams (cards with thumbnail).
-- `ArchivedPage`: All / Notes / Diagrams tabs; rows show name, "Was in X / Y · includes N sub-pages" (or "Top-level", "Diagram · .excalidraw"), deleted time; hover shows **Restore** and **Delete**. Contents cannot be opened.
+- `ArchivedPage`: All / Notes / Diagrams tabs; rows show name, "Was in X / Y · includes N sub-pages" (or "Top-level", "Diagram"), deleted time; hover shows **Restore** and **Delete**. Contents cannot be opened.
 - `ConfirmDialog`: "Permanently delete "X"?" with the sub-page count, Cancel and Delete permanently (destructive style).
 
 ## User flows
 1. **New note**: Home, click New note, create `untitled` (or `untitled (n)`), open the note page.
-2. **New diagram**: Home, click New diagram, create `untitled (n).excalidraw`, open the diagram page.
+2. **New diagram**: Home, click New diagram, create a diagram named `untitled (n)` (folder `diagrams/<uuid>/`), open the diagram page.
 3. **Open existing**: click it in the sidebar or a Home card.
 4. **Restore**: Home, Archived, select row, Restore. The item and all descendants return.
 5. **Hard delete**: Home, Archived, select row, Delete, confirm in modal. The item and all descendants are deleted from disk.

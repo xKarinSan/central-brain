@@ -13,7 +13,7 @@ Electron + electron-vite, React 18, TypeScript (strict), Tailwind, Zustand, TipT
 ## Glossary
 - **Vault**: the local folder holding all notes and diagrams.
 - **Note / page**: a Markdown file (`main.md`) in its own UUID folder; may have child pages.
-- **Diagram**: a `.excalidraw` file.
+- **Diagram**: a folder holding `main.excalidraw` and `metadata.json`.
 - **Soft delete ("Move to trash")**: item is flagged deleted, hidden from the tree, shown in Archived, restorable.
 - **Hard delete**: removed from disk permanently, only from Archived.
 
