@@ -56,6 +56,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
 
   // What the next save will write. `dirty` is set by edits and cleared when a save starts.
   const latest = useRef({ markdown: note.markdown, title: note.title })
+  const serialized = useRef(note.markdown)
   const dirty = useRef(false)
   const titleDirty = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -90,11 +91,19 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
 
   const editor = useEditor(
     {
-      extensions: editorExtensions(),
+      extensions: editorExtensions(note.id),
       content: note.markdown,
       editorProps: { attributes: { class: 'note-editor outline-none' } },
+      // The serialized form of what is on screen. Editor housekeeping (such as the trailing empty
+      // paragraph) fires updates that change nothing in the file, and those must not save.
+      onCreate: ({ editor: e }) => {
+        serialized.current = getMarkdown(e)
+      },
       onUpdate: ({ editor: e }) => {
-        latest.current.markdown = getMarkdown(e)
+        const markdown = getMarkdown(e)
+        if (markdown === serialized.current) return
+        serialized.current = markdown
+        latest.current.markdown = markdown
         schedule()
       }
     },

@@ -41,6 +41,29 @@ describe('markdown round trip', () => {
     })
   }
 
+  it('keeps a child page as one atom node, not a link', () => {
+    const editor = new Editor({
+      extensions: baseExtensions(),
+      content: '[Data model](./0b2f3c1e-9a4d-4c6e-8f10-2d5b7a9c1e34/main.md)'
+    })
+    const node = editor.getJSON().content?.[0]
+    editor.destroy()
+    expect(node?.type).toBe('childPage')
+    expect(node?.attrs).toMatchObject({
+      id: '0b2f3c1e-9a4d-4c6e-8f10-2d5b7a9c1e34',
+      title: 'Data model'
+    })
+  })
+
+  it('leaves ordinary links alone, even to other .md files', () => {
+    for (const md of [
+      '[a](./notes/main.md)',
+      'text [Data](./0b2f3c1e-9a4d-4c6e-8f10-2d5b7a9c1e34/main.md) more'
+    ]) {
+      expect(roundTrip(md)).toBe(md)
+    }
+  })
+
   it('is idempotent after the first pass', () => {
     for (const markdown of Object.values(cases)) {
       const once = roundTrip(markdown)

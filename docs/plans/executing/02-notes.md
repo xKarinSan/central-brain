@@ -47,7 +47,7 @@ Debounce about 1.5 s after the last change, then `note:save(id, markdown)` write
 
 ## IPC additions
 
-`note:read(id)`, `note:save(id, markdown)`, `note:createChild(parentId)`, `note:addImage(id, bytes|path)`, `link:preview(url)`, `note:export(id, 'md'|'pdf')`.
+`note:read(id)`, `note:save(id, markdown, title?)`, ~~`note:createChild(parentId)`~~ (not needed: the slash item reuses `vault:create("note", parentId)`), `note:addImage(id, bytes|path)`, `link:preview(url)`, `note:export(id, 'md'|'pdf')`.
 
 ## User flows
 
@@ -75,7 +75,7 @@ Debounce about 1.5 s after the last change, then `note:save(id, markdown)` write
 - [x] Title rename + autosave
 - [x] Marks + bubble menu + links
 - [x] Headings, lists, slash menu
-- [ ] Child pages + trash redirect + Backspace delete
+- [x] Child pages + trash redirect + Backspace delete
 - [ ] Images + fullscreen viewer
 - [ ] Code blocks + Mermaid
 - [ ] Tables

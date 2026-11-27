@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/core'
+import { NodeSelection } from '@tiptap/pm/state'
 import { useEditorState } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import { useState } from 'react'
@@ -63,7 +64,10 @@ export function BubbleToolbar({ editor }: { editor: Editor }): React.JSX.Element
       editor={editor}
       options={{ placement: 'top' }}
       shouldShow={({ editor: e, state }) =>
-        e.isEditable && (!state.selection.empty || linkOpen) && !e.isActive('codeBlock')
+        e.isEditable &&
+        !(state.selection instanceof NodeSelection) &&
+        (!state.selection.empty || linkOpen) &&
+        !e.isActive('codeBlock')
       }
     >
       <div className="rounded-lg border border-neutral-200 bg-white p-1 shadow-lg">

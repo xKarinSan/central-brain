@@ -1,4 +1,6 @@
 import type { Editor, Range } from '@tiptap/core'
+import { findNote } from '../lib/tree'
+import { useVaultStore } from '../store/vaultStore'
 
 export interface SlashItem {
   title: string
@@ -17,6 +19,27 @@ export const slashItems: SlashItem[] = [
     icon: 'Aa',
     keywords: ['paragraph', 'plain'],
     run: (e, r) => start(e, r).setParagraph().run()
+  },
+  {
+    title: 'Page (child)',
+    icon: '▯',
+    keywords: ['page', 'child', 'subpage', 'sub-page'],
+    run: (e, r) => {
+      const parentId = e.extensionManager.extensions.find((x) => x.name === 'childPage')?.options
+        .parentId as string | undefined
+      if (!parentId) return
+      e.chain().focus().deleteRange(r).run()
+      void useVaultStore
+        .getState()
+        .createItem('note', parentId)
+        .then((id) => {
+          const tree = useVaultStore.getState().tree
+          const title = (tree && findNote(tree.notes, id)?.title) || 'untitled'
+          e.chain().focus().insertContent({ type: 'childPage', attrs: { id, title } }).run()
+          // The open page saves itself when it unmounts, so the new row is written first.
+          window.location.hash = `#/note/${id}`
+        })
+    }
   },
   {
     title: 'Heading 1',
