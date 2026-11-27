@@ -8,7 +8,11 @@ import { closeVault, initVault, registerVaultIpc } from './ipc/vault'
 // Pin the data folder name so dev and packaged builds share one vault:
 // %APPDATA%\Central Brain on Windows, ~/Library/Application Support/Central Brain on macOS,
 // ~/.config/Central Brain on Linux.
-app.setPath('userData', join(app.getPath('appData'), 'Central Brain'))
+// CENTRAL_BRAIN_USER_DATA overrides it, so automated runs never touch the real vault.
+app.setPath(
+  'userData',
+  process.env['CENTRAL_BRAIN_USER_DATA'] ?? join(app.getPath('appData'), 'Central Brain')
+)
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({

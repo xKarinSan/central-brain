@@ -10,12 +10,14 @@ import {
   type VaultTree
 } from '../../shared/api'
 import { loadSettings, saveSettings } from '../services/settings'
+import { NoteService } from '../services/NoteService'
 import { TrashService } from '../services/TrashService'
 import { VaultService } from '../services/VaultService'
 import { VaultWatcher, type VaultChange } from '../services/VaultWatcher'
 
 let vault: VaultService | null = null
 let trash: TrashService | null = null
+let notes: NoteService | null = null
 let watcher: VaultWatcher | null = null
 let status: VaultStatus = { state: 'unavailable', path: '' }
 
@@ -35,6 +37,7 @@ export async function closeVault(): Promise<void> {
   watcher = null
   vault = null
   trash = null
+  notes = null
   await old?.stop()
 }
 
@@ -54,6 +57,7 @@ async function open(path: string): Promise<VaultStatus> {
   await next.init()
   vault = next
   trash = new TrashService(next)
+  notes = new NoteService(next)
   watcher = new VaultWatcher(next, (change) => onVaultChange(change, path))
   await watcher.start()
   return { state: 'ready', path }
@@ -86,6 +90,11 @@ function requireTrash(): TrashService {
 function requireId(id: unknown): string {
   if (typeof id !== 'string' || id.length === 0) throw new Error('Invalid item id')
   return id
+}
+
+function requireNotes(): NoteService {
+  if (!notes) throw new Error('No vault is open')
+  return notes
 }
 
 const FILTERS: ArchivedFilter[] = ['all', 'notes', 'diagrams']
@@ -134,6 +143,13 @@ export function registerVaultIpc(): void {
   ipcMain.handle(IpcChannels.vaultListArchived, (_event, filter: unknown): ArchivedItem[] => {
     if (!FILTERS.includes(filter as ArchivedFilter)) throw new Error('Invalid archive filter')
     return requireTrash().listArchived(filter as ArchivedFilter)
+  })
+
+  ipcMain.handle(IpcChannels.noteRead, (_event, id: unknown) => requireNotes().read(requireId(id)))
+  ipcMain.handle(IpcChannels.noteSave, (_event, id: unknown, markdown: unknown, title: unknown) => {
+    if (typeof markdown !== 'string') throw new Error('Invalid note content')
+    if (title !== undefined && typeof title !== 'string') throw new Error('Invalid title')
+    return requireNotes().save(requireId(id), markdown, title)
   })
 
   ipcMain.handle(IpcChannels.vaultGetTree, (): VaultTree => {

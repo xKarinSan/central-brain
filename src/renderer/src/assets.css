@@ -5,3 +5,71 @@ body,
 #root {
   height: 100%;
 }
+
+/* Note editor typography (design 02) */
+.note-editor {
+  font-size: 17px;
+  line-height: 1.7;
+  color: #1f1f1f;
+}
+.note-editor > * + * {
+  margin-top: 0.6em;
+}
+.note-editor h1 {
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1.2em;
+}
+.note-editor h2 {
+  font-size: 1.5em;
+  font-weight: 650;
+  line-height: 1.3;
+  margin-top: 1.1em;
+}
+.note-editor h3 {
+  font-size: 1.2em;
+  font-weight: 600;
+  margin-top: 1em;
+}
+.note-editor ul,
+.note-editor ol {
+  padding-left: 1.5em;
+}
+.note-editor ul {
+  list-style: disc;
+}
+.note-editor ul ul {
+  list-style: circle;
+}
+.note-editor ol {
+  list-style: decimal;
+}
+.note-editor li > p {
+  margin: 0;
+}
+.note-editor a {
+  text-decoration: underline;
+  cursor: pointer;
+}
+.note-editor mark {
+  background: #fff3a3;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+.note-editor code {
+  background: #f4f1ee;
+  color: #c0392b;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.88em;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+.note-editor p.is-editor-empty:first-child::before,
+.note-editor .is-empty::before {
+  content: attr(data-placeholder);
+  color: #b5b5b5;
+  float: left;
+  height: 0;
+  pointer-events: none;
+}

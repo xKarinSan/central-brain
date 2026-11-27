@@ -5,6 +5,10 @@ const api: Api = {
   app: {
     getInfo: () => ipcRenderer.invoke(IpcChannels.appGetInfo)
   },
+  note: {
+    read: (id) => ipcRenderer.invoke(IpcChannels.noteRead, id),
+    save: (id, markdown, title) => ipcRenderer.invoke(IpcChannels.noteSave, id, markdown, title)
+  },
   vault: {
     getStatus: () => ipcRenderer.invoke(IpcChannels.vaultGetStatus),
     pickFolder: () => ipcRenderer.invoke(IpcChannels.vaultPickFolder),

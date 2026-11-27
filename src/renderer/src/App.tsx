@@ -4,6 +4,7 @@ import { VaultGate } from './components/VaultGate'
 import { ArchivedPage } from './pages/ArchivedPage'
 import { HomePage } from './pages/HomePage'
 import { ItemPage } from './pages/ItemPage'
+import { NotePage } from './pages/NotePage'
 
 export default function App(): React.JSX.Element {
   return (
@@ -12,7 +13,7 @@ export default function App(): React.JSX.Element {
         <Routes>
           <Route element={<AppShell vaultPath={vaultPath} />}>
             <Route index element={<HomePage />} />
-            <Route path="note/:id" element={<ItemPage type="note" />} />
+            <Route path="note/:id" element={<NotePage />} />
             <Route path="diagram/:id" element={<ItemPage type="diagram" />} />
             <Route path="archived" element={<ArchivedPage />} />
             <Route path="*" element={<HomePage />} />

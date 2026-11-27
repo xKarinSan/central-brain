@@ -78,6 +78,14 @@ export interface ArchivedItem {
   deletedAt: string
 }
 
+/** A note's editable content. The title is separate from the Markdown body. */
+export interface NoteContent {
+  id: string
+  title: string
+  markdown: string
+  deleted: boolean
+}
+
 export type VaultStatus =
   /** The vault folder is missing or unreadable: show the re-pick screen. */
   { state: 'unavailable'; path: string } | { state: 'ready'; path: string }
@@ -96,6 +104,8 @@ export const IpcChannels = {
   vaultRestore: 'vault:restore',
   vaultPurge: 'vault:purge',
   vaultListArchived: 'vault:listArchived',
+  noteRead: 'note:read',
+  noteSave: 'note:save',
   /** Sent from main to the renderer with a VaultChange when the vault changed outside the app. */
   vaultChanged: 'vault:changed'
 } as const
@@ -104,6 +114,11 @@ export const IpcChannels = {
 export interface Api {
   app: {
     getInfo(): Promise<AppInfo>
+  }
+  note: {
+    read(id: string): Promise<NoteContent>
+    /** Atomic save. Pass `title` to rename. Resolves with the new lastUpdatedAt (ISO). */
+    save(id: string, markdown: string, title?: string): Promise<string>
   }
   vault: {
     getStatus(): Promise<VaultStatus>
