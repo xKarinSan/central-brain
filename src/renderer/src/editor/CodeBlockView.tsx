@@ -60,7 +60,7 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps): React.
     <NodeViewWrapper className="code-block my-3 overflow-hidden rounded-xl bg-[#f6f5f3]">
       <div
         contentEditable={false}
-        className="flex items-center justify-between px-4 pt-2.5 text-[13px] text-neutral-600"
+        className="code-header flex items-center justify-between px-4 pt-2.5 text-[13px] text-neutral-600"
       >
         <label className="flex items-center gap-1">
           <span className="sr-only">Language</span>
@@ -114,7 +114,11 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps): React.
 
       {previewing && (
         <div contentEditable={false} className="flex min-h-24 justify-center overflow-auto p-4">
-          {!current && <span className="text-sm text-neutral-400">Rendering...</span>}
+          {!current && (
+            <span data-mermaid-rendering className="text-sm text-neutral-400">
+              Rendering...
+            </span>
+          )}
           {current && 'error' in current && (
             <div role="alert" className="w-full rounded-lg bg-red-50 p-3 text-sm text-red-700">
               <b>Mermaid error</b>

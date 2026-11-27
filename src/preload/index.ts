@@ -9,12 +9,14 @@ const api: Api = {
     read: (id) => ipcRenderer.invoke(IpcChannels.noteRead, id),
     save: (id, markdown, title) => ipcRenderer.invoke(IpcChannels.noteSave, id, markdown, title),
     addImage: (id, bytes, fileName) =>
-      ipcRenderer.invoke(IpcChannels.noteAddImage, id, bytes, fileName)
+      ipcRenderer.invoke(IpcChannels.noteAddImage, id, bytes, fileName),
+    export: (id, format) => ipcRenderer.invoke(IpcChannels.noteExport, id, format)
   },
   link: {
     preview: (url) => ipcRenderer.invoke(IpcChannels.linkPreview, url)
   },
   vault: {
+    revealInFolder: (id) => ipcRenderer.invoke(IpcChannels.vaultRevealInFolder, id),
     getStatus: () => ipcRenderer.invoke(IpcChannels.vaultGetStatus),
     pickFolder: () => ipcRenderer.invoke(IpcChannels.vaultPickFolder),
     getTree: () => ipcRenderer.invoke(IpcChannels.vaultGetTree),

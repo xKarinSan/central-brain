@@ -1,10 +1,12 @@
 import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { electronApp, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAppIpc } from './ipc/app'
 import { registerAssetProtocol, registerAssetScheme } from './ipc/assets'
-import { closeVault, getNoteService, initVault, registerVaultIpc } from './ipc/vault'
+import { registerExportIpc } from './ipc/export'
+import { closeVault, getNoteService, getOpenVault, initVault, registerVaultIpc } from './ipc/vault'
+import { appWebPreferences, loadRenderer } from './window'
 
 // Pin the data folder name so dev and packaged builds share one vault:
 // %APPDATA%\Central Brain on Windows, ~/Library/Application Support/Central Brain on macOS,
@@ -26,12 +28,7 @@ function createWindow(): void {
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
-    }
+    webPreferences: appWebPreferences()
   })
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
@@ -42,11 +39,7 @@ function createWindow(): void {
     return { action: 'deny' }
   })
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  void loadRenderer(mainWindow)
 }
 
 app.whenReady().then(async () => {
@@ -59,6 +52,7 @@ app.whenReady().then(async () => {
   registerAppIpc()
   registerVaultIpc()
   registerAssetProtocol(getNoteService)
+  registerExportIpc(getOpenVault)
   await initVault()
   createWindow()
 

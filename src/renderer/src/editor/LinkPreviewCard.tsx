@@ -27,10 +27,16 @@ export function LinkPreviewCard({ node, selected }: NodeViewProps): React.JSX.El
     window.open(url, '_blank', 'noopener')
   }
   const ring = selected ? 'ring-2 ring-blue-300' : ''
+  // Lets the PDF export wait until the card has settled into a card or a plain link.
+  const loading = loaded?.url === url ? undefined : ''
 
   if (!preview) {
     return (
-      <NodeViewWrapper className={`my-1 rounded-md ${ring}`} data-link-preview="plain">
+      <NodeViewWrapper
+        className={`my-1 rounded-md ${ring}`}
+        data-link-preview="plain"
+        data-loading={loading}
+      >
         <a
           href={url}
           onClick={open}
@@ -43,7 +49,11 @@ export function LinkPreviewCard({ node, selected }: NodeViewProps): React.JSX.El
   }
 
   return (
-    <NodeViewWrapper className={`my-3 rounded-xl ${ring}`} data-link-preview="card">
+    <NodeViewWrapper
+      className={`my-3 rounded-xl ${ring}`}
+      data-link-preview="card"
+      data-loading={loading}
+    >
       <a
         href={url}
         onClick={open}

@@ -181,3 +181,43 @@ body,
 .note-editor [data-link-preview='card'] a {
   text-decoration: none;
 }
+
+/* PDF export: the same look as the screen, without the controls, and with sensible page breaks. */
+.print-mode .code-header,
+.print-mode [aria-label='View fullscreen'] {
+  display: none;
+}
+.print-mode .code-pre {
+  padding-top: 1rem;
+}
+.print-mode .code-block,
+.print-mode [data-image],
+.print-mode [data-link-preview],
+.print-mode [data-child-page],
+.print-mode tr,
+.print-mode li {
+  break-inside: avoid;
+}
+.print-mode h1,
+.print-mode h2,
+.print-mode h3 {
+  break-after: avoid;
+}
+.print-mode .code-pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.print-mode .ProseMirror-gapcursor {
+  display: none;
+}
+@media print {
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* A trashed child page's row is hidden, so its wrapper must not leave a gap either. */
+.note-editor .react-renderer:has(> .hidden) {
+  display: none;
+}

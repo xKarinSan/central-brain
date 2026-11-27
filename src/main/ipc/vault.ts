@@ -25,6 +25,10 @@ let watcher: VaultWatcher | null = null
 /** The open vault's note service, for the image protocol. */
 export const getNoteService = (): NoteService | null => notes
 
+/** The open vault and its note service, or null when no vault is open. */
+export const getOpenVault = (): { vault: VaultService; notes: NoteService } | null =>
+  vault && notes ? { vault, notes } : null
+
 let status: VaultStatus = { state: 'unavailable', path: '' }
 
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')

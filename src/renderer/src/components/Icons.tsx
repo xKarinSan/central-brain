@@ -68,3 +68,15 @@ export const RestoreIcon = ({ className }: IconProps): React.JSX.Element => (
     <path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" />
   </svg>
 )
+
+export const DownloadIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M8 2.5v7M5 6.8l3 3 3-3M3 12.5h10" />
+  </svg>
+)
+
+export const CheckIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="m3.5 8.5 3 3 6-7" />
+  </svg>
+)

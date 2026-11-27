@@ -2,8 +2,9 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import type { Editor } from '@tiptap/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import type { NoteContent } from '@shared/api'
-import { TrashIcon } from '../components/Icons'
+import type { ExportFormat, NoteContent } from '@shared/api'
+import { ExportDialog } from '../components/ExportDialog'
+import { CheckIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
 import { BubbleToolbar } from '../editor/BubbleToolbar'
 import { editorExtensions } from '../editor/extensions'
 import { findNote, findNoteAncestors } from '../lib/tree'
@@ -53,6 +54,29 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
   const [title, setTitle] = useState(note.title)
   const [status, setStatus] = useState<SaveStatus>('saved')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => () => clearTimeout(noticeTimer.current), [])
+
+  // The ... menu closes on a click outside it or on Escape.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDown = (e: MouseEvent): void => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
 
   // What the next save will write. `dirty` is set by edits and cleared when a save starts.
   const latest = useRef({ markdown: note.markdown, title: note.title })
@@ -145,6 +169,34 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
     navigate(parentId ? `/note/${parentId}` : '/')
   }
 
+  /** Replaces the save status for a few seconds, e.g. "Exported Architecture.md". */
+  const showNotice = (text: string, error = false): void => {
+    clearTimeout(noticeTimer.current)
+    setNotice({ text, error })
+    noticeTimer.current = setTimeout(() => setNotice(null), 4000)
+  }
+
+  const runExport = async (format: ExportFormat): Promise<void> => {
+    setExportOpen(false)
+    await flush() // the file on disk is what gets exported, so save pending edits first
+    showNotice(format === 'pdf' ? 'Preparing the PDF...' : 'Exporting...')
+    try {
+      const result = await window.api.note.export(note.id, format)
+      if (result.status === 'saved') showNotice(`Exported ${result.fileName}`)
+      else setNotice(null) // the Save As dialog was cancelled
+    } catch {
+      showNotice('Export failed', true)
+    }
+  }
+
+  const showInFolder = async (): Promise<void> => {
+    setMenuOpen(false)
+    await flush()
+    await window.api.vault
+      .revealInFolder(note.id)
+      .catch(() => showNotice('Could not open the folder', true))
+  }
+
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-10 flex h-12 items-center justify-between border-b border-neutral-100 bg-white/90 px-6 text-sm backdrop-blur">
@@ -162,18 +214,37 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
           </span>
         </nav>
         <div className="flex items-center gap-5 text-neutral-500">
-          <span role="status" className={status === 'error' ? 'text-red-600' : ''}>
-            {STATUS_TEXT[status]}
+          <span
+            role="status"
+            className={`flex items-center gap-1.5 ${
+              notice?.error || status === 'error' ? 'text-red-600' : ''
+            }`}
+          >
+            {notice ? (
+              notice.text
+            ) : (
+              <>
+                {status === 'saved' && <CheckIcon />}
+                {STATUS_TEXT[status]}
+              </>
+            )}
           </span>
+          <button
+            className="flex items-center gap-1.5 hover:text-neutral-900"
+            onClick={() => setExportOpen(true)}
+          >
+            <DownloadIcon /> Export
+          </button>
           <button
             className="flex items-center gap-1.5 hover:text-neutral-900"
             onClick={() => void moveToTrash()}
           >
             <TrashIcon /> Move to trash
           </button>
-          <div className="relative">
+          <div className="relative" ref={menuRef}>
             <button
               aria-label="More actions"
+              aria-expanded={menuOpen}
               className="px-1 hover:text-neutral-900"
               onClick={() => setMenuOpen((o) => !o)}
             >
@@ -181,14 +252,33 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
             </button>
             {menuOpen && (
               <div
-                className="absolute right-0 top-8 w-52 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg"
-                onMouseLeave={() => setMenuOpen(false)}
+                role="menu"
+                className="absolute right-0 top-8 w-60 rounded-lg border border-neutral-200 bg-white py-1.5 text-neutral-900 shadow-lg"
               >
                 <button
-                  className="w-full rounded-md px-3 py-1.5 text-left text-red-600 hover:bg-neutral-100"
+                  role="menuitem"
+                  className="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-neutral-100"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    setExportOpen(true)
+                  }}
+                >
+                  <DownloadIcon className="text-neutral-600" /> Export...
+                </button>
+                <button
+                  role="menuitem"
+                  className="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-neutral-100"
+                  onClick={() => void showInFolder()}
+                >
+                  <FileIcon className="text-neutral-600" /> Show file in folder
+                </button>
+                <div className="my-1 border-t border-neutral-100" />
+                <button
+                  role="menuitem"
+                  className="flex w-full items-center gap-3 px-3.5 py-2 text-left text-red-600 hover:bg-neutral-100"
                   onClick={() => void moveToTrash()}
                 >
-                  Move to trash
+                  <TrashIcon /> Move to trash
                 </button>
               </div>
             )}
@@ -218,6 +308,13 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
         {editor && <BubbleToolbar editor={editor} />}
         <EditorContent editor={editor} />
       </article>
+      {exportOpen && (
+        <ExportDialog
+          title={title.trim() || 'Untitled'}
+          onChoose={(format) => void runExport(format)}
+          onClose={() => setExportOpen(false)}
+        />
+      )}
     </div>
   )
 }

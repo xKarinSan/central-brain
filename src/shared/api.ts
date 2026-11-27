@@ -98,6 +98,11 @@ export interface LinkPreview {
   image: string | null
 }
 
+export type ExportFormat = 'md' | 'pdf'
+
+/** The outcome of an export. `fileName` is only the name, never a path. */
+export type ExportResult = { status: 'saved'; fileName: string } | { status: 'canceled' }
+
 /** Image formats a note accepts, by lowercase file extension (no dot). */
 export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] as const
 
@@ -129,6 +134,8 @@ export const IpcChannels = {
   noteSave: 'note:save',
   noteAddImage: 'note:addImage',
   linkPreview: 'link:preview',
+  noteExport: 'note:export',
+  vaultRevealInFolder: 'vault:revealInFolder',
   /** Sent from main to the renderer with a VaultChange when the vault changed outside the app. */
   vaultChanged: 'vault:changed'
 } as const
@@ -147,12 +154,19 @@ export interface Api {
      * (png, jpg, gif, webp or svg). Resolves with the relative path to put in the Markdown.
      */
     addImage(id: string, bytes: Uint8Array, fileName: string): Promise<string>
+    /**
+     * Exports the note after the native Save As dialog. Markdown writes the .md plus its images in
+     * a folder beside it; PDF is a print-styled render of the page.
+     */
+    export(id: string, format: ExportFormat): Promise<ExportResult>
   }
   link: {
     /** Open Graph data for a web link, cached. Null when there is nothing to show or no connection. */
     preview(url: string): Promise<LinkPreview | null>
   }
   vault: {
+    /** Shows the note's file in the system file manager. */
+    revealInFolder(id: string): Promise<void>
     getStatus(): Promise<VaultStatus>
     /** Opens the native folder picker. Resolves with the new status (unchanged if cancelled). */
     pickFolder(): Promise<VaultStatus>

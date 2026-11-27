@@ -80,7 +80,7 @@ Debounce about 1.5 s after the last change, then `note:save(id, markdown)` write
 - [x] Code blocks + Mermaid
 - [x] Tables
 - [x] Link preview card
-- [ ] Export (Markdown, PDF)
+- [x] Export (Markdown, PDF)
 - [ ] Round-trip test suite
 
 ## Acceptance criteria
