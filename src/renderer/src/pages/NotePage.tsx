@@ -93,7 +93,18 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
     {
       extensions: editorExtensions(note.id),
       content: note.markdown,
-      editorProps: { attributes: { class: 'note-editor outline-none' } },
+      editorProps: {
+        attributes: { class: 'note-editor outline-none' },
+        // Links do not open on a plain click, which would get in the way of editing. Ctrl or Cmd
+        // plus click opens them in the system browser.
+        handleClick: (_view, _pos, event) => {
+          if (!event.ctrlKey && !event.metaKey) return false
+          const href = (event.target as HTMLElement).closest('a')?.getAttribute('href') ?? ''
+          if (!/^(https?:|mailto:)/i.test(href)) return false
+          window.open(href, '_blank', 'noopener')
+          return true
+        }
+      },
       // The serialized form of what is on screen. Editor housekeeping (such as the trailing empty
       // paragraph) fires updates that change nothing in the file, and those must not save.
       onCreate: ({ editor: e }) => {

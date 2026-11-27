@@ -176,3 +176,8 @@ body,
   outline: 2px solid #4f8df7;
   outline-offset: -2px;
 }
+
+/* Link preview cards are links, but must not inherit the underline of inline links. */
+.note-editor [data-link-preview='card'] a {
+  text-decoration: none;
+}

@@ -8,18 +8,26 @@ import { CodeBlockNode } from './CodeBlockNode'
 import { ChildPage } from './ChildPage'
 import { ChildPageNode } from './ChildPageNode'
 import { NoteImage } from './Image'
+import { LinkPreview } from './LinkPreview'
+import { LinkPreviewNode } from './LinkPreviewNode'
 import { ImageNode } from './ImageNode'
 import { SlashCommand } from './SlashCommand'
 import { tableExtensions } from './TableNodes'
 
 /** Shared by the live editor and the round-trip tests, so both parse and serialize the same way. */
 export function baseExtensions(
-  views: { childPage?: AnyExtension; image?: AnyExtension; codeBlock?: AnyExtension } = {}
+  views: {
+    childPage?: AnyExtension
+    image?: AnyExtension
+    codeBlock?: AnyExtension
+    linkPreview?: AnyExtension
+  } = {}
 ): AnyExtension[] {
   return [
     views.childPage ?? ChildPageNode,
     views.image ?? ImageNode,
     views.codeBlock ?? CodeBlockNode,
+    views.linkPreview ?? LinkPreviewNode,
     StarterKit.configure({ codeBlock: false, link: { openOnClick: false, autolink: true } }),
     Highlight,
     ...tableExtensions(),
@@ -38,7 +46,8 @@ export function editorExtensions(noteId: string): AnyExtension[] {
     ...baseExtensions({
       childPage: ChildPage.configure({ parentId: noteId }),
       image: NoteImage.configure({ noteId }),
-      codeBlock: CodeBlock
+      codeBlock: CodeBlock,
+      linkPreview: LinkPreview
     }),
     Placeholder.configure({
       placeholder: ({ node }) => (node.type.name === 'paragraph' ? 'Type / for blocks' : '')

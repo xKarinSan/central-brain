@@ -3,6 +3,7 @@ import { NodeSelection } from '@tiptap/pm/state'
 import { useEditorState } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import { useState } from 'react'
+import { addPreviewCard, normalizeHref } from './linkCard'
 
 function Btn({
   active,
@@ -50,11 +51,14 @@ export function BubbleToolbar({ editor }: { editor: Editor }): React.JSX.Element
     setLinkOpen(true)
   }
   const apply = (): void => {
-    const href = url.trim()
+    const href = normalizeHref(url)
+    const wasLink = editor.isActive('link')
     const chain = editor.chain().focus().extendMarkRange('link')
     if (href) chain.setLink({ href }).run()
     else chain.unsetLink().run()
     setLinkOpen(false)
+    // A new web link also gets a preview card below its paragraph, when the page has one.
+    if (href && !wasLink) void addPreviewCard(editor, href)
   }
   const run = (fn: (c: ReturnType<Editor['chain']>) => ReturnType<Editor['chain']>) => () =>
     fn(editor.chain().focus()).run()
@@ -73,26 +77,32 @@ export function BubbleToolbar({ editor }: { editor: Editor }): React.JSX.Element
       <div className="rounded-lg border border-neutral-200 bg-white p-1 shadow-lg">
         {linkOpen ? (
           <form
-            className="flex items-center gap-1"
+            className="w-[312px] p-2"
             onSubmit={(e) => {
               e.preventDefault()
               apply()
             }}
           >
-            <input
-              autoFocus
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && setLinkOpen(false)}
-              placeholder="Paste a link"
-              className="w-56 rounded-md border border-neutral-200 px-2 py-1 text-sm outline-none focus:border-blue-400"
-            />
-            <button
-              type="submit"
-              className="rounded-md bg-neutral-900 px-2 py-1 text-sm text-white"
-            >
-              Apply
-            </button>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold text-neutral-800">Link URL</span>
+              <input
+                autoFocus
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setLinkOpen(false)}
+                placeholder="https://"
+                className="w-full rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+              />
+            </label>
+            <div className="mt-2.5 flex items-center justify-between gap-3">
+              <span className="text-xs text-neutral-500">A preview card appears if available</span>
+              <button
+                type="submit"
+                className="rounded-md bg-neutral-900 px-3.5 py-1.5 text-sm font-medium text-white"
+              >
+                Apply
+              </button>
+            </div>
           </form>
         ) : (
           <div className="flex items-center gap-0.5">

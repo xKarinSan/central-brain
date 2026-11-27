@@ -11,6 +11,9 @@ const api: Api = {
     addImage: (id, bytes, fileName) =>
       ipcRenderer.invoke(IpcChannels.noteAddImage, id, bytes, fileName)
   },
+  link: {
+    preview: (url) => ipcRenderer.invoke(IpcChannels.linkPreview, url)
+  },
   vault: {
     getStatus: () => ipcRenderer.invoke(IpcChannels.vaultGetStatus),
     pickFolder: () => ipcRenderer.invoke(IpcChannels.vaultPickFolder),

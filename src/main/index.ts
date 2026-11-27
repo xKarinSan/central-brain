@@ -37,7 +37,8 @@ function createWindow(): void {
   mainWindow.on('ready-to-show', () => mainWindow.show())
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    // Only web and mail links leave the app; anything else (file:, custom schemes) is ignored.
+    if (/^(https?:|mailto:)/i.test(details.url)) void shell.openExternal(details.url)
     return { action: 'deny' }
   })
 

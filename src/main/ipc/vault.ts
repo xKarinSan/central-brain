@@ -6,10 +6,12 @@ import {
   type ArchivedFilter,
   type ArchivedItem,
   type HomeData,
+  type LinkPreview,
   type VaultStatus,
   type VaultTree
 } from '../../shared/api'
 import { loadSettings, saveSettings } from '../services/settings'
+import { LinkPreviewService } from '../services/LinkPreviewService'
 import { NoteService } from '../services/NoteService'
 import { TrashService } from '../services/TrashService'
 import { VaultService } from '../services/VaultService'
@@ -18,6 +20,7 @@ import { VaultWatcher, type VaultChange } from '../services/VaultWatcher'
 let vault: VaultService | null = null
 let trash: TrashService | null = null
 let notes: NoteService | null = null
+let links: LinkPreviewService | null = null
 let watcher: VaultWatcher | null = null
 /** The open vault's note service, for the image protocol. */
 export const getNoteService = (): NoteService | null => notes
@@ -41,6 +44,8 @@ export async function closeVault(): Promise<void> {
   vault = null
   trash = null
   notes = null
+  await links?.flush()
+  links = null
   await old?.stop()
 }
 
@@ -61,6 +66,9 @@ async function open(path: string): Promise<VaultStatus> {
   vault = next
   trash = new TrashService(next)
   notes = new NoteService(next)
+  links = new LinkPreviewService({
+    cacheFile: join(path, '.central-brain', 'link-previews.json')
+  })
   watcher = new VaultWatcher(next, (change) => onVaultChange(change, path))
   await watcher.start()
   return { state: 'ready', path }
@@ -163,6 +171,11 @@ export function registerVaultIpc(): void {
       return requireNotes().addImage(requireId(id), bytes, fileName)
     }
   )
+
+  ipcMain.handle(IpcChannels.linkPreview, (_event, url: unknown): Promise<LinkPreview | null> => {
+    if (typeof url !== 'string') throw new Error('Invalid link')
+    return links ? links.preview(url) : Promise.resolve(null)
+  })
 
   ipcMain.handle(IpcChannels.vaultGetTree, (): VaultTree => {
     if (!vault) throw new Error('No vault is open')

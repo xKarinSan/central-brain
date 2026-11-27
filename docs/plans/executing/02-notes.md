@@ -79,7 +79,7 @@ Debounce about 1.5 s after the last change, then `note:save(id, markdown)` write
 - [x] Images + fullscreen viewer
 - [x] Code blocks + Mermaid
 - [x] Tables
-- [ ] Link preview card
+- [x] Link preview card
 - [ ] Export (Markdown, PDF)
 - [ ] Round-trip test suite
 

@@ -86,6 +86,18 @@ export interface NoteContent {
   deleted: boolean
 }
 
+/** What a link's page says about itself (Open Graph), for the preview card. */
+export interface LinkPreview {
+  /** The link, without its #fragment. */
+  url: string
+  title: string
+  description: string
+  /** Hostname without a leading "www.". */
+  host: string
+  /** The page image as a data: URI, or null. Fetched by the app so the renderer's CSP stays strict. */
+  image: string | null
+}
+
 /** Image formats a note accepts, by lowercase file extension (no dot). */
 export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] as const
 
@@ -116,6 +128,7 @@ export const IpcChannels = {
   noteRead: 'note:read',
   noteSave: 'note:save',
   noteAddImage: 'note:addImage',
+  linkPreview: 'link:preview',
   /** Sent from main to the renderer with a VaultChange when the vault changed outside the app. */
   vaultChanged: 'vault:changed'
 } as const
@@ -134,6 +147,10 @@ export interface Api {
      * (png, jpg, gif, webp or svg). Resolves with the relative path to put in the Markdown.
      */
     addImage(id: string, bytes: Uint8Array, fileName: string): Promise<string>
+  }
+  link: {
+    /** Open Graph data for a web link, cached. Null when there is nothing to show or no connection. */
+    preview(url: string): Promise<LinkPreview | null>
   }
   vault: {
     getStatus(): Promise<VaultStatus>
