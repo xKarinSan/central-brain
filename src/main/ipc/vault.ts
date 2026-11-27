@@ -41,6 +41,18 @@ export function registerVaultIpc(): void {
     return status
   })
 
+  ipcMain.handle(
+    IpcChannels.vaultCreate,
+    (_event, type: unknown, parentId: unknown): Promise<string> => {
+      if (!vault) throw new Error('No vault is open')
+      if (type !== 'note' && type !== 'diagram')
+        throw new Error(`Invalid item type: ${String(type)}`)
+      if (parentId !== undefined && typeof parentId !== 'string')
+        throw new Error('Invalid parent id')
+      return vault.createItem(type, parentId)
+    }
+  )
+
   ipcMain.handle(IpcChannels.vaultGetTree, (): VaultTree => {
     if (!vault) throw new Error('No vault is open')
     return vault.getTree()

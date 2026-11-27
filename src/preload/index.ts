@@ -8,7 +8,8 @@ const api: Api = {
   vault: {
     getStatus: () => ipcRenderer.invoke(IpcChannels.vaultGetStatus),
     pickFolder: () => ipcRenderer.invoke(IpcChannels.vaultPickFolder),
-    getTree: () => ipcRenderer.invoke(IpcChannels.vaultGetTree)
+    getTree: () => ipcRenderer.invoke(IpcChannels.vaultGetTree),
+    create: (type, parentId) => ipcRenderer.invoke(IpcChannels.vaultCreate, type, parentId)
   }
 }
 

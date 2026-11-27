@@ -161,4 +161,95 @@ describe('VaultService', () => {
     expect(await VaultService.isUsable(join(root, 'missing'))).toBe(false)
     expect(await VaultService.isUsable(root)).toBe(true)
   })
+
+  describe('createItem', () => {
+    it('names three notes in a row untitled, untitled (1), untitled (2)', async () => {
+      const v = new VaultService(root)
+      await v.init()
+      const ids = [
+        await v.createItem('note'),
+        await v.createItem('note'),
+        await v.createItem('note')
+      ]
+      expect(ids.map((id) => v.getIndex()[id].title)).toEqual([
+        'untitled',
+        'untitled (1)',
+        'untitled (2)'
+      ])
+    })
+
+    it('gives concurrent creates distinct names', async () => {
+      const v = new VaultService(root)
+      await v.init()
+      const ids = await Promise.all([
+        v.createItem('note'),
+        v.createItem('note'),
+        v.createItem('note')
+      ])
+      const titles = ids.map((id) => v.getIndex()[id].title)
+      expect(new Set(titles).size).toBe(3)
+    })
+
+    it('writes a note with frontmatter and persists it across a rebuild', async () => {
+      const v = new VaultService(root)
+      await v.init()
+      const id = await v.createItem('note')
+      const text = await readFile(v.notePath(id), 'utf8')
+      expect(parseNote(text).meta).toMatchObject({ title: 'untitled', deleted: false })
+      const again = new VaultService(root)
+      await again.init()
+      expect(again.getTree().notes).toEqual([{ id, title: 'untitled', children: [] }])
+    })
+
+    it('nests a child note inside its parent folder', async () => {
+      const v = new VaultService(root)
+      await v.init()
+      const parent = await v.createItem('note')
+      const child = await v.createItem('note', parent)
+      expect(v.notePath(child)).toBe(join(root, 'notes', parent, child, 'main.md'))
+      expect(v.getTree().notes[0].children.map((n) => n.id)).toEqual([child])
+      const again = new VaultService(root)
+      await again.init()
+      expect(again.getIndex()[child].parent).toBe(parent)
+    })
+
+    it('creates a diagram folder with a valid empty scene and metadata', async () => {
+      const v = new VaultService(root)
+      await v.init()
+      const first = await v.createItem('diagram')
+      const second = await v.createItem('diagram')
+      expect(v.getIndex()[second].title).toBe('untitled (1)')
+      expect(JSON.parse(await readFile(v.diagramPath(first), 'utf8'))).toMatchObject({
+        type: 'excalidraw',
+        elements: []
+      })
+      expect(JSON.parse(await readFile(v.diagramMetaPath(first), 'utf8'))).toMatchObject({
+        name: 'untitled',
+        isDeleted: false,
+        deletedDate: null
+      })
+      const again = new VaultService(root)
+      await again.init()
+      expect(again.getTree().diagrams.map((d) => d.title)).toEqual(['untitled', 'untitled (1)'])
+    })
+
+    it('rejects missing or deleted parents and diagram parents', async () => {
+      await note(['gone'], 'Gone', { deleted: true, at: '2026-11-28T02:08:00+08:00' })
+      const v = new VaultService(root)
+      await v.init()
+      const d = await v.createItem('diagram')
+      await expect(v.createItem('note', 'nope')).rejects.toThrow()
+      await expect(v.createItem('note', 'gone')).rejects.toThrow()
+      await expect(v.createItem('note', d)).rejects.toThrow()
+      await expect(v.createItem('diagram', 'gone')).rejects.toThrow()
+    })
+
+    it('reuses untitled once the existing one is trashed', async () => {
+      await note(['a'], 'untitled', { deleted: true, at: '2026-11-28T02:08:00+08:00' })
+      const v = new VaultService(root)
+      await v.init()
+      const id = await v.createItem('note')
+      expect(v.getIndex()[id].title).toBe('untitled')
+    })
+  })
 })

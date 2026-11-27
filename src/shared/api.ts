@@ -49,7 +49,8 @@ export const IpcChannels = {
   appGetInfo: 'app:getInfo',
   vaultGetStatus: 'vault:getStatus',
   vaultPickFolder: 'vault:pickFolder',
-  vaultGetTree: 'vault:getTree'
+  vaultGetTree: 'vault:getTree',
+  vaultCreate: 'vault:create'
 } as const
 
 /** Shape of `window.api`, implemented in preload and handled in main. */
@@ -62,5 +63,7 @@ export interface Api {
     /** Opens the native folder picker. Resolves with the new status (unchanged if cancelled). */
     pickFolder(): Promise<VaultStatus>
     getTree(): Promise<VaultTree>
+    /** Creates an untitled note (optionally a child of `parentId`) or diagram. Resolves with the new id. */
+    create(type: ItemType, parentId?: string): Promise<string>
   }
 }

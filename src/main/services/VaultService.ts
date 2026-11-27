@@ -1,9 +1,18 @@
 import { access, constants, mkdir, readdir, readFile, stat } from 'fs/promises'
+import { randomUUID } from 'crypto'
 import { join } from 'path'
-import type { DiagramItem, IndexEntry, NoteNode, VaultIndex, VaultTree } from '../../shared/api'
+import type {
+  DiagramItem,
+  IndexEntry,
+  ItemType,
+  NoteNode,
+  VaultIndex,
+  VaultTree
+} from '../../shared/api'
 import { atomicWrite } from './atomicWrite'
-import { parseDiagramMeta } from './diagramMeta'
-import { parseNote } from './frontmatter'
+import { parseDiagramMeta, serializeDiagramMeta } from './diagramMeta'
+import { parseNote, serializeNote } from './frontmatter'
+import { NamingService } from './NamingService'
 
 const INDEX_DIR = '.central-brain'
 const INDEX_FILE = 'index.json'
@@ -11,11 +20,33 @@ const NOTE_FILE = 'main.md'
 const ASSET_DIR = 'files'
 const DIAGRAM_FILE = 'main.excalidraw'
 const DIAGRAM_META_FILE = 'metadata.json'
+const EMPTY_SCENE =
+  JSON.stringify(
+    {
+      type: 'excalidraw',
+      version: 2,
+      source: 'central-brain',
+      elements: [],
+      appState: {},
+      files: {}
+    },
+    null,
+    2
+  ) + '\n'
 
 export class VaultService {
   private index: VaultIndex = {}
+  private readonly naming = new NamingService()
+  /** Serializes mutations so two quick creates cannot pick the same title. */
+  private queue: Promise<unknown> = Promise.resolve()
 
   constructor(readonly root: string) {}
+
+  private serialize<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(task, task)
+    this.queue = run.catch(() => undefined)
+    return run
+  }
 
   /** True when the folder exists and is readable and writable. */
   static async isUsable(root: string): Promise<boolean> {
@@ -48,6 +79,51 @@ export class VaultService {
 
   async saveIndex(): Promise<void> {
     await atomicWrite(this.indexPath, JSON.stringify(this.index, null, 2))
+  }
+
+  // ---- create ----
+
+  /**
+   * Creates an untitled note (optionally under a live parent note) or diagram and returns its id.
+   * Files are written first, then the index, so a crash leaves a folder the next scan picks up.
+   */
+  createItem(type: ItemType, parentId?: string | null): Promise<string> {
+    return this.serialize(async () => {
+      const parent = parentId ?? null
+      if (type === 'diagram' && parent) throw new Error('Diagrams cannot have a parent')
+      if (parent) {
+        const p = this.index[parent]
+        if (!p || p.type !== 'note' || p.deleted)
+          throw new Error(`Parent note not found: ${parent}`)
+      }
+      const id = randomUUID()
+      const title = this.naming.nextTitle(this.index, type)
+      const now = new Date().toISOString()
+      const entry: IndexEntry = { type, title, parent, deleted: false, lastUpdatedAt: now }
+
+      if (type === 'note') {
+        const dir = join(parent ? this.noteDir(parent) : join(this.root, 'notes'), id)
+        await atomicWrite(
+          join(dir, NOTE_FILE),
+          serializeNote({ title, deleted: false, lastUpdatedAt: now }, '')
+        )
+      } else {
+        const dir = this.diagramDir(id)
+        await atomicWrite(this.diagramPath(id), EMPTY_SCENE)
+        await atomicWrite(
+          join(dir, DIAGRAM_META_FILE),
+          serializeDiagramMeta({
+            name: title,
+            isDeleted: false,
+            lastModified: now,
+            deletedDate: null
+          })
+        )
+      }
+      this.index[id] = entry
+      await this.saveIndex()
+      return id
+    })
   }
 
   // ---- scan ----
