@@ -19,7 +19,7 @@ export function ChildPageRow({ node, selected }: NodeViewProps): React.JSX.Eleme
   const title = live?.title || (node.attrs.title as string) || 'Untitled'
   return (
     <NodeViewWrapper
-      className={`my-0.5 flex items-center gap-3 rounded-md border px-2 py-1 ${
+      className={`flex items-center gap-3 rounded-md border px-3 py-1.5 ${
         selected ? 'border-blue-300 bg-blue-50' : 'border-transparent'
       }`}
       data-child-page={id}

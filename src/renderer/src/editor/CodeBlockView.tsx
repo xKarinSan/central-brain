@@ -57,10 +57,10 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps): React.
   )
 
   return (
-    <NodeViewWrapper className="code-block my-3 overflow-hidden rounded-xl bg-[#f6f5f3]">
+    <NodeViewWrapper className="code-block overflow-hidden rounded-xl bg-[#f6f5f3]">
       <div
         contentEditable={false}
-        className="code-header flex items-center justify-between px-4 pt-2.5 text-[13px] text-neutral-600"
+        className="code-header flex items-center justify-between px-5 pt-3.5 text-[13px] text-neutral-600"
       >
         <label className="flex items-center gap-1">
           <span className="sr-only">Language</span>
@@ -113,7 +113,7 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps): React.
       </pre>
 
       {previewing && (
-        <div contentEditable={false} className="flex min-h-24 justify-center overflow-auto p-4">
+        <div contentEditable={false} className="flex min-h-24 justify-center overflow-auto p-6">
           {!current && (
             <span data-mermaid-rendering className="text-sm text-neutral-400">
               Rendering...

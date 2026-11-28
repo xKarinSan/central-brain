@@ -50,7 +50,7 @@ function PrintReady({ children }: { children: React.ReactNode }): React.JSX.Elem
 function PrintView({ note }: { note: NoteContent }): React.JSX.Element {
   const editor = useEditor(
     {
-      extensions: editorExtensions(note.id),
+      extensions: editorExtensions(note.id, { editable: false }),
       content: note.markdown,
       editable: false,
       editorProps: { attributes: { class: 'note-editor' } }

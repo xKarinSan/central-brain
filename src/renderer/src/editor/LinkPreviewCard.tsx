@@ -33,7 +33,7 @@ export function LinkPreviewCard({ node, selected }: NodeViewProps): React.JSX.El
   if (!preview) {
     return (
       <NodeViewWrapper
-        className={`my-1 rounded-md ${ring}`}
+        className={`rounded-md ${ring}`}
         data-link-preview="plain"
         data-loading={loading}
       >
@@ -50,7 +50,7 @@ export function LinkPreviewCard({ node, selected }: NodeViewProps): React.JSX.El
 
   return (
     <NodeViewWrapper
-      className={`my-3 rounded-xl ${ring}`}
+      className={`rounded-xl ${ring}`}
       data-link-preview="card"
       data-loading={loading}
     >
@@ -59,7 +59,7 @@ export function LinkPreviewCard({ node, selected }: NodeViewProps): React.JSX.El
         onClick={open}
         className="flex overflow-hidden rounded-xl border border-neutral-200 bg-white no-underline hover:bg-neutral-50"
       >
-        <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-4 py-3.5">
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-5 py-4">
           <span className="truncate text-[15px] font-medium text-neutral-900">
             {preview.title || displayHost(url)}
           </span>

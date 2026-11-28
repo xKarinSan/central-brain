@@ -98,9 +98,12 @@ Where the finished work differs from the plan, or stops short of it.
 - **Tables:** a cell holds one paragraph, so every table can be written as GFM. Enter moves to the cell below and adds a row at the end.
 - **Link preview** (D21): applying a new web link in the popover also inserts a card after its paragraph when the page has a preview. Only public web addresses are fetched.
 - **Export** (D22): Markdown turns child page links into a plain list of titles; PDF is rendered from a read-only print route.
+- **Drag and select** (D23): added after the plan, because blocks could not be repositioned. A grip beside each block (every list item at its own level) drags it; clicking the grip selects it.
 - **Design details taken from design 05:** the table size picker, the fullscreen viewer caption, the link popover and the export dialog.
 
 ### Known gaps
+- The grip drags and selects but has no menu yet (duplicate, turn into, delete).
+- A block cannot be dragged out of a table cell or into a list item as a nested block; drops go between top-level blocks.
 - No UI to add or remove table rows and columns, or to delete a table (Enter and Tab add rows).
 - A link preview card is itself a link, so the mouse always opens it. Only the keyboard selects it, for deleting.
 - Pasting a bare URL does not create a card; applying a link in the popover does.

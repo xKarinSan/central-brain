@@ -12,8 +12,20 @@ body,
   line-height: 1.7;
   color: #1f1f1f;
 }
+/* Every block has a little room of its own, so the grip, the selection highlight and the drop line
+   have somewhere to sit, as in Notion. The gap between blocks is the margin plus this padding. */
+.note-editor > * {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
 .note-editor > * + * {
-  margin-top: 0.6em;
+  margin-top: 0.3em;
+}
+/* Blocks that are boxes (image, code, card, table) get a little more room than lines of text. */
+.note-editor > .react-renderer,
+.note-editor > .tableWrapper {
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
 .note-editor h1 {
   font-size: 1.9em;
@@ -77,7 +89,7 @@ body,
 /* Code blocks (design 02) */
 .note-editor .code-pre {
   margin: 0;
-  padding: 0.5rem 1rem 1rem;
+  padding: 0.75rem 1.25rem 1.25rem;
   overflow-x: auto;
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
   font-size: 13.5px;
@@ -138,7 +150,6 @@ body,
 
 /* Tables (design 02): even columns, light borders, shaded header row */
 .note-editor .tableWrapper {
-  margin: 0.8em 0;
   overflow-x: auto;
 }
 .note-editor table {
@@ -152,7 +163,7 @@ body,
 .note-editor td {
   position: relative;
   border: 1px solid #e3e1de;
-  padding: 6px 12px;
+  padding: 9px 14px;
   text-align: left;
   vertical-align: top;
   overflow-wrap: anywhere;
@@ -220,4 +231,49 @@ body,
 /* A trashed child page's row is hidden, so its wrapper must not leave a gap either. */
 .note-editor .react-renderer:has(> .hidden) {
   display: none;
+}
+
+/* Block handle: the grip beside the hovered block, and the look of a selected block */
+.block-handle {
+  display: flex;
+  width: 22px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: #a9a7a3;
+  cursor: grab;
+}
+.block-handle:hover {
+  background: #efeeec;
+  color: #37352f;
+}
+.block-handle:active {
+  cursor: grabbing;
+}
+.note-editor .ProseMirror-selectednode {
+  background: rgba(79, 141, 247, 0.12);
+  /* extends the highlight a few pixels past the text so it reads as a block */
+  box-shadow: 0 0 0 4px rgba(79, 141, 247, 0.12);
+  border-radius: 4px;
+  outline: none;
+}
+
+/* The line that shows where a dragged block will land */
+.block-drop-line {
+  position: fixed;
+  z-index: 60;
+  height: 2px;
+  border-radius: 1px;
+  background: #4f8df7;
+  pointer-events: none;
+}
+
+/* A run of child page rows reads as a list, so neighbours sit close together. */
+.note-editor > .react-renderer:has([data-child-page]) {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.note-editor > .react-renderer:has([data-child-page]) + .react-renderer:has([data-child-page]) {
+  margin-top: 0;
 }

@@ -13,7 +13,7 @@ export function ImageBlock({ node, extension, selected }: NodeViewProps): React.
 
   return (
     <NodeViewWrapper
-      className={`group relative my-3 overflow-hidden rounded-xl bg-neutral-100 ${
+      className={`group relative overflow-hidden rounded-xl bg-neutral-100 p-3 ${
         selected ? 'ring-2 ring-blue-300' : ''
       }`}
       data-image

@@ -1,5 +1,6 @@
 import { Plugin } from '@tiptap/pm/state'
 import { ReactNodeViewRenderer } from '@tiptap/react'
+import { topLevelDropPos } from './blockDrop'
 import { ImageBlock } from './ImageBlock'
 import { insertImageFiles, isImageFile } from './imageUpload'
 import { ImageNode } from './ImageNode'
@@ -29,8 +30,9 @@ export const NoteImage = ImageNode.extend<{ noteId: string }>({
           handleDrop: (view, event) => {
             const files = imagesIn(event.dataTransfer?.files)
             if (files.length === 0) return false
-            const at = view.posAtCoords({ left: event.clientX, top: event.clientY })
-            void insertImageFiles(editor, noteId, files, at?.pos)
+            // between blocks, like a dragged block, so the image never splits a paragraph
+            const at = topLevelDropPos(view, event.clientX, event.clientY)
+            void insertImageFiles(editor, noteId, files, at ?? undefined)
             return true
           }
         }

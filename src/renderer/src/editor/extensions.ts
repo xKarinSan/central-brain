@@ -5,6 +5,8 @@ import type { AnyExtension } from '@tiptap/core'
 import { Markdown } from 'tiptap-markdown'
 import { CodeBlock } from './CodeBlock'
 import { CodeBlockNode } from './CodeBlockNode'
+import { BlockDrop } from './blockDrop'
+import { blockHandle } from './blockHandle'
 import { ChildPage } from './ChildPage'
 import { ChildPageNode } from './ChildPageNode'
 import { NoteImage } from './Image'
@@ -28,7 +30,11 @@ export function baseExtensions(
     views.image ?? ImageNode,
     views.codeBlock ?? CodeBlockNode,
     views.linkPreview ?? LinkPreviewNode,
-    StarterKit.configure({ codeBlock: false, link: { openOnClick: false, autolink: true } }),
+    StarterKit.configure({
+      codeBlock: false,
+      dropcursor: false, // BlockDrop draws its own line, at the place the block will really land
+      link: { openOnClick: false, autolink: true }
+    }),
     Highlight,
     ...tableExtensions(),
     Markdown.configure({
@@ -41,7 +47,8 @@ export function baseExtensions(
   ]
 }
 
-export function editorExtensions(noteId: string): AnyExtension[] {
+/** The editor's full set. `editable: false` (the print page) leaves out the block grip and drop. */
+export function editorExtensions(noteId: string, { editable = true } = {}): AnyExtension[] {
   return [
     ...baseExtensions({
       childPage: ChildPage.configure({ parentId: noteId }),
@@ -52,6 +59,7 @@ export function editorExtensions(noteId: string): AnyExtension[] {
     Placeholder.configure({
       placeholder: ({ node }) => (node.type.name === 'paragraph' ? 'Type / for blocks' : '')
     }),
-    SlashCommand
+    SlashCommand,
+    ...(editable ? [BlockDrop, blockHandle()] : [])
   ]
 }
