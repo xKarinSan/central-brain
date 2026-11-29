@@ -59,6 +59,7 @@ An atom block node `tableOfContents`, inserted from a "Table of contents" slash 
 
 - The link form in `BubbleToolbar.tsx:53-62` stops calling `addPreviewCard` (`:61`), so adding a link to text never creates a card. Cards still come from the bare-URL flow.
 - Add a **Remove link** button and **Ctrl+K** to open the form for the selection.
+- Making a link on text was the only way to create a preview card, so cards now come from **pasting a bare web address into an empty paragraph** (`PasteLinkCard.ts`). A bare-URL paragraph still loads as a card.
 - Hovering a link shows a small popover with Open, Edit and Remove. Open uses the existing path: `window.open` (`NotePage.tsx:124-130`) then `shell.openExternal` (`src/main/index.ts:36-40`).
 
 ### 6. Comments
@@ -128,7 +129,7 @@ Added to `src/shared/api.ts` first:
 
 - [x] 1. Diagram bugs: export, caret, link opening (needs a manual check in `npm run dev`)
 - [x] 2. Arrows
-- [ ] 3. Links on selected text (no card, remove, hover popover)
+- [x] 3. Links on selected text (no card, remove, hover popover)
 - [ ] 4. Turn into and the grip menu
 - [ ] 5. Toggle block
 - [ ] 6. Table of contents

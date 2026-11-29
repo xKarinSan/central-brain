@@ -14,6 +14,7 @@ import { NoteImage } from './Image'
 import { LinkPreview } from './LinkPreview'
 import { LinkPreviewNode } from './LinkPreviewNode'
 import { ImageNode } from './ImageNode'
+import { PasteLinkCard } from './PasteLinkCard'
 import { SlashCommand } from './SlashCommand'
 import { tableExtensions } from './TableNodes'
 
@@ -62,6 +63,7 @@ export function editorExtensions(noteId: string, { editable = true } = {}): AnyE
       placeholder: ({ node }) => (node.type.name === 'paragraph' ? 'Type / for blocks' : '')
     }),
     SlashCommand,
+    PasteLinkCard,
     ...(editable ? [BlockDrop, blockHandle()] : [])
   ]
 }

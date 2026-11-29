@@ -6,6 +6,7 @@ import type { ExportFormat, NoteContent } from '@shared/api'
 import { ExportDialog } from '../components/ExportDialog'
 import { CheckIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
 import { BubbleToolbar } from '../editor/BubbleToolbar'
+import { LinkPopover } from '../editor/LinkPopover'
 import { editorExtensions } from '../editor/extensions'
 import { findNote, findNoteAncestors } from '../lib/tree'
 import { useVaultStore } from '../store/vaultStore'
@@ -306,6 +307,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
           className="mb-4 w-full bg-transparent text-5xl font-bold tracking-tight outline-none placeholder:text-neutral-300"
         />
         {editor && <BubbleToolbar editor={editor} />}
+        {editor && <LinkPopover editor={editor} />}
         <EditorContent editor={editor} />
       </article>
       {exportOpen && (

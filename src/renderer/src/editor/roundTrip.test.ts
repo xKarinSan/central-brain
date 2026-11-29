@@ -3,7 +3,7 @@ import { Editor, type JSONContent } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
 import { fenceFor } from './CodeBlockNode'
 import { baseExtensions } from './extensions'
-import { findCardPosition, normalizeHref } from './linkCard'
+import { normalizeHref } from './linkCard'
 import { safeAlt } from './ImageNode'
 
 /** Parses Markdown into the editor, then serializes it back. */
@@ -251,33 +251,5 @@ describe('normalizeHref', () => {
     expect(normalizeHref('mailto:a@b.co')).toBe('mailto:a@b.co')
     expect(normalizeHref('')).toBe('')
     expect(normalizeHref('   ')).toBe('')
-  })
-})
-
-describe('findCardPosition', () => {
-  const doc = (md: string): ReturnType<Editor['state']['doc']['resolve']>['doc'] => {
-    const editor = new Editor({ extensions: baseExtensions(), content: md })
-    const d = editor.state.doc
-    editor.destroy()
-    return d
-  }
-
-  it('finds the end of the paragraph holding the link', () => {
-    const d = doc('Intro.\n\nSee [docs](https://a.com) now.\n\nOutro.')
-    const pos = findCardPosition(d, 'https://a.com')
-    expect(pos).not.toBeNull()
-    expect(d.resolve(pos as number).nodeBefore?.textContent).toBe('See docs now.')
-    expect(d.resolve(pos as number).nodeAfter?.textContent).toBe('Outro.')
-  })
-
-  it('returns null when the link is gone or its card is already there', () => {
-    expect(findCardPosition(doc('No links here.'), 'https://a.com')).toBeNull()
-    expect(
-      findCardPosition(doc('See [docs](https://a.com).\n\nhttps://a.com'), 'https://a.com')
-    ).toBeNull()
-  })
-
-  it('only matches the exact address', () => {
-    expect(findCardPosition(doc('See [docs](https://a.com/other).'), 'https://a.com')).toBeNull()
   })
 })

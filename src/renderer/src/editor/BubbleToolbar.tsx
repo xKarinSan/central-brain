@@ -2,8 +2,11 @@ import type { Editor } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
 import { useEditorState } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
-import { useState } from 'react'
-import { addPreviewCard, normalizeHref } from './linkCard'
+import { useCallback, useEffect, useState } from 'react'
+import { normalizeHref } from './linkCard'
+
+/** Sent by the link hover popover to open the link form for the link it selected. */
+export const EDIT_LINK_EVENT = 'cb-edit-link'
 
 function Btn({
   active,
@@ -46,20 +49,40 @@ export function BubbleToolbar({ editor }: { editor: Editor }): React.JSX.Element
     })
   })
 
-  const openLink = (): void => {
+  // A link on selected text is only a link: it never becomes a preview card.
+  const openLink = useCallback((): void => {
+    // With the cursor inside a link, edit the whole link rather than nothing.
+    if (editor.isActive('link')) editor.chain().focus().extendMarkRange('link').run()
     setUrl((editor.getAttributes('link').href as string | undefined) ?? '')
     setLinkOpen(true)
-  }
+  }, [editor])
   const apply = (): void => {
     const href = normalizeHref(url)
-    const wasLink = editor.isActive('link')
     const chain = editor.chain().focus().extendMarkRange('link')
     if (href) chain.setLink({ href }).run()
     else chain.unsetLink().run()
     setLinkOpen(false)
-    // A new web link also gets a preview card below its paragraph, when the page has one.
-    if (href && !wasLink) void addPreviewCard(editor, href)
   }
+  const removeLink = (): void => {
+    editor.chain().focus().extendMarkRange('link').unsetLink().run()
+    setLinkOpen(false)
+  }
+
+  useEffect(() => {
+    const dom = editor.view.dom
+    const onKey = (e: KeyboardEvent): void => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k') return
+      if (editor.state.selection.empty && !editor.isActive('link')) return
+      e.preventDefault()
+      openLink()
+    }
+    dom.addEventListener('keydown', onKey)
+    window.addEventListener(EDIT_LINK_EVENT, openLink)
+    return () => {
+      dom.removeEventListener('keydown', onKey)
+      window.removeEventListener(EDIT_LINK_EVENT, openLink)
+    }
+  }, [editor, openLink])
   const run = (fn: (c: ReturnType<Editor['chain']>) => ReturnType<Editor['chain']>) => () =>
     fn(editor.chain().focus()).run()
 
@@ -95,7 +118,18 @@ export function BubbleToolbar({ editor }: { editor: Editor }): React.JSX.Element
               />
             </label>
             <div className="mt-2.5 flex items-center justify-between gap-3">
-              <span className="text-xs text-neutral-500">A preview card appears if available</span>
+              {s.link ? (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={removeLink}
+                  className="rounded-md px-2 py-1.5 text-sm text-red-600 hover:bg-red-50"
+                >
+                  Remove link
+                </button>
+              ) : (
+                <span className="text-xs text-neutral-500">Ctrl K</span>
+              )}
               <button
                 type="submit"
                 className="rounded-md bg-neutral-900 px-3.5 py-1.5 text-sm font-medium text-white"
