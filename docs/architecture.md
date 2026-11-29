@@ -2,14 +2,14 @@
 
 Central Brain is a single Electron app: a **modular monolith** split across two processes (renderer and main). The services in the main process are plain TypeScript classes that call each other directly. They are not separate deployable services, and IPC is only the boundary between the renderer and main.
 
-Everything below is **built**. The plans it came from are [01-foundations](plans/complete/01-foundations.md) and [02-notes](plans/complete/02-notes.md) and [03-diagrams](plans/complete/03-diagrams.md).
+Everything below is **built**. The plans it came from are [01-foundations](plans/complete/01-foundations.md) and [02-notes](plans/complete/02-notes.md) and [03-diagrams](plans/complete/03-diagrams.md), and the later changes from [04-ui-feedback](plans/complete/04-ui-feedback.md).
 
 ## Process overview
 
 ```mermaid
 flowchart LR
   subgraph R["Renderer process (React 18, Tailwind, Zustand, React Router)"]
-    UI["Pages and components<br/>AppShell, Sidebar, Home, Archived, ConfirmDialog,<br/>NotePage + TipTap editor, PrintPage (built)"]
+    UI["Pages and components<br/>AppShell, Sidebar, Home, Archived, ConfirmDialog,<br/>NotePage + TipTap editor, comments panel, PrintPage (built)"]
     Store["Zustand store<br/>(built)"]
     UI --> Store
   end
@@ -24,16 +24,19 @@ flowchart LR
     Trash["TrashService<br/>soft delete, restore, purge (built)"]
     Vault["VaultService<br/>scan, index, paths, atomic write<br/>(built)"]
     Watcher["VaultWatcher (chokidar)<br/>debounced rescan, health check (built)"]
-    Notes["NoteService<br/>read, save, images (built)"]
+    Notes["NoteService<br/>read, save, images, comments (built)"]
+    Bookmarks["BookmarkService<br/>ordered bookmark list (built)"]
     Links["LinkPreviewService<br/>Open Graph fetch, cached (built)"]
     Export["ExportService + PDF<br/>Markdown and printToPDF (built)"]
     Assets["cb-asset:// protocol<br/>note images (built)"]
     IPC --> Naming
     IPC --> Trash
     IPC --> Notes
+    IPC --> Bookmarks
     IPC --> Links
     IPC --> Export
     Notes --> Vault
+    Bookmarks --> Vault
     Export --> Notes
     Assets --> Notes
     IPC --> Vault
@@ -53,18 +56,19 @@ flowchart LR
 
 ## Layers
 
-| Layer | Responsibility | Talks to |
-|---|---|---|
-| Renderer | UI and view state only. It never sees file paths, only item ids. | `window.api` |
-| Preload | Exposes a typed `window.api` through `contextBridge`. No logic. | Main via `ipcRenderer` |
-| IPC handlers | Validate input and forward to a service. | Services |
-| `NamingService` | `untitled`, `untitled (1)`, ... unique among non-deleted items of the same type. | `VaultService` |
-| `TrashService` | Soft delete and restore cascade to descendants. Purge is a recursive `fs.rm`. | `VaultService` |
-| `NoteService` | Reads and saves a note (frontmatter and body), stores images in `files/`, resolves image paths for the `cb-asset://` protocol. | `VaultService` |
-| `LinkPreviewService` | Fetches Open Graph data and the page image for a link, public web addresses only, cached in memory and in `.central-brain/link-previews.json`. | The network |
-| `ExportService` | Writes a note out as standalone Markdown with its images beside it. PDF is made by a hidden window printing the `/print/<id>` route. | `NoteService`, `VaultService` |
-| `VaultService` | The only code that touches the vault on disk. Scan, load and save the index, resolve paths, atomic writes. | Disk |
-| Watcher | Picks up outside edits and refreshes the index and tree. | `VaultService` |
+| Layer                | Responsibility                                                                                                                                                                                          | Talks to                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Renderer             | UI and view state only. It never sees file paths, only item ids.                                                                                                                                        | `window.api`                  |
+| Preload              | Exposes a typed `window.api` through `contextBridge`. No logic.                                                                                                                                         | Main via `ipcRenderer`        |
+| IPC handlers         | Validate input and forward to a service.                                                                                                                                                                | Services                      |
+| `NamingService`      | `untitled`, `untitled (1)`, ... unique among non-deleted items of the same type.                                                                                                                        | `VaultService`                |
+| `TrashService`       | Soft delete and restore cascade to descendants. Purge is a recursive `fs.rm`.                                                                                                                           | `VaultService`                |
+| `NoteService`        | Reads and saves a note (frontmatter and body), stores images in `files/`, resolves image paths for the `cb-asset://` protocol, reads and saves the note's `comments.json` (validated in `comments.ts`). | `VaultService`                |
+| `BookmarkService`    | The ordered list of bookmarked notes and diagrams in `.central-brain/bookmarks.json`. Trashed items are hidden but keep their place; purged ones are dropped on the next save.                          | `VaultService`                |
+| `LinkPreviewService` | Fetches Open Graph data and the page image for a link, public web addresses only, cached in memory and in `.central-brain/link-previews.json`.                                                          | The network                   |
+| `ExportService`      | Writes a note out as standalone Markdown with its images beside it. PDF is made by a hidden window printing the `/print/<id>` route.                                                                    | `NoteService`, `VaultService` |
+| `VaultService`       | The only code that touches the vault on disk. Scan, load and save the index, resolve paths, atomic writes.                                                                                              | Disk                          |
+| Watcher              | Picks up outside edits and refreshes the index and tree.                                                                                                                                                | `VaultService`                |
 
 ## Shared contract
 
@@ -76,8 +80,10 @@ flowchart LR
 <vault>/
   .central-brain/index.json     cache of all items (rebuildable)
   .central-brain/link-previews.json   cache of link preview cards
+  .central-brain/bookmarks.json       ordered ids of bookmarked notes and diagrams
   notes/<uuid>/main.md          frontmatter + markdown
   notes/<uuid>/files/           images (relative path in the Markdown)
+  notes/<uuid>/comments.json    comment threads, each anchored by its text (absent when none)
   notes/<uuid>/<child-uuid>/    child pages nest as subfolders
   diagrams/<uuid>/main.excalidraw
   diagrams/<uuid>/metadata.json   name, isDeleted, lastModified, deletedDate

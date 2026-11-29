@@ -7,7 +7,7 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 1. [01-foundations.md](complete/01-foundations.md): app shell, vault/folders, sidebar, Home, Archived
 2. [02-notes.md](complete/02-notes.md): Markdown block editor (TipTap)
 3. [03-diagrams.md](complete/03-diagrams.md): Excalidraw canvas
-4. [04-ui-feedback.md](04-ui-feedback.md): fixes and additions from the 29/1/2026 UI feedback
+4. [04-ui-feedback.md](complete/04-ui-feedback.md): fixes and additions from the 29/1/2026 UI feedback
 
 ## Stack (decided)
 

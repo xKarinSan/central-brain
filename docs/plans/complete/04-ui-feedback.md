@@ -2,7 +2,7 @@
 
 ## Goal
 
-Cover every item from the Notion page "[29/1/2026] UI feedback": eight additions to notes and two fixes (plus links) for diagrams. Builds on [02-notes.md](complete/02-notes.md) and [03-diagrams.md](complete/03-diagrams.md).
+Cover every item from the Notion page "[29/1/2026] UI feedback": eight additions to notes and two fixes (plus links) for diagrams. Builds on [02-notes.md](02-notes.md) and [03-diagrams.md](03-diagrams.md).
 
 ## Clarifications (confirmed by the user)
 
@@ -149,3 +149,15 @@ Added to `src/shared/api.ts` first:
 - An exported PNG shows every node in light and dark viewers.
 - The text caret is visible on the canvas with the default stroke colour.
 - A diagram link can be added, opened in the system browser, and removed.
+
+## Delivered notes
+
+- **Cards** (item 5): making a link on text was the only way to create a preview card, so cards now come from pasting a bare web address into an empty top-level paragraph (`PasteLinkCard.ts`). The unused card-position code was removed.
+- **Turn into** (item 2): `blockTypes.ts` resets the block to a paragraph (which lifts it out of a list or quote) and then applies the new type, so one path serves the grip menu and the toolbar dropdown. The grip menu is a flat list under a "Turn into" heading, not a submenu.
+- **Toggle** (item 3): the title is plain text, so marks are dropped when a block becomes a toggle. The grip attaches to the whole toggle and to the blocks inside it, not to the title or the content wrapper. PDF export prints every toggle open.
+- **Bookmarks** (item 7): the list lives in `.central-brain/bookmarks.json`. A trashed item keeps its place in the file but is not listed, so restoring brings it back; a purged one is dropped the next time the list is saved. Rows are removed with a star button shown on hover, not a right-click menu.
+- **Comments** (item 6): the stored text of each thread is refreshed 1.5 s after an edit and when a comment changes, so a thread is still found after the text around it moved. A thread whose text is gone is shown under "Text not found" and is never deleted automatically. Deleting commented text and then undoing does not bring the highlight back until the note is reopened.
+- **Diagram link** (item 8): an address field in the properties panel, not Excalidraw's own popover. Only web and mail addresses are accepted.
+- **PNG export** (item 9): the transparent background and the ignored `exportScale` are fixed. These were the likely causes, found by reading the code, and have not been confirmed against the original report. If nodes are still missing, check the packaged-build fonts next (`assets.ts`, CSP `font-src`).
+- **Caret** (item 10): the white caret was not traced to a cause. It is now set explicitly to `#1e1e1e`.
+- Not checked by hand: none of this has been run in the app window. Typecheck, 354 tests and `npm run build` pass.
