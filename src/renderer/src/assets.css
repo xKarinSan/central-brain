@@ -345,6 +345,13 @@ body,
 .cb-diagram .layer-ui__wrapper {
   display: none !important;
 }
+/* On a narrow canvas Excalidraw switches to a compact layout and draws its own toolbar, bottom bar
+   and side buttons outside that wrapper. The app has its own, so hide these too. */
+.cb-diagram .App-top-bar,
+.cb-diagram .App-bottom-bar,
+.cb-diagram .mobile-misc-tools-container {
+  display: none !important;
+}
 .cb-diagram .excalidraw,
 .cb-diagram .excalidraw .excalidraw-container {
   background: transparent !important;
