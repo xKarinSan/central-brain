@@ -5,6 +5,7 @@ import type { AnyExtension } from '@tiptap/core'
 import { Markdown } from 'tiptap-markdown'
 import { CodeBlock } from './CodeBlock'
 import { CodeBlockNode } from './CodeBlockNode'
+import { Arrows } from './Arrows'
 import { BlockDrop } from './blockDrop'
 import { blockHandle } from './blockHandle'
 import { ChildPage } from './ChildPage'
@@ -36,6 +37,7 @@ export function baseExtensions(
       link: { openOnClick: false, autolink: true }
     }),
     Highlight,
+    Arrows,
     ...tableExtensions(),
     Markdown.configure({
       html: true, // underline and highlight are stored as <u> and <mark>

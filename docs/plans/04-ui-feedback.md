@@ -127,7 +127,7 @@ Added to `src/shared/api.ts` first:
 ## Milestones
 
 - [x] 1. Diagram bugs: export, caret, link opening (needs a manual check in `npm run dev`)
-- [ ] 2. Arrows
+- [x] 2. Arrows
 - [ ] 3. Links on selected text (no card, remove, hover popover)
 - [ ] 4. Turn into and the grip menu
 - [ ] 5. Toggle block
