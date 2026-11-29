@@ -101,6 +101,12 @@ export const slashItems: SlashItem[] = [
     }
   },
   {
+    title: 'Table of contents',
+    icon: '☰',
+    keywords: ['toc', 'contents', 'outline', 'headings', 'index'],
+    run: (e, r) => start(e, r).insertContent({ type: 'tableOfContents' }).run()
+  },
+  {
     title: 'Table',
     icon: '▦',
     keywords: ['grid', 'rows', 'columns', 'spreadsheet'],

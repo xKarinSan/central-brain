@@ -132,7 +132,7 @@ Added to `src/shared/api.ts` first:
 - [x] 3. Links on selected text (no card, remove, hover popover)
 - [x] 4. Turn into and the grip menu
 - [x] 5. Toggle block
-- [ ] 6. Table of contents
+- [x] 6. Table of contents
 - [ ] 7. Bookmarks
 - [ ] 8. Diagram link button
 - [ ] 9. Comments

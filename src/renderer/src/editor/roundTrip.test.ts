@@ -74,6 +74,9 @@ const cases: Record<string, string> = {
   'a link whose text is not its url stays a link': '[Electron](https://electronjs.org)',
   'a url in a list item stays text': '- https://a.com/x\n- https://b.com/y',
   'a url in a table cell stays text': '| A |\n| --- |\n| https://a.com/x |',
+  'table of contents': '[TOC]',
+  'table of contents between blocks': '# One\n\n[TOC]\n\n## Two',
+  'table of contents inside a toggle': '<details><summary>Title</summary>\n\n[TOC]\n\n</details>',
   toggle: '<details><summary>Title</summary>\n\nInside.\n\n</details>',
   'toggle with two blocks': '<details><summary>Title</summary>\n\nOne.\n\n## Two\n\n</details>',
   'toggle with a list and a code block':

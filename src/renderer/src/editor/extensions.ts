@@ -16,6 +16,8 @@ import { LinkPreviewNode } from './LinkPreviewNode'
 import { ImageNode } from './ImageNode'
 import { PasteLinkCard } from './PasteLinkCard'
 import { SlashCommand } from './SlashCommand'
+import { TableOfContents } from './TableOfContents'
+import { TableOfContentsNode } from './TableOfContentsNode'
 import { tableExtensions } from './TableNodes'
 import { toggleExtensions } from './Toggle'
 
@@ -26,6 +28,7 @@ export function baseExtensions(
     image?: AnyExtension
     codeBlock?: AnyExtension
     linkPreview?: AnyExtension
+    toc?: AnyExtension
   } = {}
 ): AnyExtension[] {
   return [
@@ -33,6 +36,7 @@ export function baseExtensions(
     views.image ?? ImageNode,
     views.codeBlock ?? CodeBlockNode,
     views.linkPreview ?? LinkPreviewNode,
+    views.toc ?? TableOfContentsNode,
     StarterKit.configure({
       codeBlock: false,
       dropcursor: false, // BlockDrop draws its own line, at the place the block will really land
@@ -59,7 +63,8 @@ export function editorExtensions(noteId: string, { editable = true } = {}): AnyE
       childPage: ChildPage.configure({ parentId: noteId }),
       image: NoteImage.configure({ noteId }),
       codeBlock: CodeBlock,
-      linkPreview: LinkPreview
+      linkPreview: LinkPreview,
+      toc: TableOfContents
     }),
     Placeholder.configure({
       placeholder: ({ node }) => (node.type.name === 'paragraph' ? 'Type / for blocks' : '')
