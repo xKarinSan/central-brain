@@ -23,6 +23,12 @@ export const StarIcon = ({
   </svg>
 )
 
+export const CommentIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M2.5 3h11v8h-6l-3.500 2.500V11h-1.500z" />
+  </svg>
+)
+
 export const SearchIcon = ({ className }: IconProps): React.JSX.Element => (
   <svg {...base} className={className}>
     <circle cx="7" cy="7" r="4.5" />

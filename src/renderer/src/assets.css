@@ -21,6 +21,20 @@ body,
 .note-editor > * + * {
   margin-top: 0.3em;
 }
+/* Text that has comments (see Comments.ts). It is a highlight drawn over the text; the Markdown has
+   no mark for it. */
+.note-editor .cb-comment {
+  background: rgba(250, 204, 21, 0.25);
+  border-bottom: 2px solid rgba(234, 179, 8, 0.55);
+  cursor: pointer;
+}
+.note-editor .cb-comment--active {
+  background: rgba(250, 204, 21, 0.5);
+}
+.note-editor .cb-comment--draft {
+  background: rgba(250, 204, 21, 0.35);
+  border-bottom-style: dashed;
+}
 /* Toggle (collapsible) block: a button, then the title and the content. The content is hidden
    until the toggle is open. */
 .note-editor [data-type='details'] {

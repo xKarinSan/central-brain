@@ -10,7 +10,9 @@ const api: Api = {
     save: (id, markdown, title) => ipcRenderer.invoke(IpcChannels.noteSave, id, markdown, title),
     addImage: (id, bytes, fileName) =>
       ipcRenderer.invoke(IpcChannels.noteAddImage, id, bytes, fileName),
-    export: (id, format) => ipcRenderer.invoke(IpcChannels.noteExport, id, format)
+    export: (id, format) => ipcRenderer.invoke(IpcChannels.noteExport, id, format),
+    readComments: (id) => ipcRenderer.invoke(IpcChannels.noteCommentsRead, id),
+    saveComments: (id, comments) => ipcRenderer.invoke(IpcChannels.noteCommentsSave, id, comments)
   },
   diagram: {
     read: (id) => ipcRenderer.invoke(IpcChannels.diagramRead, id),

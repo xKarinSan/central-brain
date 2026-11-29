@@ -188,6 +188,13 @@ export function registerVaultIpc(): void {
     return requireNotes().save(requireId(id), markdown, title)
   })
 
+  ipcMain.handle(IpcChannels.noteCommentsRead, (_event, id: unknown) =>
+    requireNotes().readComments(requireId(id))
+  )
+  ipcMain.handle(IpcChannels.noteCommentsSave, (_event, id: unknown, comments: unknown) =>
+    requireNotes().saveComments(requireId(id), comments)
+  )
+
   ipcMain.handle(IpcChannels.bookmarksList, (): Promise<string[]> => requireBookmarks().list())
   ipcMain.handle(IpcChannels.bookmarksSet, (_event, ids: unknown): Promise<string[]> => {
     if (

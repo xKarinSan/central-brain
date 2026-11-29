@@ -86,6 +86,40 @@ export interface NoteContent {
   deleted: boolean
 }
 
+/**
+ * Where a comment is attached: the text it was made on, with a little text on either side so the
+ * same words elsewhere in the note are not mistaken for it. Re-found by search each time the note
+ * is opened, since the Markdown itself carries no comment marks.
+ */
+export interface CommentAnchor {
+  quote: string
+  prefix: string
+  suffix: string
+}
+
+export interface NoteComment {
+  id: string
+  body: string
+  /** ISO timestamp. */
+  createdAt: string
+  /** ISO timestamp, set once the comment has been edited. */
+  editedAt?: string
+}
+
+/** A conversation about one piece of text. */
+export interface CommentThread {
+  id: string
+  anchor: CommentAnchor
+  resolved: boolean
+  /** At least one, oldest first. */
+  comments: NoteComment[]
+}
+
+/** The contents of a note's `comments.json`. */
+export interface NoteComments {
+  threads: CommentThread[]
+}
+
 /** What a link's page says about itself (Open Graph), for the preview card. */
 export interface LinkPreview {
   /** The link, without its #fragment. */
@@ -146,6 +180,8 @@ export const IpcChannels = {
   noteAddImage: 'note:addImage',
   linkPreview: 'link:preview',
   noteExport: 'note:export',
+  noteCommentsRead: 'note:comments:read',
+  noteCommentsSave: 'note:comments:save',
   diagramRead: 'diagram:read',
   diagramSave: 'diagram:save',
   diagramExport: 'diagram:export',
@@ -176,6 +212,10 @@ export interface Api {
      * a folder beside it; PDF is a print-styled render of the page.
      */
     export(id: string, format: ExportFormat): Promise<ExportResult>
+    /** The note's comments, or none. Damaged threads in the file are left out. */
+    readComments(id: string): Promise<NoteComments>
+    /** Replaces the note's comments. The file is removed when there are none. */
+    saveComments(id: string, comments: NoteComments): Promise<void>
   }
   diagram: {
     read(id: string): Promise<DiagramContent>

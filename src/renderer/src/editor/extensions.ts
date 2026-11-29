@@ -7,6 +7,7 @@ import { CodeBlock } from './CodeBlock'
 import { CodeBlockNode } from './CodeBlockNode'
 import { Arrows } from './Arrows'
 import { BlockDrop } from './blockDrop'
+import { Comments } from './Comments'
 import { blockHandle } from './blockHandle'
 import { ChildPage } from './ChildPage'
 import { ChildPageNode } from './ChildPageNode'
@@ -71,6 +72,6 @@ export function editorExtensions(noteId: string, { editable = true } = {}): AnyE
     }),
     SlashCommand,
     PasteLinkCard,
-    ...(editable ? [BlockDrop, blockHandle()] : [])
+    ...(editable ? [BlockDrop, blockHandle(), Comments] : [])
   ]
 }

@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ExportFormat, NoteContent } from '@shared/api'
 import { ExportDialog } from '../components/ExportDialog'
-import { CheckIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
+import { CheckIcon, CommentIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
 import { BookmarkButton } from '../components/BookmarkButton'
 import { BlockMenu } from '../editor/BlockMenu'
 import { BubbleToolbar } from '../editor/BubbleToolbar'
+import { COMMENTS_PANEL_WIDTH, CommentsPanel } from '../editor/CommentsPanel'
+import { useComments } from '../editor/useComments'
 import { LinkPopover } from '../editor/LinkPopover'
 import { editorExtensions } from '../editor/extensions'
 import { findNote, findNoteAncestors } from '../lib/tree'
@@ -158,6 +160,8 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
     }
   }, [flush])
 
+  const comments = useComments(editor, note.id)
+
   const ancestors = tree ? (findNoteAncestors(tree.notes, note.id) ?? []) : []
   const crumbs = ancestors.map((a) => ({
     id: a,
@@ -201,7 +205,10 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
   }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div
+      className="flex min-h-full flex-col"
+      style={{ paddingRight: comments.open ? COMMENTS_PANEL_WIDTH : 0 }}
+    >
       <header className="sticky top-0 z-10 flex h-12 items-center justify-between border-b border-neutral-100 bg-white/90 px-6 text-sm backdrop-blur">
         <nav className="flex min-w-0 items-center gap-2 text-neutral-500" aria-label="Breadcrumb">
           {crumbs.map((c) => (
@@ -232,6 +239,19 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
               </>
             )}
           </span>
+          <button
+            aria-pressed={comments.open}
+            title="Comments"
+            className={`flex items-center gap-1.5 hover:text-neutral-900 ${comments.open ? 'text-neutral-900' : ''}`}
+            onClick={() => comments.setOpen(!comments.open)}
+          >
+            <CommentIcon /> Comments
+            {comments.openCount > 0 && (
+              <span className="rounded-full bg-yellow-100 px-1.5 text-xs font-medium text-yellow-800">
+                {comments.openCount}
+              </span>
+            )}
+          </button>
           <BookmarkButton id={note.id} className="hover:text-neutral-900" />
           <button
             className="flex items-center gap-1.5 hover:text-neutral-900"
@@ -314,6 +334,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
         {editor && <BlockMenu editor={editor} />}
         <EditorContent editor={editor} />
       </article>
+      {comments.open && <CommentsPanel api={comments} />}
       {exportOpen && (
         <ExportDialog
           title={title.trim() || 'Untitled'}

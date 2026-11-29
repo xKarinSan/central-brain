@@ -1,8 +1,14 @@
 import { randomUUID } from 'crypto'
-import { readFile } from 'fs/promises'
+import { readFile, rm } from 'fs/promises'
 import { extname, join } from 'path'
-import { IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, type NoteContent } from '../../shared/api'
+import {
+  IMAGE_EXTENSIONS,
+  MAX_IMAGE_BYTES,
+  type NoteComments,
+  type NoteContent
+} from '../../shared/api'
 import { atomicWrite } from './atomicWrite'
+import { normalizeComments } from './comments'
 import { parseNote, serializeNote } from './frontmatter'
 import type { VaultService } from './VaultService'
 
@@ -38,6 +44,32 @@ export class NoteService {
       item.lastUpdatedAt = now
       await this.vault.saveIndex()
       return now
+    })
+  }
+
+  private commentsPath(id: string): string {
+    const item = this.vault.getIndex()[id]
+    if (!item || item.type !== 'note') throw new Error(`Unknown note: ${id}`)
+    return join(this.vault.noteDir(id), 'comments.json')
+  }
+
+  /** The note's comments from `comments.json`, or none when there is no usable file. */
+  async readComments(id: string): Promise<NoteComments> {
+    const file = this.commentsPath(id)
+    try {
+      return normalizeComments(JSON.parse(await readFile(file, 'utf8')), false)
+    } catch {
+      return { threads: [] }
+    }
+  }
+
+  /** Replaces the comments. Invalid data is refused; with no threads the file is removed. */
+  async saveComments(id: string, comments: unknown): Promise<void> {
+    const file = this.commentsPath(id)
+    const clean = normalizeComments(comments, true)
+    return this.vault.runExclusive(async () => {
+      if (clean.threads.length === 0) await rm(file, { force: true })
+      else await atomicWrite(file, JSON.stringify(clean, null, 2))
     })
   }
 

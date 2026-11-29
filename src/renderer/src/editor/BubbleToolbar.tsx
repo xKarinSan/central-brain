@@ -5,6 +5,7 @@ import { BubbleMenu } from '@tiptap/react/menus'
 import { useCallback, useEffect, useState } from 'react'
 import { BLOCK_KINDS, currentKind, turnInto } from './blockTypes'
 import { normalizeHref } from './linkCard'
+import { COMMENT_START_EVENT } from './useComments'
 
 /** Sent by the link hover popover to open the link form for the link it selected. */
 export const EDIT_LINK_EVENT = 'cb-edit-link'
@@ -194,6 +195,24 @@ export function BubbleToolbar({ editor }: { editor: Editor }): React.JSX.Element
             </Btn>
             <Btn title="Link" active={s.link} onClick={openLink}>
               ↗
+            </Btn>
+            <span className="mx-1 h-4 w-px bg-neutral-200" />
+            <Btn
+              title="Comment"
+              onClick={() => window.dispatchEvent(new Event(COMMENT_START_EVENT))}
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2.5 3.5h11v7h-6l-3 2.500v-2.500h-2z" />
+              </svg>
             </Btn>
           </div>
         )}

@@ -135,7 +135,7 @@ Added to `src/shared/api.ts` first:
 - [x] 6. Table of contents
 - [x] 7. Bookmarks
 - [x] 8. Diagram link button
-- [ ] 9. Comments
+- [x] 9. Comments
 
 ## Acceptance criteria
 
