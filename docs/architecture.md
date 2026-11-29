@@ -9,7 +9,7 @@ Everything below is **built**. The plans it came from are [01-foundations](plans
 ```mermaid
 flowchart LR
   subgraph R["Renderer process (React 18, Tailwind, Zustand, React Router)"]
-    UI["Pages and components<br/>AppShell, Sidebar, Home, Archived, ConfirmDialog,<br/>NotePage + TipTap editor, comments panel, PrintPage (built)"]
+    UI["Pages and components<br/>AppShell, Sidebar, Home, Archived, ConfirmDialog,<br/>NotePage + TipTap editor, comments panel,<br/>DiagramPage + Excalidraw canvas, bookmarks, PrintPage (built)"]
     Store["Zustand store<br/>(built)"]
     UI --> Store
   end
@@ -26,6 +26,7 @@ flowchart LR
     Watcher["VaultWatcher (chokidar)<br/>debounced rescan, health check (built)"]
     Notes["NoteService<br/>read, save, images, comments (built)"]
     Bookmarks["BookmarkService<br/>ordered bookmark list (built)"]
+    Diagrams["DiagramService<br/>read, save, thumbnail, export (built)"]
     Links["LinkPreviewService<br/>Open Graph fetch, cached (built)"]
     Export["ExportService + PDF<br/>Markdown and printToPDF (built)"]
     Assets["cb-asset:// protocol<br/>note images (built)"]
@@ -33,10 +34,12 @@ flowchart LR
     IPC --> Trash
     IPC --> Notes
     IPC --> Bookmarks
+    IPC --> Diagrams
     IPC --> Links
     IPC --> Export
     Notes --> Vault
     Bookmarks --> Vault
+    Diagrams --> Vault
     Export --> Notes
     Assets --> Notes
     IPC --> Vault
@@ -65,6 +68,7 @@ flowchart LR
 | `TrashService`       | Soft delete and restore cascade to descendants. Purge is a recursive `fs.rm`.                                                                                                                           | `VaultService`                |
 | `NoteService`        | Reads and saves a note (frontmatter and body), stores images in `files/`, resolves image paths for the `cb-asset://` protocol, reads and saves the note's `comments.json` (validated in `comments.ts`). | `VaultService`                |
 | `BookmarkService`    | The ordered list of bookmarked notes and diagrams in `.central-brain/bookmarks.json`. Trashed items are hidden but keep their place; purged ones are dropped on the next save.                          | `VaultService`                |
+| `DiagramService`     | Reads and saves a diagram's `.excalidraw` scene, its name (in `metadata.json`) and its Home thumbnail, and copies the scene out for `.excalidraw` export.                                               | `VaultService`                |
 | `LinkPreviewService` | Fetches Open Graph data and the page image for a link, public web addresses only, cached in memory and in `.central-brain/link-previews.json`.                                                          | The network                   |
 | `ExportService`      | Writes a note out as standalone Markdown with its images beside it. PDF is made by a hidden window printing the `/print/<id>` route.                                                                    | `NoteService`, `VaultService` |
 | `VaultService`       | The only code that touches the vault on disk. Scan, load and save the index, resolve paths, atomic writes.                                                                                              | Disk                          |
@@ -91,6 +95,21 @@ flowchart LR
 ```
 
 Files on disk are the source of truth. If `index.json` is missing or stale it is rebuilt from the folder tree, note frontmatter and diagram `metadata.json`.
+
+## How notes are stored
+
+A note is plain Markdown that other tools can read. Anything the editor adds beyond Markdown has a fixed form, so the file loads back to the same blocks.
+
+| In the editor           | In `main.md`                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Child page              | `[Title](./<uuid>/main.md)` alone in a paragraph                                                                                |
+| Link preview card       | the bare web address alone in a paragraph                                                                                       |
+| Image                   | `![alt](files/<name>)`                                                                                                          |
+| Toggle                  | `<details><summary>Title</summary>`, a blank line, the inner Markdown, a blank line, `</details>`. Open or closed is not saved. |
+| Table of contents       | `[TOC]` alone in a paragraph (stays text inside a list item or table cell)                                                      |
+| Arrows                  | the `→` or `⇒` character; typing `->` or `=>` makes them                                                                        |
+| Underline and highlight | `<u>` and `<mark>`                                                                                                              |
+| Comments                | nothing: threads are in `comments.json` beside the note, anchored by their text, and drawn as highlights                        |
 
 ## Create-note flow
 
