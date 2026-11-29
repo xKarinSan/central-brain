@@ -7,6 +7,7 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 1. [01-foundations.md](complete/01-foundations.md): app shell, vault/folders, sidebar, Home, Archived
 2. [02-notes.md](complete/02-notes.md): Markdown block editor (TipTap)
 3. [03-diagrams.md](complete/03-diagrams.md): Excalidraw canvas
+4. [04-ui-feedback.md](04-ui-feedback.md): fixes and additions from the 29/1/2026 UI feedback
 
 ## Stack (decided)
 
@@ -26,6 +27,7 @@ Electron + electron-vite, React 18, TypeScript (strict), Tailwind, Zustand, TipT
 - The diagram flow uses **New diagram**, not "New notes".
 - Trash redirect: go to the direct parent; if there is no parent, go to Home.
 - Diagram text styling is native Excalidraw only.
+- UI feedback (04): "sidebar toggle" means a toggle block in notes; comments are inline and stored in a sidecar file; "changing of blocks" means Turn into; bookmarks live in a sidebar section.
 
 ## Spec coverage checklist
 
@@ -42,3 +44,18 @@ Electron + electron-vite, React 18, TypeScript (strict), Tailwind, Zustand, TipT
 | Soft delete / restore / hard delete diagram          | 01 + 03                |
 | Edit diagram, export (.excalidraw, .png)             | 03                     |
 | Internal designs (folder layout, index, frontmatter) | 01                     |
+
+Second spec: Notion page "[29/1/2026] UI feedback".
+
+| UI feedback item                                | Doc |
+| ----------------------------------------------- | --- |
+| Comments                                        | 04  |
+| Changing of blocks (Turn into)                  | 04  |
+| Table of contents                               | 04  |
+| Toggle block ("sidebar toggle")                 | 04  |
+| Arrows (`->` to `→`, `=>` to `⇒`)               | 04  |
+| Bookmarking pages (sidebar section, many pages) | 04  |
+| Links on selected text, removable, not embedded | 04  |
+| Links on Excalidraw diagrams                    | 04  |
+| Excalidraw export missing nodes                 | 04  |
+| Excalidraw cursor not visible when inserting    | 04  |
