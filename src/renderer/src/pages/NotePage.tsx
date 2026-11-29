@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ExportFormat, NoteContent } from '@shared/api'
 import { ExportDialog } from '../components/ExportDialog'
 import { CheckIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
+import { BlockMenu } from '../editor/BlockMenu'
 import { BubbleToolbar } from '../editor/BubbleToolbar'
 import { LinkPopover } from '../editor/LinkPopover'
 import { editorExtensions } from '../editor/extensions'
@@ -308,6 +309,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
         />
         {editor && <BubbleToolbar editor={editor} />}
         {editor && <LinkPopover editor={editor} />}
+        {editor && <BlockMenu editor={editor} />}
         <EditorContent editor={editor} />
       </article>
       {exportOpen && (

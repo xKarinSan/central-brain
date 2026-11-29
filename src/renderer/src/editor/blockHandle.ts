@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
 import { DragHandle } from '@tiptap/extension-drag-handle'
+import { BLOCK_MENU_EVENT, type BlockMenuDetail } from './BlockMenu'
 
 const TABLE_PARTS = ['tableRow', 'tableCell', 'tableHeader']
 const LIST_CONTAINERS = ['bulletList', 'orderedList']
@@ -57,8 +58,8 @@ function firstRow(editor: Editor, pos: number): { getBoundingClientRect: () => D
 
 /**
  * The grip that appears beside the block under the pointer, as in Notion. Drag it to move the
- * block (a line shows where it will land, see blockDrop.ts); click it to select the block, after
- * which Delete removes it.
+ * block (a line shows where it will land, see blockDrop.ts); click it to open the block menu
+ * (BlockMenu.tsx): Turn into, Duplicate, Delete. A click also selects the block.
  *
  * This is the plain TipTap extension, added with the other extensions when the editor is created.
  * The React wrapper registers its plugin afterwards, which reconfigures the editor and stops the
@@ -95,11 +96,15 @@ export function blockHandle(): ReturnType<typeof DragHandle.configure> {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'block-handle'
-      button.setAttribute('aria-label', 'Drag to move, click to select')
-      button.title = 'Drag to move · click to select'
+      button.setAttribute('aria-label', 'Drag to move, click for menu')
+      button.title = 'Drag to move · click for menu'
       button.innerHTML = GRIP_SVG
       button.addEventListener('click', () => {
-        if (editor && target >= 0) editor.chain().focus().setNodeSelection(target).run()
+        if (!editor || target < 0) return
+        editor.chain().focus().setNodeSelection(target).run()
+        const rect = button.getBoundingClientRect()
+        const detail: BlockMenuDetail = { pos: target, left: rect.right + 8, top: rect.top }
+        window.dispatchEvent(new CustomEvent(BLOCK_MENU_EVENT, { detail }))
       })
       wrapper.appendChild(button)
       return wrapper

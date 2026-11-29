@@ -130,7 +130,7 @@ Added to `src/shared/api.ts` first:
 - [x] 1. Diagram bugs: export, caret, link opening (needs a manual check in `npm run dev`)
 - [x] 2. Arrows
 - [x] 3. Links on selected text (no card, remove, hover popover)
-- [ ] 4. Turn into and the grip menu
+- [x] 4. Turn into and the grip menu
 - [ ] 5. Toggle block
 - [ ] 6. Table of contents
 - [ ] 7. Bookmarks

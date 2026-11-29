@@ -3,6 +3,7 @@ import { NodeSelection } from '@tiptap/pm/state'
 import { useEditorState } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import { useCallback, useEffect, useState } from 'react'
+import { BLOCK_KINDS, currentKind, turnInto } from './blockTypes'
 import { normalizeHref } from './linkCard'
 
 /** Sent by the link hover popover to open the link form for the link it selected. */
@@ -36,6 +37,7 @@ function Btn({
 export function BubbleToolbar({ editor }: { editor: Editor }): React.JSX.Element {
   const [linkOpen, setLinkOpen] = useState(false)
   const [url, setUrl] = useState('')
+  const [typeOpen, setTypeOpen] = useState(false)
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -45,7 +47,8 @@ export function BubbleToolbar({ editor }: { editor: Editor }): React.JSX.Element
       strike: e.isActive('strike'),
       highlight: e.isActive('highlight'),
       code: e.isActive('code'),
-      link: e.isActive('link')
+      link: e.isActive('link'),
+      kind: currentKind(e)
     })
   })
 
@@ -139,7 +142,37 @@ export function BubbleToolbar({ editor }: { editor: Editor }): React.JSX.Element
             </div>
           </form>
         ) : (
-          <div className="flex items-center gap-0.5">
+          <div className="relative flex items-center gap-0.5">
+            <button
+              title="Turn into"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setTypeOpen((o) => !o)}
+              className="flex h-7 items-center gap-1 rounded-md px-2 text-sm text-neutral-700 hover:bg-neutral-100"
+            >
+              {BLOCK_KINDS.find((k) => k.kind === s.kind)?.label ?? 'Text'}
+              <span className="text-[10px] text-neutral-500">▾</span>
+            </button>
+            {typeOpen && (
+              <div className="absolute top-full left-0 z-10 mt-1 w-[180px] rounded-lg border border-neutral-200 bg-white p-1 shadow-lg">
+                {BLOCK_KINDS.map(({ kind, label, icon }) => (
+                  <button
+                    key={kind}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      turnInto(editor, kind)
+                      setTypeOpen(false)
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-neutral-100 ${kind === s.kind ? 'text-blue-600' : 'text-neutral-800'}`}
+                  >
+                    <span className="w-6 text-center text-xs font-semibold text-neutral-500">
+                      {icon}
+                    </span>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <span className="mx-1 h-4 w-px bg-neutral-200" />
             <Btn title="Bold" active={s.bold} onClick={run((c) => c.toggleBold())}>
               <b>B</b>
             </Btn>
