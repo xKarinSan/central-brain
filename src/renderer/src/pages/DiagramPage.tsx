@@ -511,8 +511,11 @@ function Canvas({
     if (file) void insertImage(file)
   }
 
+  // @container: the top bar changes with the width of this page, not of the window, since the
+  // sidebar takes part of it. Below 860px the tools drop to a row of their own; below 1180px the
+  // buttons show their icons only.
   return (
-    <div className="cb-diagram relative h-full w-full overflow-hidden bg-white">
+    <div className="cb-diagram @container relative h-full w-full overflow-hidden bg-white">
       <div
         ref={surface}
         className="absolute inset-0"
@@ -558,7 +561,7 @@ function Canvas({
       </div>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 p-3.5">
-        <div className="pointer-events-auto flex max-w-[calc(50%-250px)] min-w-[240px] items-center gap-2.5">
+        <div className="pointer-events-auto flex max-w-[calc(100%-170px)] min-w-[240px] items-center gap-2.5 @[860px]:max-w-[calc(50%-250px)]">
           <Link
             to="/"
             aria-label="Home"
@@ -616,26 +619,30 @@ function Canvas({
         <div className="pointer-events-auto flex shrink-0 items-center gap-2.5">
           <BookmarkButton
             id={id}
-            className="h-10 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50"
+            labelClassName="hidden @[1180px]:inline"
+            className="h-10 justify-center rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1180px]:px-3.5"
           />
           <button
-            className="flex h-10 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50"
+            aria-label="Move to trash"
+            title="Move to trash"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1180px]:px-3.5"
             onClick={() => void moveToTrash()}
           >
-            <TrashIcon /> Move to trash
+            <TrashIcon /> <span className="hidden @[1180px]:inline">Move to trash</span>
           </button>
           <button
             disabled={empty}
+            aria-label="Export"
             title={empty ? 'Draw something to export it' : 'Export'}
-            className="flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-indigo-600"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-indigo-600 @[1180px]:px-4"
             onClick={() => setExportOpen(true)}
           >
-            <DownloadIcon /> Export
+            <DownloadIcon /> <span className="hidden @[1180px]:inline">Export</span>
           </button>
         </div>
       </header>
 
-      <div className="pointer-events-none absolute inset-x-0 top-3.5 z-20 flex justify-center">
+      <div className="pointer-events-none absolute inset-x-0 top-[66px] z-20 flex justify-center @[860px]:top-3.5">
         <div className="pointer-events-auto">
           <DiagramToolbar
             active={snap?.tool ?? 'selection'}
@@ -655,7 +662,7 @@ function Canvas({
       </div>
 
       {snap && (
-        <div className="absolute left-3.5 top-[72px] z-20">
+        <div className="absolute left-3.5 top-[126px] z-20 @[860px]:top-[72px]">
           <PropertiesPanel
             style={snap.style}
             link={snap.link}
