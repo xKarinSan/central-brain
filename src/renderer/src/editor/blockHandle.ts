@@ -96,6 +96,9 @@ export function blockHandle(): ReturnType<typeof DragHandle.configure> {
     render: () => {
       wrapper = document.createElement('div')
       wrapper.className = 'drag-handle'
+      // The plugin only hides the grip after the first hover. Until a block is hovered it would sit
+      // at the page's top-left corner, so start hidden; the plugin shows it beside the hovered block.
+      wrapper.style.visibility = 'hidden'
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'block-handle'
