@@ -209,7 +209,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
       className="flex min-h-full flex-col"
       style={{ paddingRight: comments.open ? COMMENTS_PANEL_WIDTH : 0 }}
     >
-      <header className="sticky top-0 z-10 flex h-12 items-center justify-between border-b border-neutral-100 bg-white/90 px-6 text-sm backdrop-blur">
+      <header className="sticky top-0 z-10 flex h-12 items-center justify-between gap-3 border-b border-neutral-100 bg-white/90 px-4 text-sm backdrop-blur min-[900px]:px-6">
         <nav className="flex min-w-0 items-center gap-2 text-neutral-500" aria-label="Breadcrumb">
           {crumbs.map((c) => (
             <span key={c.id} className="flex items-center gap-2">
@@ -223,7 +223,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
             {title.trim() || 'Untitled'}
           </span>
         </nav>
-        <div className="flex items-center gap-5 text-neutral-500">
+        <div className="flex shrink-0 items-center gap-3 text-neutral-500 min-[1100px]:gap-5">
           <span
             role="status"
             className={`flex items-center gap-1.5 ${
@@ -245,25 +245,33 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
             className={`flex items-center gap-1.5 hover:text-neutral-900 ${comments.open ? 'text-neutral-900' : ''}`}
             onClick={() => comments.setOpen(!comments.open)}
           >
-            <CommentIcon /> Comments
+            <CommentIcon /> <span className="hidden min-[1100px]:inline">Comments</span>
             {comments.openCount > 0 && (
               <span className="rounded-full bg-yellow-100 px-1.5 text-xs font-medium text-yellow-800">
                 {comments.openCount}
               </span>
             )}
           </button>
-          <BookmarkButton id={note.id} className="hover:text-neutral-900" />
+          <BookmarkButton
+            id={note.id}
+            className="hover:text-neutral-900"
+            labelClassName="hidden min-[1100px]:inline"
+          />
           <button
+            aria-label="Export"
+            title="Export"
             className="flex items-center gap-1.5 hover:text-neutral-900"
             onClick={() => setExportOpen(true)}
           >
-            <DownloadIcon /> Export
+            <DownloadIcon /> <span className="hidden min-[1100px]:inline">Export</span>
           </button>
           <button
+            aria-label="Move to trash"
+            title="Move to trash"
             className="flex items-center gap-1.5 hover:text-neutral-900"
             onClick={() => void moveToTrash()}
           >
-            <TrashIcon /> Move to trash
+            <TrashIcon /> <span className="hidden min-[1100px]:inline">Move to trash</span>
           </button>
           <div className="relative" ref={menuRef}>
             <button
@@ -310,7 +318,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
         </div>
       </header>
 
-      <article className="mx-auto w-full max-w-[880px] px-24 pb-48 pt-14">
+      <article className="mx-auto w-full max-w-[880px] px-6 pb-48 pt-14 min-[900px]:px-24">
         <input
           value={title}
           placeholder="Untitled"

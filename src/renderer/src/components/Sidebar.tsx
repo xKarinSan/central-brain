@@ -176,7 +176,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   }, [noteId, tree, reveal])
 
   return (
-    <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-neutral-200 bg-neutral-50">
+    <aside className="flex h-full w-[200px] shrink-0 min-[700px]:w-[260px] flex-col border-r border-neutral-200 bg-neutral-50">
       <header className="flex items-center gap-2.5 px-4 pt-4 pb-2">
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-xs font-bold text-white">
           C
