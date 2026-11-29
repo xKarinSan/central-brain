@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, useMatch } from 'react-router-dom'
 import type { NoteNode } from '@shared/api'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
+import { moveBookmark, resolveBookmarks } from '../lib/bookmarks'
 import { useVaultStore } from '../store/vaultStore'
 import {
   ChevronIcon,
@@ -10,6 +11,7 @@ import {
   HomeIcon,
   PlusIcon,
   SearchIcon,
+  StarIcon,
   TrashIcon
 } from './Icons'
 
@@ -81,6 +83,87 @@ function NoteRow({ node, depth }: { node: NoteNode; depth: number }): React.JSX.
   )
 }
 
+/**
+ * Bookmarked notes and diagrams, in the order the user chose. Drag a row to reorder; the star
+ * button on a row removes the bookmark. Hidden while there are none.
+ */
+function BookmarksSection(): React.JSX.Element | null {
+  const tree = useVaultStore((s) => s.tree)
+  const ids = useVaultStore((s) => s.bookmarks)
+  const setBookmarks = useVaultStore((s) => s.setBookmarks)
+  const toggle = useVaultStore((s) => s.toggleBookmark)
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [over, setOver] = useState<string | null>(null)
+  const rows = resolveBookmarks(tree, ids)
+  if (rows.length === 0) return null
+
+  const drop = (targetId: string): void => {
+    if (dragging && dragging !== targetId) {
+      // Dropping on a row below puts the item after it; on a row above, before it.
+      const from = ids.indexOf(dragging)
+      const to = ids.indexOf(targetId)
+      const before = from < to ? (ids[to + 1] ?? null) : targetId
+      void setBookmarks(moveBookmark(ids, dragging, before))
+    }
+    setDragging(null)
+    setOver(null)
+  }
+
+  return (
+    <>
+      <div className="mt-4 px-2 py-1">
+        <span className="text-xs font-medium text-neutral-500">Bookmarks</span>
+      </div>
+      <ul aria-label="Bookmarks" className="max-h-44 overflow-y-auto">
+        {rows.map((row) => (
+          <li
+            key={row.id}
+            draggable
+            onDragStart={() => setDragging(row.id)}
+            onDragEnd={() => {
+              setDragging(null)
+              setOver(null)
+            }}
+            onDragOver={(e) => {
+              if (!dragging) return
+              e.preventDefault()
+              setOver(row.id)
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              drop(row.id)
+            }}
+            className={`group relative rounded-md ${over === row.id && dragging !== row.id ? 'ring-2 ring-blue-300' : ''} ${dragging === row.id ? 'opacity-50' : ''}`}
+          >
+            <NavLink
+              to={`/${row.type === 'note' ? 'note' : 'diagram'}/${row.id}`}
+              className={rowClass}
+              title={row.title}
+              draggable={false}
+            >
+              {row.type === 'note' ? (
+                <FileIcon className="shrink-0 text-neutral-500" />
+              ) : (
+                <DiagramIcon className="shrink-0 text-neutral-500" />
+              )}
+              <span className="truncate pr-5">{row.title}</span>
+            </NavLink>
+            <button
+              type="button"
+              aria-label={`Remove bookmark ${row.title}`}
+              title="Remove bookmark"
+              onClick={() => void toggle(row.id)}
+              className="absolute top-1/2 right-1.5 hidden -translate-y-1/2 rounded p-0.5 text-amber-500 group-hover:block hover:bg-neutral-200"
+            >
+              <StarIcon filled />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element {
   const add = useCreateAndOpen()
   const tree = useVaultStore((s) => s.tree)
@@ -125,6 +208,8 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
           <HomeIcon className="shrink-0 text-neutral-500" />
           Home
         </NavLink>
+
+        <BookmarksSection />
 
         <SectionHeader label="Notes" onAdd={() => add('note')} addLabel="New note" />
         <div className="min-h-0 flex-1 overflow-y-auto">

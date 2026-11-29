@@ -14,6 +14,15 @@ const base = {
   'aria-hidden': true
 }
 
+export const StarIcon = ({
+  className,
+  filled
+}: IconProps & { filled?: boolean }): React.JSX.Element => (
+  <svg {...base} fill={filled ? 'currentColor' : 'none'} className={className}>
+    <path d="M8 1.8 9.9 5.7l4.2.6-3.1 3 .7 4.2L8 11.5l-3.7 2 .7-4.2-3.1-3 4.2-.6z" />
+  </svg>
+)
+
 export const SearchIcon = ({ className }: IconProps): React.JSX.Element => (
   <svg {...base} className={className}>
     <circle cx="7" cy="7" r="4.5" />

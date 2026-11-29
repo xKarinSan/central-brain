@@ -151,6 +151,8 @@ export const IpcChannels = {
   diagramExport: 'diagram:export',
   diagramThumbnail: 'diagram:thumbnail',
   vaultRevealInFolder: 'vault:revealInFolder',
+  bookmarksList: 'bookmarks:list',
+  bookmarksSet: 'bookmarks:set',
   /** Sent from main to the renderer with a VaultChange when the vault changed outside the app. */
   vaultChanged: 'vault:changed'
 } as const
@@ -190,6 +192,15 @@ export interface Api {
     export(id: string, format: DiagramExportFormat, png?: Uint8Array): Promise<ExportResult>
     /** The cached Home thumbnail (SVG text), or null when there is none yet. */
     thumbnail(id: string): Promise<string | null>
+  }
+  bookmarks: {
+    /** Bookmarked notes and diagrams in order. Items in the trash are left out. */
+    list(): Promise<string[]>
+    /**
+     * Saves the bookmarks in this order. Resolves with the list as stored: unknown ids and repeats
+     * are dropped.
+     */
+    set(ids: string[]): Promise<string[]>
   }
   link: {
     /** Open Graph data for a web link, cached. Null when there is nothing to show or no connection. */

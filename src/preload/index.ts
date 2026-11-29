@@ -19,6 +19,10 @@ const api: Api = {
     export: (id, format, png) => ipcRenderer.invoke(IpcChannels.diagramExport, id, format, png),
     thumbnail: (id) => ipcRenderer.invoke(IpcChannels.diagramThumbnail, id)
   },
+  bookmarks: {
+    list: () => ipcRenderer.invoke(IpcChannels.bookmarksList),
+    set: (ids) => ipcRenderer.invoke(IpcChannels.bookmarksSet, ids)
+  },
   link: {
     preview: (url) => ipcRenderer.invoke(IpcChannels.linkPreview, url)
   },

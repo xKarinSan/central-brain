@@ -19,6 +19,7 @@ import type {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { DiagramContent, DiagramExportFormat } from '@shared/api'
+import { BookmarkButton } from '../components/BookmarkButton'
 import { ExportDialog, type ExportOption } from '../components/ExportDialog'
 import { CheckIcon, DownloadIcon, HomeIcon, TrashIcon } from '../components/Icons'
 import {
@@ -595,6 +596,10 @@ function Canvas({
           </span>
         </div>
         <div className="pointer-events-auto flex shrink-0 items-center gap-2.5">
+          <BookmarkButton
+            id={id}
+            className="h-10 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50"
+          />
           <button
             className="flex h-10 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50"
             onClick={() => void moveToTrash()}

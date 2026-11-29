@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ExportFormat, NoteContent } from '@shared/api'
 import { ExportDialog } from '../components/ExportDialog'
 import { CheckIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
+import { BookmarkButton } from '../components/BookmarkButton'
 import { BlockMenu } from '../editor/BlockMenu'
 import { BubbleToolbar } from '../editor/BubbleToolbar'
 import { LinkPopover } from '../editor/LinkPopover'
@@ -231,6 +232,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
               </>
             )}
           </span>
+          <BookmarkButton id={note.id} className="hover:text-neutral-900" />
           <button
             className="flex items-center gap-1.5 hover:text-neutral-900"
             onClick={() => setExportOpen(true)}

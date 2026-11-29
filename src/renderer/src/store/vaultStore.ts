@@ -4,9 +4,15 @@ import { findNoteAncestors } from '../lib/tree'
 
 interface VaultState {
   tree: VaultTree | null
+  /** Bookmarked note and diagram ids in order, trashed items left out. */
+  bookmarks: string[]
   /** Expanded note ids in the sidebar. Collapsed by default. */
   expanded: Record<string, boolean>
   refresh: () => Promise<void>
+  /** Adds the bookmark, or removes it when it is already there. */
+  toggleBookmark: (id: string) => Promise<void>
+  /** Saves the bookmarks in a new order. */
+  setBookmarks: (ids: string[]) => Promise<void>
   /** Creates an untitled item, refreshes the tree and resolves with the new id. */
   createItem: (type: ItemType, parentId?: string) => Promise<string>
   toggleExpanded: (id: string) => void
@@ -16,10 +22,27 @@ interface VaultState {
 
 export const useVaultStore = create<VaultState>()((set, get) => ({
   tree: null,
+  bookmarks: [],
   expanded: {},
 
   refresh: async () => {
-    set({ tree: await window.api.vault.getTree() })
+    const [tree, bookmarks] = await Promise.all([
+      window.api.vault.getTree(),
+      window.api.bookmarks.list()
+    ])
+    set({ tree, bookmarks })
+  },
+
+  setBookmarks: async (ids) => {
+    set({ bookmarks: ids }) // shown at once; the saved list replaces it
+    set({ bookmarks: await window.api.bookmarks.set(ids) })
+  },
+
+  toggleBookmark: async (id) => {
+    const current = get().bookmarks
+    await get().setBookmarks(
+      current.includes(id) ? current.filter((x) => x !== id) : [...current, id]
+    )
   },
 
   createItem: async (type, parentId) => {

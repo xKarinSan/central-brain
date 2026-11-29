@@ -11,6 +11,7 @@ import {
   type VaultTree
 } from '../../shared/api'
 import { loadSettings, saveSettings } from '../services/settings'
+import { BookmarkService, MAX_BOOKMARKS } from '../services/BookmarkService'
 import { DiagramService } from '../services/DiagramService'
 import { LinkPreviewService } from '../services/LinkPreviewService'
 import { NoteService } from '../services/NoteService'
@@ -23,6 +24,7 @@ let trash: TrashService | null = null
 let notes: NoteService | null = null
 let diagrams: DiagramService | null = null
 let links: LinkPreviewService | null = null
+let bookmarks: BookmarkService | null = null
 let watcher: VaultWatcher | null = null
 /** The open vault's note service, for the image protocol. */
 export const getNoteService = (): NoteService | null => notes
@@ -54,6 +56,7 @@ export async function closeVault(): Promise<void> {
   trash = null
   notes = null
   diagrams = null
+  bookmarks = null
   await links?.flush()
   links = null
   await old?.stop()
@@ -77,6 +80,7 @@ async function open(path: string): Promise<VaultStatus> {
   trash = new TrashService(next)
   notes = new NoteService(next)
   diagrams = new DiagramService(next)
+  bookmarks = new BookmarkService(next)
   links = new LinkPreviewService({
     cacheFile: join(path, '.central-brain', 'link-previews.json')
   })
@@ -117,6 +121,11 @@ function requireId(id: unknown): string {
 function requireNotes(): NoteService {
   if (!notes) throw new Error('No vault is open')
   return notes
+}
+
+function requireBookmarks(): BookmarkService {
+  if (!bookmarks) throw new Error('No vault is open')
+  return bookmarks
 }
 
 function requireDiagrams(): DiagramService {
@@ -177,6 +186,17 @@ export function registerVaultIpc(): void {
     if (typeof markdown !== 'string') throw new Error('Invalid note content')
     if (title !== undefined && typeof title !== 'string') throw new Error('Invalid title')
     return requireNotes().save(requireId(id), markdown, title)
+  })
+
+  ipcMain.handle(IpcChannels.bookmarksList, (): Promise<string[]> => requireBookmarks().list())
+  ipcMain.handle(IpcChannels.bookmarksSet, (_event, ids: unknown): Promise<string[]> => {
+    if (
+      !Array.isArray(ids) ||
+      ids.length > MAX_BOOKMARKS ||
+      !ids.every((id) => typeof id === 'string' && id.length > 0)
+    )
+      throw new Error('Invalid bookmarks')
+    return requireBookmarks().set(ids as string[])
   })
 
   ipcMain.handle(IpcChannels.diagramRead, (_event, id: unknown) =>

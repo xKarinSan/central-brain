@@ -75,7 +75,7 @@ An atom block node `tableOfContents`, inserted from a "Table of contents" slash 
 
 - **Storage**: `.central-brain/bookmarks.json`, an ordered list of item ids (notes and diagrams). Kept in the vault, not in `settings.json`, because the ids belong to the vault and `saveSettings` overwrites the whole object (`src/main/ipc/vault.ts:140`).
 - **Store**: `bookmarks` and `toggleBookmark(id)` in `vaultStore.ts`.
-- **Sidebar**: a "Bookmarks" section above Notes (`Sidebar.tsx:129`), hidden when empty. Rows look like Notes rows. Drag to reorder; right-click gives Remove bookmark.
+- **Sidebar**: a "Bookmarks" section above Notes (`Sidebar.tsx:129`), hidden when empty. Rows look like Notes rows. Drag to reorder; a star button on the row (shown on hover) removes the bookmark.
 - **Top bars**: a star button on the note and diagram pages.
 - **Trash**: trashed items are hidden from the section and return on restore. Purge removes the id.
 
@@ -133,7 +133,7 @@ Added to `src/shared/api.ts` first:
 - [x] 4. Turn into and the grip menu
 - [x] 5. Toggle block
 - [x] 6. Table of contents
-- [ ] 7. Bookmarks
+- [x] 7. Bookmarks
 - [ ] 8. Diagram link button
 - [ ] 9. Comments
 
