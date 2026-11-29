@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",
+    "@excalidraw/excalidraw": "^0.18.1",
     "@tiptap/core": "^3.35.1",
     "@tiptap/extension-code-block-lowlight": "^3.35.1",
     "@tiptap/extension-drag-handle": "^3.35.1",

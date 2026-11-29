@@ -71,14 +71,34 @@ const dots = {
 }
 
 function DiagramCard({ diagram }: { diagram: RecentDiagram }): React.JSX.Element {
+  const [thumbnail, setThumbnail] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    window.api.diagram
+      .thumbnail(diagram.id)
+      .then((svg) => live && setThumbnail(svg))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [diagram.id, diagram.lastUpdatedAt])
+
   return (
     <Link to={`/diagram/${diagram.id}`} className={`${cardBase} block`}>
-      {/* Placeholder thumbnail: real previews need Excalidraw export (diagram:thumbnail, plan 03). */}
       <div
         className="flex h-30 items-center justify-center bg-neutral-50 text-neutral-300"
         style={dots}
       >
-        <DiagramIcon className="h-8 w-8" />
+        {thumbnail ? (
+          <img
+            alt=""
+            draggable={false}
+            className="h-full w-full object-contain p-2"
+            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(thumbnail)}`}
+          />
+        ) : (
+          <DiagramIcon className="h-8 w-8" />
+        )}
       </div>
       <div className="px-4 py-3">
         <div className="truncate text-sm font-semibold text-neutral-900" title={diagram.title}>

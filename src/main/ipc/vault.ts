@@ -11,6 +11,7 @@ import {
   type VaultTree
 } from '../../shared/api'
 import { loadSettings, saveSettings } from '../services/settings'
+import { DiagramService } from '../services/DiagramService'
 import { LinkPreviewService } from '../services/LinkPreviewService'
 import { NoteService } from '../services/NoteService'
 import { TrashService } from '../services/TrashService'
@@ -20,14 +21,18 @@ import { VaultWatcher, type VaultChange } from '../services/VaultWatcher'
 let vault: VaultService | null = null
 let trash: TrashService | null = null
 let notes: NoteService | null = null
+let diagrams: DiagramService | null = null
 let links: LinkPreviewService | null = null
 let watcher: VaultWatcher | null = null
 /** The open vault's note service, for the image protocol. */
 export const getNoteService = (): NoteService | null => notes
 
 /** The open vault and its note service, or null when no vault is open. */
-export const getOpenVault = (): { vault: VaultService; notes: NoteService } | null =>
-  vault && notes ? { vault, notes } : null
+export const getOpenVault = (): {
+  vault: VaultService
+  notes: NoteService
+  diagrams: DiagramService
+} | null => (vault && notes && diagrams ? { vault, notes, diagrams } : null)
 
 let status: VaultStatus = { state: 'unavailable', path: '' }
 
@@ -48,6 +53,7 @@ export async function closeVault(): Promise<void> {
   vault = null
   trash = null
   notes = null
+  diagrams = null
   await links?.flush()
   links = null
   await old?.stop()
@@ -70,6 +76,7 @@ async function open(path: string): Promise<VaultStatus> {
   vault = next
   trash = new TrashService(next)
   notes = new NoteService(next)
+  diagrams = new DiagramService(next)
   links = new LinkPreviewService({
     cacheFile: join(path, '.central-brain', 'link-previews.json')
   })
@@ -110,6 +117,11 @@ function requireId(id: unknown): string {
 function requireNotes(): NoteService {
   if (!notes) throw new Error('No vault is open')
   return notes
+}
+
+function requireDiagrams(): DiagramService {
+  if (!diagrams) throw new Error('No vault is open')
+  return diagrams
 }
 
 const FILTERS: ArchivedFilter[] = ['all', 'notes', 'diagrams']
@@ -166,6 +178,29 @@ export function registerVaultIpc(): void {
     if (title !== undefined && typeof title !== 'string') throw new Error('Invalid title')
     return requireNotes().save(requireId(id), markdown, title)
   })
+
+  ipcMain.handle(IpcChannels.diagramRead, (_event, id: unknown) =>
+    requireDiagrams().read(requireId(id))
+  )
+  ipcMain.handle(
+    IpcChannels.diagramSave,
+    (_event, id: unknown, json: unknown, name: unknown, thumbnail: unknown) => {
+      if (typeof json !== 'string') throw new Error('Invalid diagram content')
+      if (name !== undefined && (typeof name !== 'string' || name.trim() === ''))
+        throw new Error('Invalid name')
+      if (thumbnail !== undefined && thumbnail !== null && typeof thumbnail !== 'string')
+        throw new Error('Invalid thumbnail')
+      return requireDiagrams().save(
+        requireId(id),
+        json,
+        name === undefined ? undefined : (name as string).trim(),
+        thumbnail
+      )
+    }
+  )
+  ipcMain.handle(IpcChannels.diagramThumbnail, (_event, id: unknown) =>
+    requireDiagrams().thumbnail(requireId(id))
+  )
 
   ipcMain.handle(
     IpcChannels.noteAddImage,

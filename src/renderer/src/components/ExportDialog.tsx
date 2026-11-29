@@ -2,13 +2,15 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import type { ExportFormat } from '@shared/api'
 
-const OPTIONS: {
-  format: ExportFormat
+export interface ExportOption<F extends string = ExportFormat> {
+  format: F
   name: string
   detail: string
   badge: string
   badgeClass: string
-}[] = [
+}
+
+const NOTE_OPTIONS: ExportOption[] = [
   {
     format: 'md',
     name: 'Markdown',
@@ -26,16 +28,19 @@ const OPTIONS: {
 ]
 
 /**
- * The Export dialog from design 05: pick Markdown or PDF, then the system's Save As dialog picks
- * where the file goes. Esc or a click outside closes it.
+ * The Export dialog from designs 05 and 06: pick a format, then the system's Save As dialog picks
+ * where the file goes. Notes offer Markdown and PDF unless `options` says otherwise. Esc or a
+ * click outside closes it.
  */
-export function ExportDialog({
+export function ExportDialog<F extends string = ExportFormat>({
   title,
+  options = NOTE_OPTIONS as unknown as ExportOption<F>[],
   onChoose,
   onClose
 }: {
   title: string
-  onChoose: (format: ExportFormat) => void
+  options?: ExportOption<F>[]
+  onChoose: (format: F) => void
   onClose: () => void
 }): React.JSX.Element {
   useEffect(() => {
@@ -60,7 +65,7 @@ export function ExportDialog({
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="px-2.5 pb-2 pt-2 text-sm font-semibold">Export “{title}”</div>
-        {OPTIONS.map((o, i) => (
+        {options.map((o, i) => (
           <button
             key={o.format}
             autoFocus={i === 0}

@@ -1,7 +1,13 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { writeFile } from 'fs/promises'
 import { basename, extname } from 'path'
-import { IpcChannels, type ExportFormat, type ExportResult } from '../../shared/api'
+import {
+  IpcChannels,
+  type DiagramExportFormat,
+  type ExportFormat,
+  type ExportResult
+} from '../../shared/api'
+import type { DiagramService } from '../services/DiagramService'
 import { ExportService } from '../services/ExportService'
 import type { NoteService } from '../services/NoteService'
 import type { VaultService } from '../services/VaultService'
@@ -10,9 +16,14 @@ import { renderNotePdf } from './pdf'
 interface Open {
   vault: VaultService
   notes: NoteService
+  diagrams: DiagramService
 }
 
 const FORMATS: ExportFormat[] = ['md', 'pdf']
+const DIAGRAM_FORMATS: DiagramExportFormat[] = ['excalidraw', 'png']
+const MAX_PNG_BYTES = 200 * 1024 * 1024
+// eslint-disable-next-line no-control-regex
+const UNSAFE_FILE_CHARS = /[<>:"/\\|?*\u0000-\u001f]/g
 
 /**
  * Export and "Show file in folder". The renderer only ever sends a note id and a format; the file
@@ -66,10 +77,54 @@ export function registerExportIpc(getOpen: () => Open | null): void {
     }
   )
 
+  ipcMain.handle(
+    IpcChannels.diagramExport,
+    async (event, id: unknown, format: unknown, png: unknown): Promise<ExportResult> => {
+      const diagramId = requireId(id)
+      if (!DIAGRAM_FORMATS.includes(format as DiagramExportFormat))
+        throw new Error('Invalid export format')
+      const kind = format as DiagramExportFormat
+      const { vault, diagrams } = open()
+      const item = vault.getIndex()[diagramId]
+      if (!item || item.type !== 'diagram') throw new Error(`Unknown diagram: ${diagramId}`)
+      if (kind === 'png') {
+        if (!(png instanceof Uint8Array) || png.byteLength === 0)
+          throw new Error('Invalid image data')
+        if (png.byteLength > MAX_PNG_BYTES) throw new Error('The image is too large to export')
+      }
+
+      const ext = kind === 'png' ? 'png' : 'excalidraw'
+      const options = {
+        title: 'Export',
+        defaultPath: `${item.title.replace(UNSAFE_FILE_CHARS, '-').trim() || 'diagram'}.${ext}`,
+        filters: [
+          kind === 'png'
+            ? { name: 'PNG image', extensions: ['png'] }
+            : { name: 'Excalidraw', extensions: ['excalidraw'] }
+        ]
+      }
+      const parent = BrowserWindow.fromWebContents(event.sender)
+      const choice = parent
+        ? await dialog.showSaveDialog(parent, options)
+        : await dialog.showSaveDialog(options)
+      if (choice.canceled || !choice.filePath) return { status: 'canceled' }
+      const path =
+        extname(choice.filePath).toLowerCase() === `.${ext}`
+          ? choice.filePath
+          : `${choice.filePath}.${ext}`
+      if (kind === 'png') await writeFile(path, png as Uint8Array)
+      else await diagrams.exportScene(diagramId, path)
+      return { status: 'saved', fileName: basename(path) }
+    }
+  )
+
   ipcMain.handle(IpcChannels.vaultRevealInFolder, (_event, id: unknown): void => {
     const { vault } = open()
-    const noteId = requireId(id)
-    if (!vault.getIndex()[noteId]) throw new Error(`Unknown item: ${noteId}`)
-    shell.showItemInFolder(vault.notePath(noteId))
+    const itemId = requireId(id)
+    const item = vault.getIndex()[itemId]
+    if (!item) throw new Error(`Unknown item: ${itemId}`)
+    shell.showItemInFolder(
+      item.type === 'diagram' ? vault.diagramPath(itemId) : vault.notePath(itemId)
+    )
   })
 }

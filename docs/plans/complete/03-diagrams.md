@@ -1,7 +1,7 @@
 # 03. Diagrams: logic and content
 
 ## Goal
-An Excalidraw-based diagram page in the shell from [01-foundations.md](../complete/01-foundations.md), saved as `.excalidraw`, with a custom UI matching the designs.
+An Excalidraw-based diagram page in the shell from [01-foundations.md](01-foundations.md), saved as `.excalidraw`, with a custom UI matching the designs.
 
 ## Design refs
 - ![Diagram page](../../designs/v1/03%20-%20Diagram%20page.png)
@@ -56,17 +56,24 @@ Use only the text features Excalidraw already has: font family, size and alignme
 - Empty canvas export: disable Export or export a blank PNG with a notice.
 
 ## Milestones
-- [ ] Embed canvas, load and save
-- [ ] Custom top toolbar and shortcuts
-- [ ] Properties panel (stroke, background, size, align)
-- [ ] Zoom and undo/redo controls
-- [ ] Images (upload + clipboard)
-- [ ] Rename + Move to trash
-- [ ] Export (.excalidraw, PNG)
-- [ ] Home thumbnails
+- [x] Embed canvas, load and save
+- [x] Custom top toolbar and shortcuts
+- [x] Properties panel (stroke, background, size, align)
+- [x] Zoom and undo/redo controls
+- [x] Images (upload + clipboard)
+- [x] Rename + Move to trash
+- [x] Export (.excalidraw, PNG)
+- [x] Home thumbnails
 
 ## Acceptance criteria
 - A diagram saved, closed and reopened looks identical.
 - The saved file opens in excalidraw.com.
 - Toolbar, panel and menus match design 03 and 06 (except the known text-style gap).
 - Trash, restore and purge behave as in the Foundations plan.
+
+## Delivered notes
+- No separate rename call: the name travels with `diagram:save(id, json, name?, thumbnail?)`, like notes.
+- `diagram:export` takes the PNG bytes from the renderer (Excalidraw draws them); `.excalidraw` copies the saved file.
+- Excalidraw's own UI is hidden by CSS; undo/redo send its keyboard shortcut because it has no call for them.
+- Excalidraw's fonts are served from the app (`excalidrawFonts` in `electron.vite.config.ts`), since the CSP blocks the CDN.
+- Images over 25 MB are refused; PNG/JPG/WebP over 2000 px are scaled down.

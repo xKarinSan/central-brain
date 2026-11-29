@@ -100,6 +100,17 @@ export interface LinkPreview {
 
 export type ExportFormat = 'md' | 'pdf'
 
+/** A diagram's scene file as text, plus its name. The renderer parses the scene. */
+export interface DiagramContent {
+  id: string
+  name: string
+  /** The `.excalidraw` JSON, as stored. */
+  json: string
+  deleted: boolean
+}
+
+export type DiagramExportFormat = 'excalidraw' | 'png'
+
 /** The outcome of an export. `fileName` is only the name, never a path. */
 export type ExportResult = { status: 'saved'; fileName: string } | { status: 'canceled' }
 
@@ -135,6 +146,10 @@ export const IpcChannels = {
   noteAddImage: 'note:addImage',
   linkPreview: 'link:preview',
   noteExport: 'note:export',
+  diagramRead: 'diagram:read',
+  diagramSave: 'diagram:save',
+  diagramExport: 'diagram:export',
+  diagramThumbnail: 'diagram:thumbnail',
   vaultRevealInFolder: 'vault:revealInFolder',
   /** Sent from main to the renderer with a VaultChange when the vault changed outside the app. */
   vaultChanged: 'vault:changed'
@@ -160,12 +175,28 @@ export interface Api {
      */
     export(id: string, format: ExportFormat): Promise<ExportResult>
   }
+  diagram: {
+    read(id: string): Promise<DiagramContent>
+    /**
+     * Atomic save of the scene JSON. Pass `name` to rename (the folder stays). `thumbnail` is the
+     * SVG shown on Home: text to set it, null to clear it, undefined to keep it. Resolves with the
+     * new lastModified (ISO).
+     */
+    save(id: string, json: string, name?: string, thumbnail?: string | null): Promise<string>
+    /**
+     * Exports after the native Save As dialog. `.excalidraw` copies the saved scene; PNG writes the
+     * `png` bytes the renderer drew (required for PNG).
+     */
+    export(id: string, format: DiagramExportFormat, png?: Uint8Array): Promise<ExportResult>
+    /** The cached Home thumbnail (SVG text), or null when there is none yet. */
+    thumbnail(id: string): Promise<string | null>
+  }
   link: {
     /** Open Graph data for a web link, cached. Null when there is nothing to show or no connection. */
     preview(url: string): Promise<LinkPreview | null>
   }
   vault: {
-    /** Shows the note's file in the system file manager. */
+    /** Shows the note's or diagram's file in the system file manager. */
     revealInFolder(id: string): Promise<void>
     getStatus(): Promise<VaultStatus>
     /** Opens the native folder picker. Resolves with the new status (unchanged if cancelled). */

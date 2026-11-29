@@ -277,3 +277,13 @@ body,
 .note-editor > .react-renderer:has([data-child-page]) + .react-renderer:has([data-child-page]) {
   margin-top: 0;
 }
+
+/* Diagram page (design 03): the app draws its own toolbar, panel and zoom controls, so
+   Excalidraw's built-in UI is hidden and its canvas is see-through to show the dot grid. */
+.cb-diagram .layer-ui__wrapper {
+  display: none !important;
+}
+.cb-diagram .excalidraw,
+.cb-diagram .excalidraw .excalidraw-container {
+  background: transparent !important;
+}

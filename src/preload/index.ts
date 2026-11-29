@@ -12,6 +12,13 @@ const api: Api = {
       ipcRenderer.invoke(IpcChannels.noteAddImage, id, bytes, fileName),
     export: (id, format) => ipcRenderer.invoke(IpcChannels.noteExport, id, format)
   },
+  diagram: {
+    read: (id) => ipcRenderer.invoke(IpcChannels.diagramRead, id),
+    save: (id, json, name, thumbnail) =>
+      ipcRenderer.invoke(IpcChannels.diagramSave, id, json, name, thumbnail),
+    export: (id, format, png) => ipcRenderer.invoke(IpcChannels.diagramExport, id, format, png),
+    thumbnail: (id) => ipcRenderer.invoke(IpcChannels.diagramThumbnail, id)
+  },
   link: {
     preview: (url) => ipcRenderer.invoke(IpcChannels.linkPreview, url)
   },

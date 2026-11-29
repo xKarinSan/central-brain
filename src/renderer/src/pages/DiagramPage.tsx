@@ -1,0 +1,655 @@
+import '../diagram/assets'
+import {
+  CaptureUpdateAction,
+  Excalidraw,
+  convertToExcalidrawElements,
+  exportToBlob,
+  exportToSvg,
+  getSceneVersion,
+  serializeAsJSON
+} from '@excalidraw/excalidraw'
+import '@excalidraw/excalidraw/index.css'
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
+import type {
+  AppState,
+  BinaryFileData,
+  BinaryFiles,
+  ExcalidrawImperativeAPI
+} from '@excalidraw/excalidraw/types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import type { DiagramContent, DiagramExportFormat } from '@shared/api'
+import { ExportDialog, type ExportOption } from '../components/ExportDialog'
+import { CheckIcon, DownloadIcon, HomeIcon, TrashIcon } from '../components/Icons'
+import {
+  DiagramToolbar,
+  InsertImageMenu,
+  PropertiesPanel,
+  ZoomUndoControls
+} from '../diagram/DiagramChrome'
+import { IMAGE_TYPES, loadImage, readClipboardImage } from '../diagram/images'
+import {
+  applyStyle,
+  fitImage,
+  isEmptyScene,
+  parseScene,
+  styleView,
+  TOOL_IDS,
+  TOOL_KEYS,
+  type StylePatch,
+  type StyleView,
+  type ToolId
+} from '../diagram/scene'
+import { useVaultStore } from '../store/vaultStore'
+
+/** Quiet time after the last change before the diagram is written to disk. */
+const AUTOSAVE_MS = 1000
+/** Thumbnails above this size drop their images, so Home stays light. */
+const MAX_THUMBNAIL_CHARS = 1_500_000
+
+type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error'
+
+const EXPORT_OPTIONS: ExportOption<DiagramExportFormat>[] = [
+  {
+    format: 'excalidraw',
+    name: '.excalidraw',
+    detail: 'Editable scene file',
+    badge: 'EX',
+    badgeClass: 'bg-violet-100 text-violet-700'
+  },
+  {
+    format: 'png',
+    name: 'PNG image',
+    detail: 'Whole canvas, transparent background',
+    badge: 'PNG',
+    badgeClass: 'bg-emerald-50 text-emerald-700'
+  }
+]
+
+/** Everything the toolbar, panel and header read from the canvas. Compared before re-rendering. */
+interface Snapshot {
+  tool: ToolId | null
+  zoom: number
+  style: StyleView
+  empty: boolean
+}
+
+function snapshotOf(elements: readonly ExcalidrawElement[], appState: AppState): Snapshot {
+  const selected = new Set(
+    Object.entries(appState.selectedElementIds)
+      .filter(([, on]) => on)
+      .map(([id]) => id)
+  )
+  const type = appState.activeTool.type
+  return {
+    tool: TOOL_IDS.has(type) ? (type as ToolId) : null,
+    zoom: appState.zoom.value,
+    style: styleView(elements, selected, appState),
+    empty: isEmptyScene(elements)
+  }
+}
+
+/** The scene as a small SVG for the Home cards, or null for an empty canvas. */
+async function makeThumbnail(
+  elements: readonly ExcalidrawElement[],
+  files: BinaryFiles
+): Promise<string | null> {
+  const live = elements.filter((e) => !e.isDeleted)
+  if (live.length === 0) return null
+  const render = async (list: ExcalidrawElement[], fileMap: BinaryFiles): Promise<string> => {
+    const svg = await exportToSvg({
+      elements: list as never,
+      appState: {
+        exportBackground: true,
+        viewBackgroundColor: '#ffffff',
+        exportWithDarkMode: false
+      },
+      files: fileMap,
+      exportPadding: 16,
+      skipInliningFonts: true
+    })
+    return new XMLSerializer().serializeToString(svg)
+  }
+  const full = await render(live, files)
+  if (full.length <= MAX_THUMBNAIL_CHARS) return full
+  const plain = live.filter((e) => e.type !== 'image')
+  return plain.length > 0 ? render(plain, {}) : null
+}
+
+export function DiagramPage(): React.JSX.Element {
+  const { id = '' } = useParams()
+  // Tagged with the id it was loaded for, so navigating shows nothing stale and needs no reset.
+  const [loaded, setLoaded] = useState<{ id: string; diagram: DiagramContent | null } | null>(null)
+
+  useEffect(() => {
+    let live = true
+    window.api.diagram
+      .read(id)
+      .then((diagram) => live && setLoaded({ id, diagram }))
+      .catch(() => live && setLoaded({ id, diagram: null }))
+    return () => {
+      live = false
+    }
+  }, [id])
+
+  if (loaded?.id !== id) return <div />
+  if (!loaded.diagram)
+    return <div className="px-24 py-14 text-neutral-500">This diagram could not be found.</div>
+  return <DiagramView key={id} diagram={loaded.diagram} />
+}
+
+function DiagramView({ diagram }: { diagram: DiagramContent }): React.JSX.Element {
+  const parsed = useMemo(() => parseScene(diagram.json), [diagram.json])
+  if (!parsed.ok) return <DamagedDiagram id={diagram.id} name={diagram.name} />
+  return <Canvas diagram={diagram} parsed={parsed} />
+}
+
+function DamagedDiagram({ id, name }: { id: string; name: string }): React.JSX.Element {
+  return (
+    <div className="mx-auto max-w-xl px-8 py-24">
+      <h1 className="text-xl font-semibold">“{name}” could not be opened</h1>
+      <p className="mt-2 text-neutral-600">
+        The file is not a valid Excalidraw scene. It has not been changed. You can look at it, or
+        fix it, in the folder.
+      </p>
+      <div className="mt-6 flex gap-3">
+        <button
+          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+          onClick={() => void window.api.vault.revealInFolder(id)}
+        >
+          Show file in folder
+        </button>
+        <Link
+          to="/"
+          className="rounded-lg border border-neutral-200 px-4 py-2 text-sm hover:bg-neutral-50"
+        >
+          Back to Home
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+function Canvas({
+  diagram,
+  parsed
+}: {
+  diagram: DiagramContent
+  parsed: Extract<ReturnType<typeof parseScene>, { ok: true }>
+}): React.JSX.Element {
+  const navigate = useNavigate()
+  const refresh = useVaultStore((s) => s.refresh)
+  const id = diagram.id
+  const [name, setName] = useState(diagram.name)
+  const [status, setStatus] = useState<SaveStatus>('saved')
+  const [snap, setSnap] = useState<Snapshot | null>(null)
+  const [imageMenuOpen, setImageMenuOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const api = useRef<ExcalidrawImperativeAPI | null>(null)
+  const surface = useRef<HTMLDivElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => () => clearTimeout(noticeTimer.current), [])
+
+  const showNotice = useCallback((text: string, error = false): void => {
+    clearTimeout(noticeTimer.current)
+    setNotice({ text, error })
+    noticeTimer.current = setTimeout(() => setNotice(null), 4000)
+  }, [])
+
+  // What the next save writes.
+  const latest = useRef<{
+    elements: readonly ExcalidrawElement[]
+    appState: AppState | null
+    files: BinaryFiles
+  }>({ elements: parsed.elements, appState: null, files: parsed.files as BinaryFiles })
+  const signature = useRef<string | null>(null)
+  const nameRef = useRef(diagram.name)
+  const sceneDirty = useRef(false)
+  const dirty = useRef(false)
+  const nameDirty = useRef(false)
+  const lastSnapshot = useRef('')
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  const flush = useCallback(async (): Promise<void> => {
+    clearTimeout(timer.current)
+    if (!dirty.current) return
+    const { elements, appState, files } = latest.current
+    if (!appState) return
+    dirty.current = false
+    const sendName = nameDirty.current && nameRef.current.trim() !== ''
+    const withScene = sceneDirty.current
+    nameDirty.current = false
+    sceneDirty.current = false
+    setStatus('saving')
+    try {
+      // The file always has a white background, so it looks right in any Excalidraw. The canvas
+      // itself is see-through to show the dots behind it.
+      const json = serializeAsJSON(
+        elements as never,
+        { ...appState, viewBackgroundColor: '#ffffff' },
+        files,
+        'local'
+      )
+      let thumbnail: string | null | undefined
+      if (withScene) thumbnail = await makeThumbnail(elements, files).catch(() => undefined)
+      await window.api.diagram.save(
+        id,
+        json,
+        sendName ? nameRef.current.trim() : undefined,
+        thumbnail
+      )
+      if (!dirty.current) setStatus('saved')
+      if (sendName) void refresh()
+    } catch {
+      dirty.current = true
+      nameDirty.current ||= sendName
+      sceneDirty.current ||= withScene
+      setStatus('error')
+    }
+  }, [id, refresh])
+
+  const schedule = useCallback((): void => {
+    dirty.current = true
+    setStatus('dirty')
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => void flush(), AUTOSAVE_MS)
+  }, [flush])
+
+  // Flush on navigation (unmount) and when the window closes.
+  useEffect(() => {
+    const onUnload = (): void => void flush()
+    window.addEventListener('beforeunload', onUnload)
+    return () => {
+      window.removeEventListener('beforeunload', onUnload)
+      void flush()
+    }
+  }, [flush])
+
+  const onChange = useCallback(
+    (elements: readonly ExcalidrawElement[], appState: AppState, files: BinaryFiles): void => {
+      latest.current = { elements, appState, files }
+
+      // The dot grid follows the canvas as it is scrolled and zoomed.
+      const el = surface.current
+      if (el) {
+        const size = 14 * appState.zoom.value
+        el.style.backgroundSize = `${size}px ${size}px`
+        el.style.backgroundPosition = `${appState.scrollX * appState.zoom.value}px ${appState.scrollY * appState.zoom.value}px`
+      }
+
+      // Only a change to the drawing saves. Scrolling, zooming and selecting leave it alone.
+      const next = `${getSceneVersion(elements as never)}:${Object.keys(files).length}`
+      if (signature.current === null) signature.current = next
+      else if (signature.current !== next) {
+        signature.current = next
+        sceneDirty.current = true
+        schedule()
+      }
+
+      const snapshot = snapshotOf(elements, appState)
+      const key = JSON.stringify(snapshot)
+      if (key !== lastSnapshot.current) {
+        lastSnapshot.current = key
+        setSnap(snapshot)
+      }
+    },
+    [schedule]
+  )
+
+  // ---- tools ----
+
+  const pickTool = useCallback((tool: ToolId): void => {
+    if (tool === 'image') {
+      setImageMenuOpen((open) => !open)
+      return
+    }
+    setImageMenuOpen(false)
+    api.current?.setActiveTool({ type: tool })
+  }, [])
+
+  // The toolbar's digit shortcuts. They run before Excalidraw's own, whose digits differ.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      const tool = TOOL_KEYS[e.key.toLowerCase()]
+      if (!tool) return
+      e.preventDefault()
+      e.stopPropagation()
+      pickTool(tool)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [pickTool])
+
+  // ---- properties ----
+
+  const changeStyle = useCallback((patch: StylePatch): void => {
+    const a = api.current
+    if (!a) return
+    const state = a.getAppState()
+    const defaults: Partial<AppState> = {}
+    if (patch.strokeColor) defaults.currentItemStrokeColor = patch.strokeColor
+    if (patch.backgroundColor) defaults.currentItemBackgroundColor = patch.backgroundColor
+    if (patch.fontSize) defaults.currentItemFontSize = patch.fontSize
+    if (patch.textAlign) defaults.currentItemTextAlign = patch.textAlign
+    const selected = new Set(
+      Object.entries(state.selectedElementIds)
+        .filter(([, on]) => on)
+        .map(([key]) => key)
+    )
+    const elements = applyStyle(a.getSceneElements() as never, selected, patch)
+    a.updateScene({
+      ...(elements ? { elements: elements as never } : {}),
+      appState: defaults as never,
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY
+    })
+  }, [])
+
+  // ---- zoom, undo, redo ----
+
+  const zoomBy = useCallback((direction: 1 | -1): void => {
+    const a = api.current
+    if (!a) return
+    const state = a.getAppState()
+    const old = state.zoom.value
+    const value = Math.min(4, Math.max(0.1, Math.round((old + direction * 0.1) * 100) / 100))
+    // Keep the middle of the view where it is.
+    a.updateScene({
+      appState: {
+        zoom: { value: value as never },
+        scrollX: state.scrollX + (state.width / 2) * (1 / value - 1 / old),
+        scrollY: state.scrollY + (state.height / 2) * (1 / value - 1 / old)
+      } as never
+    })
+  }, [])
+
+  // Excalidraw has no undo or redo call, so the shortcut it listens for is sent to it.
+  const sendKey = useCallback((shift: boolean): void => {
+    const mac = /Mac/i.test(navigator.platform)
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: shift ? 'Z' : 'z',
+        code: 'KeyZ',
+        ctrlKey: !mac,
+        metaKey: mac,
+        shiftKey: shift,
+        bubbles: true,
+        cancelable: true
+      })
+    )
+  }, [])
+
+  // ---- images ----
+
+  const insertImage = useCallback(
+    async (blob: Blob): Promise<void> => {
+      const a = api.current
+      if (!a) return
+      try {
+        const image = await loadImage(blob)
+        const fileId = crypto.randomUUID()
+        const size = fitImage(image.width, image.height)
+        const state = a.getAppState()
+        const cx = -state.scrollX + state.width / 2 / state.zoom.value
+        const cy = -state.scrollY + state.height / 2 / state.zoom.value
+        const [element] = convertToExcalidrawElements([
+          {
+            type: 'image',
+            fileId: fileId as never,
+            status: 'saved',
+            x: cx - size.width / 2,
+            y: cy - size.height / 2,
+            width: size.width,
+            height: size.height
+          }
+        ])
+        a.updateScene({
+          elements: [...a.getSceneElements(), element] as never,
+          appState: { selectedElementIds: { [element.id]: true } } as never,
+          captureUpdate: CaptureUpdateAction.IMMEDIATELY
+        })
+        const file: BinaryFileData = {
+          id: fileId as never,
+          dataURL: image.dataURL as never,
+          mimeType: image.mimeType as never,
+          created: Date.now()
+        }
+        a.addFiles([file])
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'The image could not be added', true)
+      }
+    },
+    [showNotice]
+  )
+
+  const pasteFromClipboard = async (): Promise<void> => {
+    setImageMenuOpen(false)
+    try {
+      const blob = await readClipboardImage()
+      if (blob) await insertImage(blob)
+      else showNotice('There is no image on the clipboard', true)
+    } catch {
+      showNotice('Clipboard not available. Press Ctrl V on the canvas instead.', true)
+    }
+  }
+
+  // ---- page actions ----
+
+  const moveToTrash = async (): Promise<void> => {
+    await flush()
+    await window.api.vault.trash(id)
+    await refresh()
+    navigate('/')
+  }
+
+  const runExport = async (format: DiagramExportFormat): Promise<void> => {
+    setExportOpen(false)
+    const a = api.current
+    if (!a) return
+    await flush() // the file on disk is what gets exported, so save pending edits first
+    showNotice('Exporting...')
+    try {
+      let png: Uint8Array | undefined
+      if (format === 'png') {
+        const blob = await exportToBlob({
+          elements: a.getSceneElements().filter((e) => !e.isDeleted) as never,
+          appState: {
+            ...a.getAppState(),
+            exportBackground: false,
+            exportWithDarkMode: false,
+            exportScale: 2
+          },
+          files: a.getFiles(),
+          mimeType: 'image/png',
+          exportPadding: 24
+        })
+        png = new Uint8Array(await blob.arrayBuffer())
+      }
+      const result = await window.api.diagram.export(id, format, png)
+      if (result.status === 'saved') showNotice(`Exported ${result.fileName}`)
+      else setNotice(null) // the Save As dialog was cancelled
+    } catch {
+      showNotice('Export failed', true)
+    }
+  }
+
+  const empty = snap?.empty ?? isEmptyScene(parsed.elements)
+  const displayName = name.trim() || 'Untitled'
+  const onFile = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    setImageMenuOpen(false)
+    if (file) void insertImage(file)
+  }
+
+  return (
+    <div className="cb-diagram relative h-full w-full overflow-hidden bg-white">
+      <div
+        ref={surface}
+        className="absolute inset-0"
+        style={{
+          backgroundImage: 'radial-gradient(circle, #d4d4d4 1px, transparent 1px)',
+          backgroundSize: '14px 14px'
+        }}
+      >
+        <Excalidraw
+          excalidrawAPI={(a) => (api.current = a)}
+          initialData={{
+            elements: parsed.elements as never,
+            appState: {
+              ...parsed.appState,
+              collaborators: new Map(),
+              viewBackgroundColor: 'transparent'
+            } as never,
+            files: parsed.files as BinaryFiles,
+            scrollToContent: !('scrollX' in parsed.appState)
+          }}
+          onChange={onChange}
+          handleKeyboardGlobally
+          autoFocus
+          UIOptions={{
+            canvasActions: {
+              changeViewBackgroundColor: false,
+              clearCanvas: false,
+              export: false,
+              loadScene: false,
+              saveToActiveFile: false,
+              saveAsImage: false,
+              toggleTheme: false
+            },
+            tools: { image: true }
+          }}
+        />
+      </div>
+
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 p-3.5">
+        <div className="pointer-events-auto flex max-w-[calc(50%-250px)] min-w-[240px] items-center gap-2.5">
+          <Link
+            to="/"
+            aria-label="Home"
+            title="Home"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 shadow-sm hover:bg-neutral-50"
+          >
+            <HomeIcon className="h-4 w-4" />
+          </Link>
+          <input
+            value={name}
+            placeholder="Untitled"
+            aria-label="Diagram name"
+            maxLength={120}
+            onChange={(e) => {
+              setName(e.target.value)
+              nameRef.current = e.target.value
+              nameDirty.current = true
+              schedule()
+            }}
+            onBlur={() => {
+              if (name.trim() === '') {
+                setName(diagram.name)
+                nameRef.current = diagram.name
+              }
+            }}
+            onKeyDown={(e) => {
+              e.nativeEvent.stopPropagation() // typing here is not for the canvas
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
+            onPaste={(e) => e.nativeEvent.stopPropagation()}
+            className="h-10 w-44 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-semibold shadow-sm outline-none placeholder:text-neutral-400 focus:border-violet-400"
+          />
+          <span
+            role="status"
+            className={`flex min-w-0 items-center gap-1.5 truncate text-xs ${
+              notice?.error || status === 'error' ? 'text-red-600' : 'text-neutral-500'
+            }`}
+          >
+            {notice ? (
+              notice.text
+            ) : status === 'saved' ? (
+              <>
+                <CheckIcon />
+                <span className="truncate">Saved · {displayName}.excalidraw</span>
+              </>
+            ) : (
+              {
+                dirty: 'Unsaved changes',
+                saving: 'Saving...',
+                error: 'Save failed'
+              }[status]
+            )}
+          </span>
+        </div>
+        <div className="pointer-events-auto flex shrink-0 items-center gap-2.5">
+          <button
+            className="flex h-10 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50"
+            onClick={() => void moveToTrash()}
+          >
+            <TrashIcon /> Move to trash
+          </button>
+          <button
+            disabled={empty}
+            title={empty ? 'Draw something to export it' : 'Export'}
+            className="flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-indigo-600"
+            onClick={() => setExportOpen(true)}
+          >
+            <DownloadIcon /> Export
+          </button>
+        </div>
+      </header>
+
+      <div className="pointer-events-none absolute inset-x-0 top-3.5 z-20 flex justify-center">
+        <div className="pointer-events-auto">
+          <DiagramToolbar
+            active={snap?.tool ?? 'selection'}
+            imageMenuOpen={imageMenuOpen}
+            onPick={pickTool}
+            imageMenu={
+              imageMenuOpen && (
+                <InsertImageMenu
+                  onUpload={() => fileInput.current?.click()}
+                  onPaste={() => void pasteFromClipboard()}
+                  onClose={() => setImageMenuOpen(false)}
+                />
+              )
+            }
+          />
+        </div>
+      </div>
+
+      {snap && (
+        <div className="absolute left-3.5 top-[72px] z-20">
+          <PropertiesPanel style={snap.style} onChange={changeStyle} />
+        </div>
+      )}
+
+      <div className="absolute bottom-3.5 left-3.5 z-20">
+        <ZoomUndoControls
+          zoom={snap?.zoom ?? 1}
+          onZoom={zoomBy}
+          onUndo={() => sendKey(false)}
+          onRedo={() => sendKey(true)}
+        />
+      </div>
+
+      <input
+        ref={fileInput}
+        type="file"
+        accept={IMAGE_TYPES.join(',')}
+        className="hidden"
+        onChange={onFile}
+      />
+      {exportOpen && (
+        <ExportDialog
+          title={displayName}
+          options={EXPORT_OPTIONS}
+          onChoose={(format) => void runExport(format)}
+          onClose={() => setExportOpen(false)}
+        />
+      )}
+    </div>
+  )
+}

@@ -2,7 +2,7 @@
 
 Central Brain is a single Electron app: a **modular monolith** split across two processes (renderer and main). The services in the main process are plain TypeScript classes that call each other directly. They are not separate deployable services, and IPC is only the boundary between the renderer and main.
 
-Everything below is **built**. The plans it came from are [01-foundations](plans/complete/01-foundations.md) and [02-notes](plans/complete/02-notes.md); diagrams are still to come ([03-diagrams](plans/backlog/03-diagrams.md)).
+Everything below is **built**. The plans it came from are [01-foundations](plans/complete/01-foundations.md) and [02-notes](plans/complete/02-notes.md) and [03-diagrams](plans/complete/03-diagrams.md).
 
 ## Process overview
 
@@ -81,6 +81,7 @@ flowchart LR
   notes/<uuid>/<child-uuid>/    child pages nest as subfolders
   diagrams/<uuid>/main.excalidraw
   diagrams/<uuid>/metadata.json   name, isDeleted, lastModified, deletedDate
+  diagrams/<uuid>/thumbnail.svg   cached Home preview, refreshed on save
 ```
 
 Files on disk are the source of truth. If `index.json` is missing or stale it is rebuilt from the folder tree, note frontmatter and diagram `metadata.json`.
