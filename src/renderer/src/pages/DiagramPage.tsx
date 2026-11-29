@@ -30,13 +30,16 @@ import {
 } from '../diagram/DiagramChrome'
 import { IMAGE_TYPES, loadImage, readClipboardImage } from '../diagram/images'
 import {
+  applyLink,
   applyStyle,
   fitImage,
   isEmptyScene,
+  linkView,
   parseScene,
   styleView,
   TOOL_IDS,
   TOOL_KEYS,
+  type LinkView,
   type StylePatch,
   type StyleView,
   type ToolId
@@ -72,6 +75,7 @@ interface Snapshot {
   tool: ToolId | null
   zoom: number
   style: StyleView
+  link: LinkView
   empty: boolean
 }
 
@@ -86,6 +90,7 @@ function snapshotOf(elements: readonly ExcalidrawElement[], appState: AppState):
     tool: TOOL_IDS.has(type) ? (type as ToolId) : null,
     zoom: appState.zoom.value,
     style: styleView(elements, selected, appState),
+    link: linkView(elements, selected),
     empty: isEmptyScene(elements)
   }
 }
@@ -349,6 +354,19 @@ function Canvas({
       appState: defaults as never,
       captureUpdate: CaptureUpdateAction.IMMEDIATELY
     })
+  }, [])
+
+  const changeLink = useCallback((href: string | null): void => {
+    const a = api.current
+    if (!a) return
+    const selected = new Set(
+      Object.entries(a.getAppState().selectedElementIds)
+        .filter(([, on]) => on)
+        .map(([key]) => key)
+    )
+    const elements = applyLink(a.getSceneElements() as never, selected, href)
+    if (elements)
+      a.updateScene({ elements: elements as never, captureUpdate: CaptureUpdateAction.IMMEDIATELY })
   }, [])
 
   // ---- zoom, undo, redo ----
@@ -638,7 +656,12 @@ function Canvas({
 
       {snap && (
         <div className="absolute left-3.5 top-[72px] z-20">
-          <PropertiesPanel style={snap.style} onChange={changeStyle} />
+          <PropertiesPanel
+            style={snap.style}
+            link={snap.link}
+            onChange={changeStyle}
+            onLink={changeLink}
+          />
         </div>
       )}
 

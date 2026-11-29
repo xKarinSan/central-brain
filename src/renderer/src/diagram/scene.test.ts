@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import { applyStyle, fitImage, isEmptyScene, parseScene, styleView, wrapText } from './scene'
+import {
+  applyLink,
+  applyStyle,
+  fitImage,
+  isEmptyScene,
+  isLinkable,
+  linkView,
+  parseScene,
+  styleView,
+  wrapText
+} from './scene'
 
 // 10px per character, so wrapping is easy to reason about.
 const measure = (text: string): number => text.length * 10
@@ -190,5 +200,53 @@ describe('scene helpers', () => {
   it('fits an image into a box without enlarging it', () => {
     expect(fitImage(960, 480)).toEqual({ width: 480, height: 240 })
     expect(fitImage(100, 50)).toEqual({ width: 100, height: 50 })
+  })
+})
+
+describe('links on elements', () => {
+  it('only web and mail addresses are linkable', () => {
+    expect(isLinkable('https://example.com/a?b=1')).toBe(true)
+    expect(isLinkable('http://example.com')).toBe(true)
+    expect(isLinkable('mailto:a@b.co')).toBe(true)
+    for (const bad of [
+      'javascript:alert(1)',
+      'file:///etc/passwd',
+      'example.com',
+      'https://',
+      ''
+    ]) {
+      expect(isLinkable(bad)).toBe(false)
+    }
+  })
+
+  it('linkView needs exactly one selected element', () => {
+    const els = [rect({ link: 'https://a.com' }), text()]
+    expect(linkView(els, sel('r'))).toEqual({ canLink: true, href: 'https://a.com' })
+    expect(linkView(els, sel('t'))).toEqual({ canLink: true, href: null })
+    expect(linkView(els, sel('r', 't'))).toEqual({ canLink: false, href: null })
+    expect(linkView(els, sel())).toEqual({ canLink: false, href: null })
+    expect(linkView([rect({ isDeleted: true })], sel('r'))).toEqual({ canLink: false, href: null })
+  })
+
+  it('applyLink sets the link on the selected element only, as a new version', () => {
+    const els = [rect(), text()]
+    const next = applyLink(els, sel('r'), 'https://a.com')
+    expect(next?.[0]).toMatchObject({ id: 'r', link: 'https://a.com', version: 2 })
+    expect(next?.[1]).toBe(els[1])
+    expect(els[0]).not.toHaveProperty('link') // the input is not changed
+  })
+
+  it('applyLink removes a link with null', () => {
+    const next = applyLink([rect({ link: 'https://a.com' })], sel('r'), null)
+    expect(next?.[0].link).toBeNull()
+  })
+
+  it('applyLink changes nothing for no single selection, a bad address or no difference', () => {
+    const els = [rect({ link: 'https://a.com' }), text()]
+    expect(applyLink(els, sel('r', 't'), 'https://b.com')).toBeNull()
+    expect(applyLink(els, sel(), 'https://b.com')).toBeNull()
+    expect(applyLink(els, sel('r'), 'javascript:alert(1)')).toBeNull()
+    expect(applyLink(els, sel('r'), 'https://a.com')).toBeNull()
+    expect(applyLink([rect()], sel('r'), null)).toBeNull()
   })
 })

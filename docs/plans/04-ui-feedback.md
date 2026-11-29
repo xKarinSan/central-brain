@@ -83,7 +83,7 @@ An atom block node `tableOfContents`, inserted from a "Table of contents" slash 
 
 ### 8. Links on elements
 
-- Add a link button to the custom properties panel. It calls `updateScene({ appState: { showHyperlinkPopup: 'editor' } })`; Excalidraw's own popover is not hidden by the app's CSS. Remove sets the element's `link` to `null`.
+- Add a Link section to the custom properties panel for the one selected shape: an address field with Apply, and Remove link, which sets the element's `link` to `null`. It is the app's own field rather than Excalidraw's popover, so it does not depend on how that popover is drawn. Only web and mail addresses are accepted, since those are what the app can open.
 - **Fix a confirmed bug**: Excalidraw opens `about:blank` and sets the URL afterwards, so the window handler (`src/main/index.ts:36-40`) denies it and the link never opens. Pass `onLinkOpen` to `<Excalidraw>`: call `preventDefault()`, then open http(s) and mailto links through the existing `window.open` path.
 - Add a `will-navigate` guard in main so a local link cannot navigate the app window away.
 
@@ -134,7 +134,7 @@ Added to `src/shared/api.ts` first:
 - [x] 5. Toggle block
 - [x] 6. Table of contents
 - [x] 7. Bookmarks
-- [ ] 8. Diagram link button
+- [x] 8. Diagram link button
 - [ ] 9. Comments
 
 ## Acceptance criteria

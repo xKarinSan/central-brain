@@ -235,6 +235,54 @@ export function styleView(
   }
 }
 
+/** The link of the selected element, for the panel's link section. */
+export interface LinkView {
+  /** True when exactly one element is selected: a link belongs to one element. */
+  canLink: boolean
+  href: string | null
+}
+
+const selectedLive = (
+  elements: readonly ExcalidrawElement[],
+  selectedIds: ReadonlySet<string>
+): ExcalidrawElement[] => {
+  const byId = new Map(elements.map((e) => [e.id, e]))
+  return [...selectedIds]
+    .map((id) => byId.get(id))
+    .filter((e): e is ExcalidrawElement => !!e && !e.isDeleted)
+}
+
+export function linkView(
+  elements: readonly ExcalidrawElement[],
+  selectedIds: ReadonlySet<string>
+): LinkView {
+  const live = selectedLive(elements, selectedIds)
+  return live.length === 1
+    ? { canLink: true, href: live[0].link ?? null }
+    : { canLink: false, href: null }
+}
+
+/** Only addresses the app can hand to the system browser. */
+export const isLinkable = (href: string): boolean => /^(https?:\/\/|mailto:)\S+$/i.test(href)
+
+/**
+ * Sets (a web or mail address) or removes (null) the link of the one selected element. Returns
+ * null when nothing changes: no single selection, an address the app will not open, or no change.
+ */
+export function applyLink(
+  elements: readonly ExcalidrawElement[],
+  selectedIds: ReadonlySet<string>,
+  href: string | null
+): ExcalidrawElement[] | null {
+  const live = selectedLive(elements, selectedIds)
+  if (live.length !== 1) return null
+  if (href !== null && !isLinkable(href)) return null
+  const target = live[0]
+  if ((target.link ?? null) === href) return null
+  const changed = bump(target, { link: href })
+  return elements.map((e) => (e.id === target.id ? changed : e))
+}
+
 /** True when nothing visible is on the canvas. */
 export const isEmptyScene = (elements: readonly ExcalidrawElement[]): boolean =>
   !elements.some((e) => !e.isDeleted)

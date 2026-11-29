@@ -1,5 +1,13 @@
-import { useEffect, useRef } from 'react'
-import { FONT_SIZES, type StylePatch, type StyleView, type ToolId } from './scene'
+import { useEffect, useRef, useState } from 'react'
+import { normalizeHref } from '../editor/linkCard'
+import {
+  FONT_SIZES,
+  isLinkable,
+  type LinkView,
+  type StylePatch,
+  type StyleView,
+  type ToolId
+} from './scene'
 
 interface ToolDef {
   id: ToolId
@@ -230,13 +238,92 @@ const V_ALIGN = [
   { value: 'bottom', title: 'Align bottom', label: lines('M2 12h10M7 2v7M4.5 6.5 7 9l2.5-2.5') }
 ] as const
 
-/** The left panel of design 03: stroke, background, font size and text alignment. */
+/**
+ * The link of the selected shape: an address field with Apply, and Remove when there is one. The
+ * panel keys it by the link, so it starts afresh for each selection. Keys typed here are not for
+ * the canvas, which would otherwise delete the shape on Backspace.
+ */
+function LinkSection({
+  link,
+  onLink
+}: {
+  link: LinkView
+  onLink: (href: string | null) => void
+}): React.JSX.Element {
+  const [text, setText] = useState(link.href ?? '')
+  const [invalid, setInvalid] = useState(false)
+
+  const apply = (): void => {
+    const href = normalizeHref(text)
+    if (!href) {
+      if (link.href) onLink(null)
+      return
+    }
+    if (!isLinkable(href)) {
+      setInvalid(true)
+      return
+    }
+    setInvalid(false)
+    onLink(href)
+  }
+
+  return (
+    <section>
+      <div className="mb-2 text-xs font-medium text-neutral-500">Link</div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          apply()
+        }}
+        className="flex items-center gap-1.5"
+      >
+        <input
+          value={text}
+          disabled={!link.canLink}
+          placeholder={link.canLink ? 'https://' : 'Select one shape'}
+          aria-label="Link address"
+          aria-invalid={invalid}
+          onChange={(e) => {
+            setText(e.target.value)
+            setInvalid(false)
+          }}
+          onKeyDown={(e) => e.nativeEvent.stopPropagation()}
+          onPaste={(e) => e.nativeEvent.stopPropagation()}
+          className={`min-w-0 flex-1 rounded-md border px-2 py-1.5 text-sm outline-none focus:border-violet-400 disabled:bg-neutral-50 disabled:text-neutral-400 ${invalid ? 'border-red-400' : 'border-neutral-300'}`}
+        />
+        <button
+          type="submit"
+          disabled={!link.canLink}
+          className="rounded-md bg-neutral-900 px-2.5 py-1.5 text-sm font-medium text-white disabled:opacity-40"
+        >
+          Apply
+        </button>
+      </form>
+      {invalid && <div className="mt-1 text-xs text-red-600">Use a web or mail address.</div>}
+      {link.href && (
+        <button
+          type="button"
+          onClick={() => onLink(null)}
+          className="mt-1.5 text-xs text-red-600 hover:underline"
+        >
+          Remove link
+        </button>
+      )}
+    </section>
+  )
+}
+
+/** The left panel of design 03: stroke, background, font size, text alignment and link. */
 export function PropertiesPanel({
   style,
-  onChange
+  link,
+  onChange,
+  onLink
 }: {
   style: StyleView
+  link: LinkView
   onChange: (patch: StylePatch) => void
+  onLink: (href: string | null) => void
 }): React.JSX.Element {
   const heading = 'mb-2 text-xs font-medium text-neutral-500'
   return (
@@ -288,6 +375,7 @@ export function PropertiesPanel({
           onPick={(verticalAlign) => onChange({ verticalAlign })}
         />
       </section>
+      <LinkSection key={`${link.canLink}:${link.href ?? ''}`} link={link} onLink={onLink} />
     </aside>
   )
 }
