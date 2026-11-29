@@ -39,6 +39,13 @@ function createWindow(): void {
     return { action: 'deny' }
   })
 
+  // A link must never navigate the app window itself (Excalidraw opens local links in place).
+  // Same-document changes such as the router's hash do not fire this event.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    const strip = (u: string): string => u.split('#')[0]
+    if (strip(url) !== strip(mainWindow.webContents.getURL())) event.preventDefault()
+  })
+
   void loadRenderer(mainWindow)
 }
 

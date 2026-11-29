@@ -287,3 +287,11 @@ body,
 .cb-diagram .excalidraw .excalidraw-container {
   background: transparent !important;
 }
+/* The text box takes the stroke colour (and opacity), so the caret could vanish on the white
+   canvas. Pin it dark, give an empty box some width, and outline it while editing. */
+.cb-diagram .excalidraw-wysiwyg {
+  caret-color: #1e1e1e !important;
+  min-width: 2px;
+  outline: 1px dashed rgba(99, 102, 241, 0.45) !important;
+  outline-offset: 2px;
+}

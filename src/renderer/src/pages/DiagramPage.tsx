@@ -60,7 +60,7 @@ const EXPORT_OPTIONS: ExportOption<DiagramExportFormat>[] = [
   {
     format: 'png',
     name: 'PNG image',
-    detail: 'Whole canvas, transparent background',
+    detail: 'Whole canvas, white background',
     badge: 'PNG',
     badgeClass: 'bg-emerald-50 text-emerald-700'
   }
@@ -460,13 +460,18 @@ function Canvas({
           elements: a.getSceneElements().filter((e) => !e.isDeleted) as never,
           appState: {
             ...a.getAppState(),
-            exportBackground: false,
+            // The canvas background is see-through on screen (dot grid behind it), so the export
+            // paints white explicitly. A transparent PNG hides the dark default strokes in dark viewers.
+            exportBackground: true,
+            viewBackgroundColor: '#ffffff',
             exportWithDarkMode: false,
             exportScale: 2
           },
           files: a.getFiles(),
           mimeType: 'image/png',
-          exportPadding: 24
+          exportPadding: 24,
+          // exportScale alone is ignored by exportToBlob, so ask for the 2x size directly.
+          getDimensions: (width, height) => ({ width: width * 2, height: height * 2, scale: 2 })
         })
         png = new Uint8Array(await blob.arrayBuffer())
       }
@@ -510,6 +515,12 @@ function Canvas({
             scrollToContent: !('scrollX' in parsed.appState)
           }}
           onChange={onChange}
+          onLinkOpen={(element, event) => {
+            // Excalidraw opens about:blank and sets the URL afterwards, which the main process
+            // denies. Open the real address ourselves; main only lets http(s) and mailto out.
+            event.preventDefault()
+            if (element.link) window.open(element.link, '_blank', 'noopener')
+          }}
           handleKeyboardGlobally
           autoFocus
           UIOptions={{
