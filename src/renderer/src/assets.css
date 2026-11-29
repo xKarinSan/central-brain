@@ -21,6 +21,47 @@ body,
 .note-editor > * + * {
   margin-top: 0.3em;
 }
+/* Toggle (collapsible) block: a button, then the title and the content. The content is hidden
+   until the toggle is open. */
+.note-editor [data-type='details'] {
+  display: flex;
+  gap: 2px;
+}
+.note-editor [data-type='details'] > button {
+  display: flex;
+  height: 1.7em;
+  width: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: #737373;
+  cursor: pointer;
+}
+.note-editor [data-type='details'] > button::before {
+  content: 'B8';
+  display: inline-block;
+  transition: transform 0.15s;
+}
+.note-editor [data-type='details'].is-open > button::before {
+  transform: rotate(90deg);
+}
+.note-editor [data-type='details'] > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.note-editor [data-type='details'] summary {
+  display: block;
+  list-style: none;
+  font-weight: 500;
+}
+.note-editor [data-type='detailsContent'] > * + * {
+  margin-top: 0.3em;
+}
+.note-editor [data-type='detailsContent'] {
+  padding-top: 2px;
+}
 /* Blocks that are boxes (image, code, card, table) get a little more room than lines of text. */
 .note-editor > .react-renderer,
 .note-editor > .tableWrapper {
@@ -208,6 +249,13 @@ body,
 .print-mode tr,
 .print-mode li {
   break-inside: avoid;
+}
+/* A PDF shows every toggle open: paper cannot be unfolded. */
+.print-mode [data-type='detailsContent'][hidden] {
+  display: block !important;
+}
+.print-mode [data-type='details'] > button::before {
+  transform: rotate(90deg);
 }
 .print-mode h1,
 .print-mode h2,

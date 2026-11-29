@@ -48,6 +48,21 @@ describe('turnInto (block at a position)', () => {
     expect(convert('```\nHello\n```', 'text')).toBe('Hello')
   })
 
+  it('turns text into a toggle titled with that text', () => {
+    expect(convert('Hello', 'toggle')).toBe('<details><summary>Hello</summary>\n\n</details>')
+    expect(convert('## Hello', 'toggle')).toBe('<details><summary>Hello</summary>\n\n</details>')
+  })
+
+  it('does not make a toggle inside a table cell', () => {
+    const md = '| A |\n| --- |\n| 1 |'
+    const editor = new Editor({ extensions: baseExtensions(), content: md })
+    editor.commands.focus('end')
+    const before = markdown(editor)
+    turnInto(editor, 'toggle')
+    expect(markdown(editor)).toBe(before)
+    editor.destroy()
+  })
+
   it('only changes the block asked for', () => {
     // "One" is at 0 and takes 5 positions, so "Two" starts at 5.
     expect(convert('One\n\nTwo', 'h2', 5)).toBe('One\n\n## Two')

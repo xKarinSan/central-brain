@@ -5,6 +5,8 @@ import { BLOCK_MENU_EVENT, type BlockMenuDetail } from './BlockMenu'
 
 const TABLE_PARTS = ['tableRow', 'tableCell', 'tableHeader']
 const LIST_CONTAINERS = ['bulletList', 'orderedList']
+// The title and the content wrapper are parts of a toggle, like table rows: the toggle is the target.
+const TOGGLE_PARTS = ['detailsSummary', 'detailsContent']
 
 const GRIP_SVG = `<svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true">
   <circle cx="4" cy="3" r="1.4" /><circle cx="10" cy="3" r="1.4" />
@@ -21,7 +23,8 @@ export function dragTargets({ node, parent }: { node: Node; parent: Node | null 
   const excluded =
     TABLE_PARTS.includes(node.type.name) ||
     TABLE_PARTS.includes(parent?.type.name ?? '') ||
-    LIST_CONTAINERS.includes(node.type.name)
+    LIST_CONTAINERS.includes(node.type.name) ||
+    TOGGLE_PARTS.includes(node.type.name)
   return excluded ? 1000 : 0
 }
 

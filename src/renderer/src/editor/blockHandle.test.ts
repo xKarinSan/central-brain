@@ -43,6 +43,14 @@ describe('dragTargets', () => {
     expect(s.paragraph.every((score) => score >= 1000)).toBe(true)
   })
 
+  it('attaches to a toggle as a whole and to blocks inside it, not to its title or wrapper', () => {
+    const s = scores('<details><summary>Title</summary>\n\nInside.\n\n</details>')
+    expect(s.details).toEqual([0])
+    expect(s.detailsSummary.every((score) => score >= 1000)).toBe(true)
+    expect(s.detailsContent.every((score) => score >= 1000)).toBe(true)
+    expect(s.paragraph).toEqual([0]) // the line inside
+  })
+
   it('still attaches to a paragraph that is not inside a cell', () => {
     const s = scores('Before\n\n| A |\n| --- |\n| 1 |\n\nAfter')
     const free = (s.paragraph ?? []).filter((score) => score === 0)

@@ -73,7 +73,21 @@ const cases: Record<string, string> = {
   'a paragraph with text and a url stays a paragraph': 'Docs: https://electronjs.org',
   'a link whose text is not its url stays a link': '[Electron](https://electronjs.org)',
   'a url in a list item stays text': '- https://a.com/x\n- https://b.com/y',
-  'a url in a table cell stays text': '| A |\n| --- |\n| https://a.com/x |'
+  'a url in a table cell stays text': '| A |\n| --- |\n| https://a.com/x |',
+  toggle: '<details><summary>Title</summary>\n\nInside.\n\n</details>',
+  'toggle with two blocks': '<details><summary>Title</summary>\n\nOne.\n\n## Two\n\n</details>',
+  'toggle with a list and a code block':
+    '<details><summary>Title</summary>\n\n- a\n- b\n\n```ts\nconst x = 1\n```\n\n</details>',
+  'toggle between paragraphs':
+    'Before.\n\n<details><summary>Title</summary>\n\nInside.\n\n</details>\n\nAfter.',
+  'empty toggle': '<details><summary>Title</summary>\n\n</details>',
+  'toggle with an empty title': '<details><summary></summary>\n\nInside.\n\n</details>',
+  'toggle title with characters that need escaping':
+    '<details><summary>a &lt; b &amp; c</summary>\n\nInside.\n\n</details>',
+  'toggle inside a toggle':
+    '<details><summary>Outer</summary>\n\n<details><summary>Inner</summary>\n\nDeep.\n\n</details>\n\n</details>',
+  'two toggles in a row':
+    '<details><summary>One</summary>\n\nA.\n\n</details>\n\n<details><summary>Two</summary>\n\nB.\n\n</details>'
 }
 
 describe('markdown round trip', () => {

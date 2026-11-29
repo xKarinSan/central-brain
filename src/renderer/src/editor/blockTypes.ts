@@ -1,8 +1,10 @@
 import type { Editor } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
 import { Selection } from '@tiptap/pm/state'
+import { inTable, wrapInToggle } from './Toggle'
 
-export type BlockKind = 'text' | 'h1' | 'h2' | 'h3' | 'bullet' | 'ordered' | 'quote' | 'code'
+export type BlockKind =
+  'text' | 'h1' | 'h2' | 'h3' | 'bullet' | 'ordered' | 'quote' | 'code' | 'toggle'
 
 /** The block types a block can be turned into, in menu order. */
 export const BLOCK_KINDS: ReadonlyArray<{ kind: BlockKind; label: string; icon: string }> = [
@@ -13,7 +15,8 @@ export const BLOCK_KINDS: ReadonlyArray<{ kind: BlockKind; label: string; icon: 
   { kind: 'bullet', label: 'Bulleted list', icon: '•' },
   { kind: 'ordered', label: 'Numbered list', icon: '1.' },
   { kind: 'quote', label: 'Quote', icon: '❝' },
-  { kind: 'code', label: 'Code', icon: '{ }' }
+  { kind: 'code', label: 'Code', icon: '{ }' },
+  { kind: 'toggle', label: 'Toggle', icon: '▸' }
 ]
 
 /** Blocks whose text can change type. Images, tables, cards and child pages cannot. */
@@ -41,6 +44,9 @@ export function currentKind(editor: Editor): BlockKind {
  * reset to a plain paragraph (which also lifts it out of a list or quote), then given the new type.
  */
 export function turnInto(editor: Editor, kind: BlockKind, pos?: number): void {
+  // A toggle's title is not a paragraph, and a toggle cannot go in a table cell.
+  if (editor.isActive('detailsSummary') && pos === undefined) return
+  if (kind === 'toggle' && inTable(editor)) return
   const chain = editor.chain().focus()
   if (pos !== undefined) {
     const node = editor.state.doc.nodeAt(pos)
@@ -72,9 +78,10 @@ export function turnInto(editor: Editor, kind: BlockKind, pos?: number): void {
       chain.setCodeBlock()
       break
     default:
-      break // text: the reset above is enough
+      break // text and toggle: the reset above, then the toggle is made below
   }
   chain.run()
+  if (kind === 'toggle') wrapInToggle(editor)
 }
 
 /** Whether the block at `pos` may be copied. A child page link must stay unique. */

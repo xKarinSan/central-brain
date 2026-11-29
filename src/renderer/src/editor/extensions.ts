@@ -17,6 +17,7 @@ import { ImageNode } from './ImageNode'
 import { PasteLinkCard } from './PasteLinkCard'
 import { SlashCommand } from './SlashCommand'
 import { tableExtensions } from './TableNodes'
+import { toggleExtensions } from './Toggle'
 
 /** Shared by the live editor and the round-trip tests, so both parse and serialize the same way. */
 export function baseExtensions(
@@ -39,6 +40,7 @@ export function baseExtensions(
     }),
     Highlight,
     Arrows,
+    ...toggleExtensions,
     ...tableExtensions(),
     Markdown.configure({
       html: true, // underline and highlight are stored as <u> and <mark>
