@@ -153,7 +153,8 @@ export interface LinkPreview {
   image: string | null
 }
 
-export type ExportFormat = 'md' | 'pdf'
+/** `pdf-zip` is a zip of one PDF per page, for a page and all its live child pages. */
+export type ExportFormat = 'md' | 'pdf' | 'pdf-zip'
 
 /** The outcome of importing an Excalidraw file. */
 export type DiagramImportResult =
@@ -173,7 +174,14 @@ export interface DiagramContent {
 export type DiagramExportFormat = 'excalidraw' | 'png'
 
 /** The outcome of an export. `fileName` is only the name, never a path. */
-export type ExportResult = { status: 'saved'; fileName: string } | { status: 'canceled' }
+export type ExportResult =
+  | {
+      status: 'saved'
+      fileName: string
+      /** Titles of pages left out because they could not be turned into a PDF (zip export only). */
+      skipped?: string[]
+    }
+  | { status: 'canceled' }
 
 /** Image formats a note accepts, by lowercase file extension (no dot). */
 export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] as const

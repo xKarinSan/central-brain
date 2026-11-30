@@ -3,7 +3,7 @@ import type { Editor } from '@tiptap/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ExportFormat, NoteContent } from '@shared/api'
-import { ExportDialog } from '../components/ExportDialog'
+import { ExportDialog, NOTE_EXPORT_OPTIONS, PDF_ZIP_OPTION } from '../components/ExportDialog'
 import { CheckIcon, CommentIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
 import { BookmarkButton } from '../components/BookmarkButton'
 import { BlockMenu } from '../editor/BlockMenu'
@@ -169,6 +169,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
     id: a,
     title: findNote(tree?.notes ?? [], a)?.title ?? ''
   }))
+  const hasChildPages = (findNote(tree?.notes ?? [], note.id)?.children.length ?? 0) > 0
   const parentId = ancestors.length > 0 ? ancestors[ancestors.length - 1] : null
 
   const moveToTrash = async (): Promise<void> => {
@@ -194,11 +195,24 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
   const runExport = async (format: ExportFormat): Promise<void> => {
     setExportOpen(false)
     await flush() // the file on disk is what gets exported, so save pending edits first
-    showNotice(format === 'pdf' ? 'Preparing the PDF...' : 'Exporting...')
+    showNotice(
+      format === 'pdf-zip'
+        ? 'Preparing the PDFs, one per page...'
+        : format === 'pdf'
+          ? 'Preparing the PDF...'
+          : 'Exporting...'
+    )
     try {
       const result = await window.api.note.export(note.id, format)
-      if (result.status === 'saved') showNotice(`Exported ${result.fileName}`)
-      else setNotice(null) // the Save As dialog was cancelled
+      if (result.status === 'saved') {
+        const skipped = result.skipped ?? []
+        showNotice(
+          skipped.length > 0
+            ? `Exported ${result.fileName}, without: ${skipped.join(', ')}`
+            : `Exported ${result.fileName}`,
+          skipped.length > 0
+        )
+      } else setNotice(null) // the Save As dialog was cancelled
     } catch {
       showNotice('Export failed', true)
     }
@@ -361,6 +375,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
       {exportOpen && (
         <ExportDialog
           title={title.trim() || 'Untitled'}
+          options={hasChildPages ? [...NOTE_EXPORT_OPTIONS, PDF_ZIP_OPTION] : undefined}
           onChoose={(format) => void runExport(format)}
           onClose={() => setExportOpen(false)}
         />

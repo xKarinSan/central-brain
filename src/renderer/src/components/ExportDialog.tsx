@@ -27,6 +27,17 @@ const NOTE_OPTIONS: ExportOption[] = [
   }
 ]
 
+/** The extra choice for a page that has child pages: every page as a PDF, in one zip. */
+export const PDF_ZIP_OPTION: ExportOption = {
+  format: 'pdf-zip',
+  name: 'PDF with child pages',
+  detail: '.zip with one PDF per page, in folders like the page tree',
+  badge: 'ZIP',
+  badgeClass: 'bg-amber-50 text-amber-700'
+}
+
+export const NOTE_EXPORT_OPTIONS = NOTE_OPTIONS
+
 /**
  * The Export dialog from designs 05 and 06: pick a format, then the system's Save As dialog picks
  * where the file goes. Notes offer Markdown and PDF unless `options` says otherwise. Esc or a

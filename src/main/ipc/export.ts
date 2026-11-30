@@ -12,6 +12,7 @@ import type { DiagramService } from '../services/DiagramService'
 import { ExportService } from '../services/ExportService'
 import type { NoteService } from '../services/NoteService'
 import type { VaultService } from '../services/VaultService'
+import { buildZip, planPdfTree } from '../services/pdfTree'
 import { renderNotePdf } from './pdf'
 
 interface Open {
@@ -20,7 +21,7 @@ interface Open {
   diagrams: DiagramService
 }
 
-const FORMATS: ExportFormat[] = ['md', 'pdf']
+const FORMATS: ExportFormat[] = ['md', 'pdf', 'pdf-zip']
 const DIAGRAM_FORMATS: DiagramExportFormat[] = ['excalidraw', 'png']
 const MAX_PNG_BYTES = 200 * 1024 * 1024
 // eslint-disable-next-line no-control-regex
@@ -54,11 +55,13 @@ export function registerExportIpc(getOpen: () => Open | null): void {
       const parent = BrowserWindow.fromWebContents(event.sender)
       const options = {
         title: 'Export',
-        defaultPath: `${exporter.defaultName(noteId)}.${kind}`,
+        defaultPath: `${exporter.defaultName(noteId)}.${kind === 'pdf-zip' ? 'zip' : kind}`,
         filters:
           kind === 'md'
             ? [{ name: 'Markdown', extensions: ['md'] }]
-            : [{ name: 'PDF', extensions: ['pdf'] }]
+            : kind === 'pdf-zip'
+              ? [{ name: 'Zip archive', extensions: ['zip'] }]
+              : [{ name: 'PDF', extensions: ['pdf'] }]
       }
       const choice = parent
         ? await dialog.showSaveDialog(parent, options)
@@ -68,6 +71,26 @@ export function registerExportIpc(getOpen: () => Open | null): void {
       if (kind === 'md') {
         const result = await exporter.exportMarkdown(noteId, choice.filePath)
         return { status: 'saved', fileName: result.fileName }
+      }
+      if (kind === 'pdf-zip') {
+        // One PDF per page, rendered one after the other. A page that fails is skipped and
+        // reported, so one bad page does not lose the rest.
+        const files: { path: string; data: Uint8Array }[] = []
+        const skipped: string[] = []
+        for (const entry of planPdfTree(vault.getIndex(), noteId)) {
+          try {
+            files.push({ path: entry.path, data: await renderNotePdf(entry.id) })
+          } catch {
+            skipped.push(entry.title || 'Untitled')
+          }
+        }
+        if (files.length === 0) throw new Error('No page could be exported')
+        const zipPath =
+          extname(choice.filePath).toLowerCase() === '.zip'
+            ? choice.filePath
+            : `${choice.filePath}.zip`
+        await writeFile(zipPath, buildZip(files))
+        return { status: 'saved', fileName: basename(zipPath), skipped }
       }
       const path =
         extname(choice.filePath).toLowerCase() === '.pdf'
