@@ -84,6 +84,13 @@ export const CopyIcon = ({ className }: IconProps): React.JSX.Element => (
   </svg>
 )
 
+export const SidebarIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <rect x="2" y="2.500" width="12" height="11" rx="1.500" />
+    <path d="M6 2.500v11" />
+  </svg>
+)
+
 export const TrashIcon = ({ className }: IconProps): React.JSX.Element => (
   <svg {...base} className={className}>
     <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5" />

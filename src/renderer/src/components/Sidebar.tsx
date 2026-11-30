@@ -9,6 +9,7 @@ import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
 import { useImportDiagram } from '../hooks/useImportDiagram'
 import { moveBookmark, resolveBookmarks } from '../lib/bookmarks'
 import type { DropTarget } from '../lib/move'
+import { useLayoutStore } from '../store/layoutStore'
 import { useVaultStore } from '../store/vaultStore'
 import {
   ChevronIcon,
@@ -19,6 +20,7 @@ import {
   HomeIcon,
   PlusIcon,
   SearchIcon,
+  SidebarIcon,
   StarIcon,
   TrashIcon,
   UploadIcon
@@ -332,6 +334,8 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   const diagramId = useMatch('/diagram/:id')?.params.id
   const projectId = useMatch('/project/:id')?.params.id
   const [newProject, setNewProject] = useState(false)
+  const open = useLayoutStore((s) => s.sidebarOpen)
+  const toggleSidebar = useLayoutStore((s) => s.toggleSidebar)
 
   // Keep the open note visible: expand its ancestors when the route or the tree changes.
   useEffect(() => {
@@ -344,6 +348,26 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
     if (open) revealProjects(open)
   }, [diagramId, projectId, tree, revealProjects])
 
+  // Folded away: a slim strip with only the button to bring it back.
+  if (!open) {
+    return (
+      <aside
+        aria-label="Sidebar (collapsed)"
+        className="flex h-full w-11 shrink-0 flex-col items-center border-r border-neutral-200 bg-neutral-50 pt-4"
+      >
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label="Expand sidebar"
+          title="Expand sidebar (Ctrl+\)"
+          className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+        >
+          <SidebarIcon />
+        </button>
+      </aside>
+    )
+  }
+
   return (
     <MoveDialogProvider>
       <aside className="flex h-full w-[200px] shrink-0 min-[700px]:w-[260px] flex-col border-r border-neutral-200 bg-neutral-50">
@@ -351,12 +375,21 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-xs font-bold text-white">
             C
           </div>
-          <div className="min-w-0 leading-tight">
+          <div className="min-w-0 flex-1 leading-tight">
             <div className="text-sm font-semibold text-neutral-900">Central Brain</div>
             <div className="truncate text-[11px] text-neutral-500" title={vaultPath}>
               Local vault · {vaultPath}
             </div>
           </div>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar (Ctrl+\)"
+            className="shrink-0 rounded-md p-1 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+          >
+            <SidebarIcon />
+          </button>
         </header>
 
         <nav aria-label="Sidebar" className="flex min-h-0 flex-1 flex-col px-2 pb-2">
