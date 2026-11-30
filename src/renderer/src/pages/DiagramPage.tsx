@@ -28,6 +28,7 @@ import {
   PropertiesPanel,
   ZoomUndoControls
 } from '../diagram/DiagramChrome'
+import { bindLooseArrows, snapToPivots } from '../diagram/binding'
 import { IMAGE_TYPES, loadImage, readClipboardImage } from '../diagram/images'
 import { useLayoutStore } from '../store/layoutStore'
 import {
@@ -280,6 +281,33 @@ function Canvas({
     }
   }, [flush])
 
+  // Arrow ends bound to a shape stay on its pivots (see diagram/binding.ts). Excalidraw moves them
+  // along with the shape in its own way, so after each change they are put back. An arrow being
+  // dragged by hand is left alone until the pointer is released.
+  const pointerDown = useRef(false)
+  const pivotTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const schedulePivotSnap = useCallback((): void => {
+    if (pivotTimer.current !== undefined) return
+    pivotTimer.current = setTimeout(() => {
+      pivotTimer.current = undefined
+      const a = api.current
+      if (!a) return
+      const state = a.getAppState()
+      if (state.newElement || state.multiElement || state.editingLinearElement) return
+      const skip = pointerDown.current
+        ? new Set(
+            Object.entries(state.selectedElementIds)
+              .filter(([, on]) => on)
+              .map(([key]) => key)
+          )
+        : undefined
+      const elements = snapToPivots(a.getSceneElements(), skip)
+      if (elements)
+        a.updateScene({ elements: elements as never, captureUpdate: CaptureUpdateAction.NEVER })
+    }, 0)
+  }, [])
+  useEffect(() => () => clearTimeout(pivotTimer.current), [])
+
   const onChange = useCallback(
     (elements: readonly ExcalidrawElement[], appState: AppState, files: BinaryFiles): void => {
       latest.current = { elements, appState, files }
@@ -307,8 +335,10 @@ function Canvas({
         lastSnapshot.current = key
         setSnap(snapshot)
       }
+
+      schedulePivotSnap()
     },
-    [schedule]
+    [schedule, schedulePivotSnap]
   )
 
   // ---- tools ----
@@ -357,6 +387,51 @@ function Canvas({
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [pickTool])
+
+  // Excalidraw glues an arrow to a shape only when its end is dropped on the outline. After the
+  // pointer is released, an end that sits inside a shape is bound to its nearest pivot too. Holding Ctrl (Cmd on Mac) leaves the ends loose, as in Excalidraw.
+  useEffect(() => {
+    let down: { x: number; y: number } | null = null
+    const onDown = (e: PointerEvent): void => {
+      down = { x: e.clientX, y: e.clientY }
+      pointerDown.current = true
+    }
+    const onUp = (e: PointerEvent): void => {
+      const start = down
+      down = null
+      pointerDown.current = false
+      schedulePivotSnap()
+      // A plain click only selects; an arrow is bound after it was drawn or dragged.
+      if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) < 3) return
+      if (e.ctrlKey || e.metaKey) return
+      // Let Excalidraw finish its own pointer-up (it ends the arrow being drawn) first.
+      setTimeout(() => {
+        const a = api.current
+        if (!a) return
+        const state = a.getAppState()
+        // An arrow still being drawn or edited point by point is not finished.
+        if (state.newElement || state.multiElement || state.editingLinearElement) return
+        const selected = new Set(
+          Object.entries(state.selectedElementIds)
+            .filter(([, on]) => on)
+            .map(([key]) => key)
+        )
+        if (selected.size === 0) return
+        const elements = bindLooseArrows(a.getSceneElements(), selected)
+        if (elements)
+          a.updateScene({
+            elements: elements as never,
+            captureUpdate: CaptureUpdateAction.IMMEDIATELY
+          })
+      }, 0)
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('pointerup', onUp, true)
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('pointerup', onUp, true)
+    }
+  }, [schedulePivotSnap])
 
   // ---- properties ----
 
