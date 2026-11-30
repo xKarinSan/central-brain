@@ -28,6 +28,7 @@ Build the desktop UI first: a Notion-like notes editor plus a diagram canvas ove
 Plans and design references:
 - [docs/plans/README.md](docs/plans/README.md): index of the plan docs (foundations, notes, diagrams)
 - [docs/designs/v1/](docs/designs/v1/): UI designs
+- [docs/designs/v2/](docs/designs/v2/): restyled UI with a standard theme (light and dark) and the app logo; not built yet
 - [docs/decisions.md](docs/decisions.md): decisions made so far
 
 ## Later: the agent harness (out of scope for now)

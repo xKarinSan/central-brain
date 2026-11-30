@@ -1,0 +1,170 @@
+/* Central Brain — theme v2
+   One source of truth for colour, type, spacing, radius, elevation and the shared components.
+   Light is the default; add the class "dark" next to "cb" for the dark palette. */
+
+.cb {
+  /* Surfaces */
+  --cb-bg: #FFFFFF;            /* page, editor, canvas */
+  --cb-bg-sidebar: #F7F7F5;    /* sidebar, side panels */
+  --cb-bg-subtle: #F4F3F0;     /* code blocks, table headers, wells */
+  --cb-bg-hover: #EDECE8;      /* row and button hover */
+  --cb-bg-active: #E5E3DE;     /* selected row, pressed */
+  --cb-bg-raised: #FFFFFF;     /* menus, popovers, dialogs */
+  --cb-overlay: rgba(25, 25, 24, 0.42);
+
+  /* Lines */
+  --cb-border: #E7E5E0;
+  --cb-border-strong: #D3D1CB;
+
+  /* Text */
+  --cb-text: #1F1E1C;          /* 16.4:1 on bg */
+  --cb-text-2: #55534E;        /* 7.6:1 on bg */
+  --cb-text-3: #6B6964;        /* 5.4:1 on bg, 5.0:1 on sidebar */
+
+  /* Brand accent (indigo) — primary actions, selection, focus, notes */
+  --cb-accent: #4A57D1;        /* 5.9:1 on bg */
+  --cb-accent-hover: #3C48BA;
+  --cb-accent-subtle: #EEF0FC;
+  --cb-accent-text: #3843B0;   /* text on accent-subtle */
+  --cb-on-accent: #FFFFFF;
+
+  /* Content types */
+  --cb-note: #4A57D1;   --cb-note-subtle: #EEF0FC;
+  --cb-diagram: #7A45D3; --cb-diagram-subtle: #F3EEFC;
+  --cb-project: #B2561A; --cb-project-subtle: #FCEFE5;
+
+  /* Status */
+  --cb-danger: #BE3329;  --cb-danger-subtle: #FDECEA; --cb-on-danger: #FFFFFF;
+  --cb-success: #1E7A4C; --cb-success-subtle: #E7F5EE;
+  --cb-star: #B98200;                            /* bookmark star, 3.3:1 on sidebar */
+  --cb-highlight: #FFF0A3;                       /* text highlight mark */
+  --cb-comment: rgba(250, 204, 21, 0.28);        /* commented text */
+  --cb-comment-line: rgba(214, 160, 0, 0.7);
+
+  /* Code syntax */
+  --cb-code-text: #C2372C;  /* inline code */
+  --cb-syn-keyword: #8A3FB8; --cb-syn-fn: #1E7A4C; --cb-syn-string: #B2561A; --cb-syn-comment: #6B6964;
+
+  /* Elevation */
+  --cb-shadow-sm: 0 1px 2px rgba(25, 25, 24, 0.06), 0 1px 3px rgba(25, 25, 24, 0.08);
+  --cb-shadow-md: 0 4px 12px rgba(25, 25, 24, 0.08), 0 1px 3px rgba(25, 25, 24, 0.06);
+  --cb-shadow-lg: 0 16px 40px rgba(25, 25, 24, 0.16), 0 2px 6px rgba(25, 25, 24, 0.06);
+  --cb-focus: 0 0 0 3px rgba(74, 87, 209, 0.30);
+
+  /* Shape */
+  --cb-radius-xs: 4px; --cb-radius-sm: 6px; --cb-radius-md: 8px; --cb-radius-lg: 12px; --cb-radius-xl: 16px;
+
+  /* Type */
+  --cb-font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cb-font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --cb-font-sketch: 'Kalam', 'Comic Sans MS', cursive; /* stands in for Excalidraw's hand font in mockups */
+
+  font-family: var(--cb-font);
+  color: var(--cb-text);
+  background: var(--cb-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.cb.dark {
+  --cb-bg: #191918;
+  --cb-bg-sidebar: #1F1F1E;
+  --cb-bg-subtle: #242423;
+  --cb-bg-hover: #2C2C2A;
+  --cb-bg-active: #353533;
+  --cb-bg-raised: #262625;
+  --cb-overlay: rgba(0, 0, 0, 0.6);
+  --cb-border: #31312F;
+  --cb-border-strong: #474643;
+  --cb-text: #ECEBE7;
+  --cb-text-2: #B7B5AE;
+  --cb-text-3: #94928B;
+  --cb-accent: #8F9BF3;
+  --cb-accent-hover: #A5AEF6;
+  --cb-accent-subtle: #272B4A;
+  --cb-accent-text: #B4BCF8;
+  --cb-on-accent: #15172E;
+  --cb-note: #8F9BF3;   --cb-note-subtle: #272B4A;
+  --cb-diagram: #B79CF6; --cb-diagram-subtle: #2D2544;
+  --cb-project: #EFA368; --cb-project-subtle: #3A2B1F;
+  --cb-danger: #FF8A7F;  --cb-danger-subtle: #3B201D; --cb-on-danger: #2A0D0A;
+  --cb-success: #62CB97; --cb-success-subtle: #1B3127;
+  --cb-star: #F2C14E;
+  --cb-highlight: #5B4A12;
+  --cb-comment: rgba(250, 204, 21, 0.20);
+  --cb-comment-line: rgba(250, 204, 21, 0.6);
+  --cb-code-text: #FF9B8F;
+  --cb-syn-keyword: #D2A6F7; --cb-syn-fn: #74D3A3; --cb-syn-string: #F2B27A; --cb-syn-comment: #94928B;
+  --cb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --cb-shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --cb-shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --cb-focus: 0 0 0 3px rgba(143, 155, 243, 0.35);
+}
+
+/* ---------- Shared components ---------- */
+
+.cb a { color: inherit; text-decoration: none; }
+.cb svg { flex: none; }
+
+/* Buttons: 32px default, 28px small. Primary is the one main action on a screen. */
+.cb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--cb-radius-sm); border: 1px solid var(--cb-border); background: var(--cb-bg-raised); color: var(--cb-text); font: 500 13px/1 var(--cb-font); cursor: pointer; white-space: nowrap; box-sizing: border-box; }
+.cb-btn:hover { background: var(--cb-bg-hover); }
+.cb-btn--primary { background: var(--cb-accent); border-color: var(--cb-accent); color: var(--cb-on-accent); }
+.cb-btn--primary:hover { background: var(--cb-accent-hover); border-color: var(--cb-accent-hover); }
+.cb-btn--ghost { background: transparent; border-color: transparent; color: var(--cb-text-2); }
+.cb-btn--ghost:hover { background: var(--cb-bg-hover); color: var(--cb-text); }
+.cb-btn--danger { background: var(--cb-danger); border-color: var(--cb-danger); color: var(--cb-on-danger); }
+.cb-btn--danger-ghost { background: transparent; border-color: transparent; color: var(--cb-danger); }
+.cb-btn--danger-ghost:hover { background: var(--cb-danger-subtle); }
+.cb-btn--sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.cb-btn--lg { height: 40px; padding: 0 16px; font-size: 14px; border-radius: var(--cb-radius-md); }
+.cb-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--cb-radius-sm); border: 0; background: transparent; color: var(--cb-text-2); cursor: pointer; }
+.cb-icon-btn:hover { background: var(--cb-bg-hover); color: var(--cb-text); }
+.cb-icon-btn--on { background: var(--cb-accent-subtle); color: var(--cb-accent-text); }
+
+/* Inputs */
+.cb-input { height: 34px; box-sizing: border-box; padding: 0 10px; border-radius: var(--cb-radius-sm); border: 1px solid var(--cb-border-strong); background: var(--cb-bg); color: var(--cb-text); font: 400 13px var(--cb-font); outline: none; }
+.cb-input--focus { border-color: var(--cb-accent); box-shadow: var(--cb-focus); }
+.cb-label { font: 600 12px var(--cb-font); color: var(--cb-text-2); }
+
+/* Keyboard hint */
+.cb-kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--cb-border); background: var(--cb-bg-subtle); font: 500 11px var(--cb-font); color: var(--cb-text-3); }
+
+/* Sidebar rows */
+.cb-nav { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: var(--cb-radius-sm); font: 500 13.5px var(--cb-font); color: var(--cb-text-2); width: 100%; box-sizing: border-box; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.cb-nav:hover { background: var(--cb-bg-hover); color: var(--cb-text); }
+.cb-nav--active { background: var(--cb-bg-active); color: var(--cb-text); font-weight: 600; }
+.cb-nav .cb-count { margin-left: auto; font: 500 11px var(--cb-font); color: var(--cb-text-3); }
+.cb-section { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 8px; margin-top: 12px; font: 600 11.5px var(--cb-font); letter-spacing: 0.02em; color: var(--cb-text-3); }
+
+/* Type icons: a tinted 22px square with the item's glyph */
+.cb-type { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 5px; flex: none; }
+.cb-type--note { background: var(--cb-note-subtle); color: var(--cb-note); }
+.cb-type--diagram { background: var(--cb-diagram-subtle); color: var(--cb-diagram); }
+.cb-type--project { background: var(--cb-project-subtle); color: var(--cb-project); }
+
+/* Cards and surfaces */
+.cb-card { background: var(--cb-bg); border: 1px solid var(--cb-border); border-radius: var(--cb-radius-lg); box-shadow: var(--cb-shadow-sm); }
+.cb-card--hover:hover { border-color: var(--cb-border-strong); box-shadow: var(--cb-shadow-md); }
+.cb-panel { background: var(--cb-bg-raised); border: 1px solid var(--cb-border); border-radius: var(--cb-radius-lg); box-shadow: var(--cb-shadow-md); }
+
+/* Menus */
+.cb-menu { background: var(--cb-bg-raised); border: 1px solid var(--cb-border); border-radius: var(--cb-radius-md); box-shadow: var(--cb-shadow-lg); padding: 4px; display: flex; flex-direction: column; gap: 1px; }
+.cb-menu-label { padding: 6px 8px 4px; font: 600 11px var(--cb-font); color: var(--cb-text-3); letter-spacing: 0.02em; }
+.cb-menu-item { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px; border-radius: var(--cb-radius-sm); font: 400 13.5px var(--cb-font); color: var(--cb-text); border: 0; background: transparent; width: 100%; text-align: left; cursor: pointer; box-sizing: border-box; }
+.cb-menu-item:hover, .cb-menu-item--on { background: var(--cb-bg-hover); }
+.cb-menu-item--danger { color: var(--cb-danger); }
+.cb-menu-item .cb-kbd { margin-left: auto; }
+.cb-menu-sep { height: 1px; margin: 4px 2px; background: var(--cb-border); }
+
+/* Chips and badges */
+.cb-badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 10px; font: 600 11px var(--cb-font); background: var(--cb-bg-subtle); color: var(--cb-text-2); }
+.cb-badge--accent { background: var(--cb-accent-subtle); color: var(--cb-accent-text); }
+.cb-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--cb-radius-sm); background: var(--cb-bg-subtle); }
+.cb-seg > button { height: 26px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; font: 500 12px var(--cb-font); color: var(--cb-text-2); cursor: pointer; }
+.cb-seg > .on { background: var(--cb-bg-raised); color: var(--cb-text); box-shadow: var(--cb-shadow-sm); }
+
+/* Editor text */
+.cb-prose { font: 400 16px/1.7 var(--cb-font); color: var(--cb-text); }
+.cb-prose code { font: 400 0.86em var(--cb-font-mono); background: var(--cb-bg-subtle); color: var(--cb-code-text); padding: 2px 5px; border-radius: 4px; }
+.cb-prose mark { background: var(--cb-highlight); color: inherit; border-radius: 2px; padding: 0 1px; }
+.cb-prose a { text-decoration: underline; text-decoration-color: var(--cb-border-strong); text-underline-offset: 3px; }
