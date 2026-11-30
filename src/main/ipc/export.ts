@@ -4,6 +4,7 @@ import { basename, extname } from 'path'
 import {
   IpcChannels,
   type DiagramExportFormat,
+  type DiagramImportResult,
   type ExportFormat,
   type ExportResult
 } from '../../shared/api'
@@ -115,6 +116,21 @@ export function registerExportIpc(getOpen: () => Open | null): void {
       if (kind === 'png') await writeFile(path, png as Uint8Array)
       else await diagrams.exportScene(diagramId, path)
       return { status: 'saved', fileName: basename(path) }
+    }
+  )
+
+  ipcMain.handle(
+    IpcChannels.diagramImport,
+    async (_event, json: unknown, fileName: unknown): Promise<DiagramImportResult> => {
+      const { diagrams } = open()
+      const name = typeof fileName === 'string' ? basename(fileName) : 'diagram.excalidraw'
+      if (typeof json !== 'string' || !/\.excalidraw$/i.test(name))
+        return { status: 'invalid', fileName: name }
+      try {
+        return { status: 'imported', id: await diagrams.importScene(json, name) }
+      } catch {
+        return { status: 'invalid', fileName: name }
+      }
     }
   )
 

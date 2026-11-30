@@ -19,7 +19,8 @@ const api: Api = {
     save: (id, json, name, thumbnail) =>
       ipcRenderer.invoke(IpcChannels.diagramSave, id, json, name, thumbnail),
     export: (id, format, png) => ipcRenderer.invoke(IpcChannels.diagramExport, id, format, png),
-    thumbnail: (id) => ipcRenderer.invoke(IpcChannels.diagramThumbnail, id)
+    thumbnail: (id) => ipcRenderer.invoke(IpcChannels.diagramThumbnail, id),
+    import: (json, fileName) => ipcRenderer.invoke(IpcChannels.diagramImport, json, fileName)
   },
   bookmarks: {
     list: () => ipcRenderer.invoke(IpcChannels.bookmarksList),

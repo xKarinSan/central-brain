@@ -83,4 +83,29 @@ describe('DiagramService', () => {
     await expect(diagrams.read('nope')).rejects.toThrow()
     await expect(diagrams.read(note)).rejects.toThrow()
   })
+
+  it('imports a scene as a new diagram named after the file', async () => {
+    const json = JSON.stringify({
+      type: 'excalidraw',
+      version: 2,
+      source: 'https://excalidraw.com',
+      elements: [{ id: 'a', type: 'rectangle' }],
+      appState: {},
+      files: {}
+    })
+    const id = await diagrams.importScene(json, 'Roadmap.excalidraw')
+    const content = await diagrams.read(id)
+    expect(content).toMatchObject({ id, name: 'Roadmap', deleted: false })
+    expect(content.json).toBe(json)
+    expect(vault.getIndex()[id]).toMatchObject({ type: 'diagram', title: 'Roadmap' })
+    const second = await diagrams.importScene(json, 'Roadmap.excalidraw')
+    expect(second).not.toBe(id)
+  })
+
+  it('does not import anything that is not a scene', async () => {
+    const before = Object.keys(vault.getIndex()).length
+    await expect(diagrams.importScene('{"type":"x"}', 'a.excalidraw')).rejects.toThrow()
+    await expect(diagrams.importScene('nope', 'a.json')).rejects.toThrow()
+    expect(Object.keys(vault.getIndex()).length).toBe(before)
+  })
 })

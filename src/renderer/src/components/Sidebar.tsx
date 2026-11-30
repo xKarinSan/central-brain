@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, useMatch } from 'react-router-dom'
 import type { NoteNode } from '@shared/api'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
+import { useImportDiagram } from '../hooks/useImportDiagram'
 import { moveBookmark, resolveBookmarks } from '../lib/bookmarks'
 import { useVaultStore } from '../store/vaultStore'
 import {
@@ -12,7 +13,8 @@ import {
   PlusIcon,
   SearchIcon,
   StarIcon,
-  TrashIcon
+  TrashIcon,
+  UploadIcon
 } from './Icons'
 
 const rowBase =
@@ -26,24 +28,41 @@ function rowClass({ isActive }: { isActive: boolean }): string {
 function SectionHeader({
   label,
   onAdd,
-  addLabel
+  addLabel,
+  onImport,
+  importLabel
 }: {
   label: string
   onAdd: () => void
   addLabel: string
+  onImport?: () => void
+  importLabel?: string
 }): React.JSX.Element {
   return (
     <div className="mt-4 flex items-center justify-between px-2 py-1">
       <span className="text-xs font-medium text-neutral-500">{label}</span>
-      <button
-        type="button"
-        onClick={onAdd}
-        aria-label={addLabel}
-        title={addLabel}
-        className="rounded p-0.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
-      >
-        <PlusIcon />
-      </button>
+      <span className="flex items-center gap-0.5">
+        {onImport && (
+          <button
+            type="button"
+            onClick={onImport}
+            aria-label={importLabel}
+            title={importLabel}
+            className="rounded p-0.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+          >
+            <UploadIcon />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onAdd}
+          aria-label={addLabel}
+          title={addLabel}
+          className="rounded p-0.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+        >
+          <PlusIcon />
+        </button>
+      </span>
     </div>
   )
 }
@@ -166,6 +185,7 @@ function BookmarksSection(): React.JSX.Element | null {
 
 export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element {
   const add = useCreateAndOpen()
+  const importDiagram = useImportDiagram()
   const tree = useVaultStore((s) => s.tree)
   const reveal = useVaultStore((s) => s.reveal)
   const noteId = useMatch('/note/:id')?.params.id
@@ -219,7 +239,13 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
             ))}
           </ul>
 
-          <SectionHeader label="Diagrams" onAdd={() => add('diagram')} addLabel="New diagram" />
+          <SectionHeader
+            label="Diagrams"
+            onAdd={() => add('diagram')}
+            addLabel="New diagram"
+            onImport={() => importDiagram()}
+            importLabel="Import Excalidraw file"
+          />
           <ul aria-label="Diagrams">
             {tree?.diagrams.map((d) => (
               <li key={d.id}>

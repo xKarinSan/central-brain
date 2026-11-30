@@ -134,6 +134,12 @@ export interface LinkPreview {
 
 export type ExportFormat = 'md' | 'pdf'
 
+/** The outcome of importing an Excalidraw file. */
+export type DiagramImportResult =
+  | { status: 'imported'; id: string }
+  | { status: 'canceled' }
+  | { status: 'invalid'; fileName: string }
+
 /** A diagram's scene file as text, plus its name. The renderer parses the scene. */
 export interface DiagramContent {
   id: string
@@ -186,6 +192,7 @@ export const IpcChannels = {
   diagramSave: 'diagram:save',
   diagramExport: 'diagram:export',
   diagramThumbnail: 'diagram:thumbnail',
+  diagramImport: 'diagram:import',
   vaultRevealInFolder: 'vault:revealInFolder',
   bookmarksList: 'bookmarks:list',
   bookmarksSet: 'bookmarks:set',
@@ -232,6 +239,11 @@ export interface Api {
     export(id: string, format: DiagramExportFormat, png?: Uint8Array): Promise<ExportResult>
     /** The cached Home thumbnail (SVG text), or null when there is none yet. */
     thumbnail(id: string): Promise<string | null>
+    /**
+     * Creates a diagram from the text of an `.excalidraw` file the renderer read. `invalid` means
+     * the name does not end in `.excalidraw`, or the text is not an Excalidraw scene or is too large.
+     */
+    import(json: string, fileName: string): Promise<DiagramImportResult>
   }
   bookmarks: {
     /** Bookmarked notes and diagrams in order. Items in the trash are left out. */

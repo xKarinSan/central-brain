@@ -36,6 +36,7 @@ import {
   isEmptyScene,
   linkView,
   parseScene,
+  stickySkeleton,
   styleView,
   TOOL_IDS,
   TOOL_KEYS,
@@ -307,14 +308,34 @@ function Canvas({
 
   // ---- tools ----
 
-  const pickTool = useCallback((tool: ToolId): void => {
-    if (tool === 'image') {
-      setImageMenuOpen((open) => !open)
-      return
-    }
-    setImageMenuOpen(false)
-    api.current?.setActiveTool({ type: tool })
+  /** Drops a post-it note in the middle of the view and selects it (double-click to type). */
+  const addSticky = useCallback((): void => {
+    const a = api.current
+    if (!a) return
+    const state = a.getAppState()
+    const cx = -state.scrollX + state.width / 2 / state.zoom.value
+    const cy = -state.scrollY + state.height / 2 / state.zoom.value
+    const [element] = convertToExcalidrawElements([stickySkeleton(cx, cy) as never])
+    a.updateScene({
+      elements: [...a.getSceneElements(), element] as never,
+      appState: { selectedElementIds: { [element.id]: true } } as never,
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY
+    })
+    a.setActiveTool({ type: 'selection' })
   }, [])
+
+  const pickTool = useCallback(
+    (tool: ToolId): void => {
+      if (tool === 'image') {
+        setImageMenuOpen((open) => !open)
+        return
+      }
+      setImageMenuOpen(false)
+      if (tool === 'sticky') addSticky()
+      else api.current?.setActiveTool({ type: tool })
+    },
+    [addSticky]
+  )
 
   // The toolbar's digit shortcuts. They run before Excalidraw's own, whose digits differ.
   useEffect(() => {
@@ -343,6 +364,8 @@ function Canvas({
     if (patch.backgroundColor) defaults.currentItemBackgroundColor = patch.backgroundColor
     if (patch.fontSize) defaults.currentItemFontSize = patch.fontSize
     if (patch.textAlign) defaults.currentItemTextAlign = patch.textAlign
+    if (patch.strokeStyle) defaults.currentItemStrokeStyle = patch.strokeStyle
+    if (patch.strokeWidth) defaults.currentItemStrokeWidth = patch.strokeWidth
     const selected = new Set(
       Object.entries(state.selectedElementIds)
         .filter(([, on]) => on)

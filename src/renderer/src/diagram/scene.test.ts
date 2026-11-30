@@ -8,7 +8,11 @@ import {
   isLinkable,
   linkView,
   parseScene,
+  STICKY_COLORS,
+  stickySkeleton,
   styleView,
+  TOOL_IDS,
+  TOOL_KEYS,
   wrapText
 } from './scene'
 
@@ -90,6 +94,20 @@ describe('applyStyle', () => {
     expect(out[1].backgroundColor).toBe('transparent')
   })
 
+  it('sets line style and width on shapes and arrows, but not on the text inside', () => {
+    const out = applyStyle(
+      [rect(), text()],
+      sel('r'),
+      { strokeStyle: 'dotted', strokeWidth: 4 },
+      measure
+    )!
+    expect(out[0]).toMatchObject({ strokeStyle: 'dotted', strokeWidth: 4 })
+    expect(out[1].version).toBe(1)
+    const arrow = { ...rect(), id: 'a', type: 'arrow', boundElements: null } as ExcalidrawElement
+    const dashed = applyStyle([arrow], sel('a'), { strokeStyle: 'dashed' }, measure)!
+    expect(dashed[0]).toMatchObject({ strokeStyle: 'dashed' })
+  })
+
   it('returns null when nothing is selected or nothing applies', () => {
     expect(applyStyle([rect(), text()], sel(), { strokeColor: 'red' }, measure)).toBeNull()
     expect(
@@ -154,7 +172,9 @@ describe('styleView', () => {
     currentItemStrokeColor: '#1e1e1e',
     currentItemBackgroundColor: 'transparent',
     currentItemFontSize: 20,
-    currentItemTextAlign: 'left' as const
+    currentItemTextAlign: 'left' as const,
+    currentItemStrokeStyle: 'solid',
+    currentItemStrokeWidth: 2
   }
   it('uses the defaults when nothing is selected', () => {
     expect(styleView([rect(), text()], sel(), defaults)).toMatchObject({
@@ -163,6 +183,15 @@ describe('styleView', () => {
       textAlign: 'left',
       hasContainerText: false
     })
+  })
+  it('reads line style and width from the selected shape, else the defaults', () => {
+    expect(styleView([rect()], sel(), defaults)).toMatchObject({
+      strokeStyle: 'solid',
+      strokeWidth: 2
+    })
+    expect(
+      styleView([rect({ strokeStyle: 'dashed', strokeWidth: 4 })], sel('r'), defaults)
+    ).toMatchObject({ strokeStyle: 'dashed', strokeWidth: 4 })
   })
   it('reads the text inside a selected shape', () => {
     const view = styleView(
@@ -177,6 +206,29 @@ describe('styleView', () => {
       verticalAlign: 'middle',
       hasContainerText: true
     })
+  })
+})
+
+describe('tools and post-it notes', () => {
+  it('maps ellipse, diamond and post-it keys and keeps the old ones', () => {
+    expect(TOOL_KEYS).toMatchObject({ '2': 'rectangle', d: 'diamond', o: 'ellipse', n: 'sticky' })
+    for (const tool of ['ellipse', 'diamond', 'sticky']) expect(TOOL_IDS.has(tool)).toBe(true)
+  })
+
+  it('makes a post-it as a plain rectangle centred on the given point', () => {
+    const note = stickySkeleton(500, 300)
+    expect(note).toMatchObject({
+      type: 'rectangle',
+      x: 400,
+      y: 200,
+      width: 200,
+      height: 200,
+      backgroundColor: STICKY_COLORS[0],
+      strokeColor: 'transparent',
+      roughness: 0
+    })
+    expect(note.angle).not.toBe(0)
+    expect(Object.keys(note)).not.toContain('customData')
   })
 })
 

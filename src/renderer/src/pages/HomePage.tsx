@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { HomeData, RecentDiagram, RecentNote } from '@shared/api'
-import { DiagramIcon, FileIcon } from '../components/Icons'
+import { DiagramIcon, FileIcon, UploadIcon } from '../components/Icons'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
+import { useImportDiagram } from '../hooks/useImportDiagram'
 import { relativeTime } from '../lib/relativeTime'
 import { useVaultStore } from '../store/vaultStore'
 
@@ -115,10 +116,12 @@ function DiagramCard({ diagram }: { diagram: RecentDiagram }): React.JSX.Element
 function Section({
   title,
   aside,
+  action,
   children
 }: {
   title: string
   aside?: string
+  action?: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
   return (
@@ -126,6 +129,7 @@ function Section({
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold text-neutral-800">{title}</h2>
         {aside && <span className="text-xs text-neutral-500">{aside}</span>}
+        {action}
       </div>
       {children}
     </section>
@@ -136,6 +140,7 @@ export function HomePage(): React.JSX.Element {
   const tree = useVaultStore((s) => s.tree)
   const [home, setHome] = useState<HomeData | null>(null)
   const createAndOpen = useCreateAndOpen()
+  const importDiagram = useImportDiagram()
 
   // Refetch whenever the tree changes (create, trash, restore) so the lists stay current.
   useEffect(() => {
@@ -182,7 +187,18 @@ export function HomePage(): React.JSX.Element {
         )}
       </Section>
 
-      <Section title="Recent diagrams">
+      <Section
+        title="Recent diagrams"
+        action={
+          <button
+            type="button"
+            onClick={() => importDiagram()}
+            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-100"
+          >
+            <UploadIcon /> Import Excalidraw file
+          </button>
+        }
+      >
         {home && home.recentDiagrams.length === 0 ? (
           <p className="text-sm text-neutral-500">No diagrams yet.</p>
         ) : (

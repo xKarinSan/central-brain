@@ -90,6 +90,12 @@ export const DownloadIcon = ({ className }: IconProps): React.JSX.Element => (
   </svg>
 )
 
+export const UploadIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M8 9.5v-7M5 5.2l3-2.700 3 2.700M3 12.500h10" />
+  </svg>
+)
+
 export const CheckIcon = ({ className }: IconProps): React.JSX.Element => (
   <svg {...base} className={className}>
     <path d="m3.5 8.5 3 3 6-7" />

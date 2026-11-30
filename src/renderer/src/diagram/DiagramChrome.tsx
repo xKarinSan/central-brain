@@ -3,6 +3,9 @@ import { normalizeHref } from '../editor/linkCard'
 import {
   FONT_SIZES,
   isLinkable,
+  STICKY_COLORS,
+  STROKE_WIDTHS,
+  type StrokeStyle,
   type LinkView,
   type StylePatch,
   type StyleView,
@@ -54,6 +57,18 @@ const TOOLS: ToolDef[] = [
     icon: icon(<rect x="3.5" y="5" width="13" height="10" rx="1.8" />)
   },
   {
+    id: 'diamond',
+    label: 'Diamond',
+    key: 'D',
+    icon: icon(<path d="M10 3.500 16.500 10 10 16.500 3.500 10z" />)
+  },
+  {
+    id: 'ellipse',
+    label: 'Ellipse',
+    key: 'O',
+    icon: icon(<ellipse cx="10" cy="10" rx="6.800" ry="5" />)
+  },
+  {
     id: 'arrow',
     label: 'Arrow',
     key: '3',
@@ -61,6 +76,12 @@ const TOOLS: ToolDef[] = [
   },
   { id: 'line', label: 'Line', key: '4', icon: icon(<path d="M4 10h12" />) },
   { id: 'text', label: 'Text', key: '5', icon: icon(<path d="M4.5 5V4h11v1M10 4v12m-2 0h4" />) },
+  {
+    id: 'sticky',
+    label: 'Post-it note',
+    key: 'N',
+    icon: icon(<path d="M4 4.500h12v7l-4.500 4H4zM11.500 16v-4.500H16" />)
+  },
   {
     id: 'image',
     label: 'Insert image',
@@ -134,7 +155,7 @@ export function DiagramToolbar({
 }
 
 const STROKES = ['#1e1e1e', '#c7413a', '#1e7a4f', '#1c5fd6', '#b5541c']
-const BACKGROUNDS = ['transparent', '#fde1de', '#e3f2e8', '#e6eefc', '#fdf0d0']
+const BACKGROUNDS = ['transparent', '#fde1de', '#e3f2e8', '#e6eefc', '#fdf0d0', ...STICKY_COLORS]
 
 function Swatches({
   colors,
@@ -148,7 +169,7 @@ function Swatches({
   onPick: (color: string) => void
 }): React.JSX.Element {
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       {colors.map((c) => {
         const on = c.toLowerCase() === value.toLowerCase()
         return (
@@ -221,6 +242,28 @@ const lines = (d: string): React.ReactNode => (
     <path d={d} />
   </svg>
 )
+
+const dash = (d: string, dasharray?: string): React.ReactNode => (
+  <svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="currentColor" aria-hidden>
+    <path d={d} strokeWidth="1.8" strokeLinecap="round" strokeDasharray={dasharray} />
+  </svg>
+)
+
+const STROKE_STYLES: { value: StrokeStyle; title: string; label: React.ReactNode }[] = [
+  { value: 'solid', title: 'Solid line', label: dash('M2 7h18') },
+  { value: 'dashed', title: 'Dashed line', label: dash('M2 7h18', '5 3.500') },
+  { value: 'dotted', title: 'Dotted line', label: dash('M2 7h18', '0.1 4') }
+]
+
+const STROKE_WIDTH_OPTIONS = Object.entries(STROKE_WIDTHS).map(([title, value]) => ({
+  value: value as number,
+  title: `${title} line`,
+  label: (
+    <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden>
+      <path d="M2 7h14" stroke="currentColor" strokeWidth={value * 1.2} strokeLinecap="round" />
+    </svg>
+  )
+}))
 
 const H_ALIGN = [
   { value: 'left', title: 'Align left', label: lines('M2 3h10M2 6h6M2 9h10M2 12h6') },
@@ -344,6 +387,22 @@ export function PropertiesPanel({
           value={style.backgroundColor}
           label="Background"
           onPick={(backgroundColor) => onChange({ backgroundColor })}
+        />
+      </section>
+      <section>
+        <div className={heading}>Line style</div>
+        <Segmented
+          options={STROKE_STYLES}
+          value={style.strokeStyle}
+          onPick={(strokeStyle) => onChange({ strokeStyle })}
+        />
+      </section>
+      <section>
+        <div className={heading}>Line width</div>
+        <Segmented
+          options={STROKE_WIDTH_OPTIONS}
+          value={style.strokeWidth}
+          onPick={(strokeWidth) => onChange({ strokeWidth })}
         />
       </section>
       <section>

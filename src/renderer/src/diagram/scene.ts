@@ -7,11 +7,28 @@ export interface StylePatch {
   fontSize?: number
   textAlign?: 'left' | 'center' | 'right'
   verticalAlign?: 'top' | 'middle' | 'bottom'
+  strokeStyle?: StrokeStyle
+  strokeWidth?: number
 }
+
+export type StrokeStyle = 'solid' | 'dashed' | 'dotted'
+
+/** Line widths the panel offers (Excalidraw's thin, bold and extra bold). */
+export const STROKE_WIDTHS = { Thin: 1, Bold: 2, 'Extra bold': 4 } as const
 
 /** The tools on the top toolbar, in the order of design 03. */
 export type ToolId =
-  'hand' | 'selection' | 'rectangle' | 'arrow' | 'line' | 'text' | 'image' | 'eraser'
+  | 'hand'
+  | 'selection'
+  | 'rectangle'
+  | 'diamond'
+  | 'ellipse'
+  | 'arrow'
+  | 'line'
+  | 'text'
+  | 'sticky'
+  | 'image'
+  | 'eraser'
 
 /** Key shortcuts of the toolbar. Excalidraw's own digits differ, so these take over. */
 export const TOOL_KEYS: Record<string, ToolId> = {
@@ -22,7 +39,10 @@ export const TOOL_KEYS: Record<string, ToolId> = {
   '4': 'line',
   '5': 'text',
   '6': 'image',
-  '7': 'eraser'
+  '7': 'eraser',
+  d: 'diamond',
+  o: 'ellipse',
+  n: 'sticky'
 }
 
 export const TOOL_IDS = new Set<string>(Object.values(TOOL_KEYS))
@@ -143,6 +163,9 @@ export function applyStyle(
     if (patch.strokeColor !== undefined) changes.strokeColor = patch.strokeColor
     if (patch.backgroundColor !== undefined && !isText(el))
       changes.backgroundColor = patch.backgroundColor
+    // Line style and width belong to the outline, so text inside a shape keeps its own.
+    if (patch.strokeStyle !== undefined && !isText(el)) changes.strokeStyle = patch.strokeStyle
+    if (patch.strokeWidth !== undefined && !isText(el)) changes.strokeWidth = patch.strokeWidth
     if (isText(el)) {
       if (patch.fontSize !== undefined) changes.fontSize = patch.fontSize
       if (patch.textAlign !== undefined) changes.textAlign = patch.textAlign
@@ -205,6 +228,8 @@ export interface StyleView {
   fontSize: number
   textAlign: 'left' | 'center' | 'right'
   verticalAlign: 'top' | 'middle' | 'bottom'
+  strokeStyle: StrokeStyle
+  strokeWidth: number
   /** True when a selected shape holds text, so vertical alignment means something. */
   hasContainerText: boolean
 }
@@ -214,6 +239,8 @@ export interface StyleDefaults {
   currentItemBackgroundColor: string
   currentItemFontSize: number
   currentItemTextAlign: string
+  currentItemStrokeStyle: string
+  currentItemStrokeWidth: number
 }
 
 export function styleView(
@@ -230,6 +257,10 @@ export function styleView(
       first && !isText(first) ? first.backgroundColor : defaults.currentItemBackgroundColor,
     fontSize: text?.fontSize ?? defaults.currentItemFontSize,
     textAlign: (text?.textAlign ?? defaults.currentItemTextAlign) as StyleView['textAlign'],
+    strokeStyle: ((first && !isText(first) ? first.strokeStyle : undefined) ??
+      defaults.currentItemStrokeStyle) as StrokeStyle,
+    strokeWidth:
+      (first && !isText(first) ? first.strokeWidth : undefined) ?? defaults.currentItemStrokeWidth,
     verticalAlign: (text?.containerId ? text.verticalAlign : 'top') as StyleView['verticalAlign'],
     hasContainerText: !!text?.containerId
   }
@@ -281,6 +312,38 @@ export function applyLink(
   if ((target.link ?? null) === href) return null
   const changed = bump(target, { link: href })
   return elements.map((e) => (e.id === target.id ? changed : e))
+}
+
+/** Colours of a post-it note, the first being the default. */
+export const STICKY_COLORS = ['#fff3a3', '#ffd1e8', '#c9f0ff'] as const
+
+/** Side of a new post-it note, in scene units. */
+const STICKY_SIZE = 200
+
+/**
+ * A post-it note for `convertToExcalidrawElements`: a plain rounded square with a solid fill, no
+ * outline, no hand-drawn wobble and a slight tilt. It is an ordinary rectangle, so it moves,
+ * resizes, takes text and opens in any Excalidraw. `tilt` is in radians.
+ */
+export function stickySkeleton(
+  centerX: number,
+  centerY: number,
+  tilt = -0.03
+): Record<string, unknown> {
+  return {
+    type: 'rectangle',
+    x: centerX - STICKY_SIZE / 2,
+    y: centerY - STICKY_SIZE / 2,
+    width: STICKY_SIZE,
+    height: STICKY_SIZE,
+    angle: tilt,
+    backgroundColor: STICKY_COLORS[0],
+    strokeColor: 'transparent',
+    fillStyle: 'solid',
+    strokeWidth: 1,
+    roughness: 0,
+    roundness: { type: 3 }
+  }
 }
 
 /** True when nothing visible is on the canvas. */
