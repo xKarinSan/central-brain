@@ -69,6 +69,8 @@ flowchart LR
 | `NoteService`        | Reads and saves a note (frontmatter and body), stores images in `files/`, resolves image paths for the `cb-asset://` protocol, reads and saves the note's `comments.json` (validated in `comments.ts`). | `VaultService`                |
 | `BookmarkService`    | The ordered list of bookmarked notes and diagrams in `.central-brain/bookmarks.json`. Trashed items are hidden but keep their place; purged ones are dropped on the next save.                          | `VaultService`                |
 | `DiagramService`     | Reads and saves a diagram's `.excalidraw` scene, its name (in `metadata.json`) and its Home thumbnail, and copies the scene out for `.excalidraw` export.                                               | `VaultService`                |
+| `ProjectService`     | Reads and edits a diagram project's name and description (in its `metadata.json`).                                                                                                                      | `VaultService`                |
+| `VaultOperations`    | Moves and duplicates notes, diagrams and projects (new uuids, child links kept in step).                                                                                                                | `VaultService`                |
 | `LinkPreviewService` | Fetches Open Graph data and the page image for a link, public web addresses only, cached in memory and in `.central-brain/link-previews.json`.                                                          | The network                   |
 | `ExportService`      | Writes a note out as standalone Markdown with its images beside it. PDF is made by a hidden window printing the `/print/<id>` route.                                                                    | `NoteService`, `VaultService` |
 | `VaultService`       | The only code that touches the vault on disk. Scan, load and save the index, resolve paths, atomic writes.                                                                                              | Disk                          |
@@ -92,9 +94,11 @@ flowchart LR
   diagrams/<uuid>/main.excalidraw
   diagrams/<uuid>/metadata.json   name, isDeleted, lastModified, deletedDate
   diagrams/<uuid>/thumbnail.svg   cached Home preview, refreshed on save
+                                  (metadata.json also holds projectId, the project it is in)
+  projects/<uuid>/metadata.json   name, description, parent project, isDeleted, lastModified, deletedDate
 ```
 
-Files on disk are the source of truth. If `index.json` is missing or stale it is rebuilt from the folder tree, note frontmatter and diagram `metadata.json`.
+Files on disk are the source of truth. If `index.json` is missing or stale it is rebuilt from the folder tree, note frontmatter, diagram and project `metadata.json`. Diagrams from before projects existed get a project when the vault is opened.
 
 ## How notes are stored
 
