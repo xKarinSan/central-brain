@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useMatch } from 'react-router-dom'
 import type { DiagramItem, NoteNode, ProjectNode } from '@shared/api'
+import { MoveDialogProvider } from './MoveDialog'
 import { NewProjectDialog } from './NewProjectDialog'
+import { RowMenu } from './RowMenu'
+import { dragProps, useDropTarget } from '../hooks/useDragMove'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
 import { useImportDiagram } from '../hooks/useImportDiagram'
 import { moveBookmark, resolveBookmarks } from '../lib/bookmarks'
+import type { DropTarget } from '../lib/move'
 import { useVaultStore } from '../store/vaultStore'
 import {
   ChevronIcon,
@@ -35,7 +39,8 @@ function SectionHeader({
   onImport,
   importLabel,
   onAddProject,
-  addProjectLabel
+  addProjectLabel,
+  dropTarget
 }: {
   label: string
   onAdd: () => void
@@ -44,9 +49,15 @@ function SectionHeader({
   importLabel?: string
   onAddProject?: () => void
   addProjectLabel?: string
+  /** Where an item dropped on the header goes (the top level of this section). */
+  dropTarget?: DropTarget
 }): React.JSX.Element {
+  const drop = useDropTarget(dropTarget ?? null)
   return (
-    <div className="mt-4 flex items-center justify-between px-2 py-1">
+    <div
+      className={`mt-4 flex items-center justify-between px-2 py-1 ${drop.over ? dropRing : ''}`}
+      {...drop.props}
+    >
       <span className="text-xs font-medium text-neutral-500">{label}</span>
       <span className="flex items-center gap-0.5">
         {onImport && (
@@ -85,6 +96,8 @@ function SectionHeader({
   )
 }
 
+const dropRing = 'rounded-md bg-violet-100/70 ring-2 ring-violet-400'
+
 function DiagramRow({
   diagram,
   depth
@@ -94,17 +107,30 @@ function DiagramRow({
 }): React.JSX.Element {
   return (
     <li>
-      <div style={{ paddingLeft: depth * 14 + 20 }}>
-        <NavLink to={`/diagram/${diagram.id}`} className={rowClass} title={diagram.title}>
+      <div
+        className="group flex items-center"
+        style={{ paddingLeft: depth * 14 + 20 }}
+        {...dragProps({ id: diagram.id, kind: 'diagram' })}
+      >
+        <NavLink
+          to={`/diagram/${diagram.id}`}
+          className={rowClass}
+          title={diagram.title}
+          draggable={false}
+        >
           <DiagramIcon className="shrink-0 text-neutral-500" />
           <span className="truncate">{diagram.title}</span>
         </NavLink>
+        <RowMenu item={{ id: diagram.id, kind: 'diagram' }} title={diagram.title} />
       </div>
     </li>
   )
 }
 
-/** A project: opens its page, folds open to its sub-projects and diagrams, adds a diagram to it. */
+/**
+ * A project: opens its page, folds open to its sub-projects and diagrams, adds a diagram to it.
+ * It can be dragged under another project, and diagrams and projects can be dropped onto it.
+ */
 function ProjectRow({
   node,
   depth,
@@ -117,9 +143,15 @@ function ProjectRow({
   const expanded = useVaultStore((s) => !!s.expanded[node.id])
   const toggle = useVaultStore((s) => s.toggleExpanded)
   const hasChildren = node.children.length > 0 || node.diagrams.length > 0
+  const drop = useDropTarget({ kind: 'project', id: node.id })
   return (
     <li>
-      <div className="group flex items-center" style={{ paddingLeft: depth * 14 }}>
+      <div
+        className={`group flex items-center ${drop.over ? dropRing : ''}`}
+        style={{ paddingLeft: depth * 14 }}
+        {...dragProps({ id: node.id, kind: 'project' })}
+        {...drop.props}
+      >
         <button
           type="button"
           onClick={() => toggle(node.id)}
@@ -132,7 +164,12 @@ function ProjectRow({
         >
           <ChevronIcon open={expanded} />
         </button>
-        <NavLink to={`/project/${node.id}`} className={rowClass} title={node.title}>
+        <NavLink
+          to={`/project/${node.id}`}
+          className={rowClass}
+          title={node.title}
+          draggable={false}
+        >
           <FolderIcon className="shrink-0 text-neutral-500" />
           <span className="truncate">{node.title}</span>
         </NavLink>
@@ -141,10 +178,11 @@ function ProjectRow({
           onClick={() => onNewDiagram(node.id)}
           aria-label={`New diagram in ${node.title}`}
           title="New diagram in this project"
-          className="mr-1 shrink-0 rounded p-0.5 text-neutral-500 opacity-0 hover:bg-neutral-200 hover:text-neutral-900 focus:opacity-100 group-hover:opacity-100"
+          className="mr-0.5 shrink-0 rounded p-0.5 text-neutral-500 opacity-0 hover:bg-neutral-200 hover:text-neutral-900 focus:opacity-100 group-hover:opacity-100"
         >
           <PlusIcon />
         </button>
+        <RowMenu item={{ id: node.id, kind: 'project' }} title={node.title} />
       </div>
       {hasChildren && expanded && (
         <ul>
@@ -160,13 +198,20 @@ function ProjectRow({
   )
 }
 
+/** A note. Drag it onto another note to make it that note's child page. */
 function NoteRow({ node, depth }: { node: NoteNode; depth: number }): React.JSX.Element {
   const expanded = useVaultStore((s) => !!s.expanded[node.id])
   const toggle = useVaultStore((s) => s.toggleExpanded)
   const hasChildren = node.children.length > 0
+  const drop = useDropTarget({ kind: 'note', id: node.id })
   return (
     <li>
-      <div className="flex items-center" style={{ paddingLeft: depth * 14 }}>
+      <div
+        className={`group flex items-center ${drop.over ? dropRing : ''}`}
+        style={{ paddingLeft: depth * 14 }}
+        {...dragProps({ id: node.id, kind: 'note' })}
+        {...drop.props}
+      >
         <button
           type="button"
           onClick={() => toggle(node.id)}
@@ -179,10 +224,11 @@ function NoteRow({ node, depth }: { node: NoteNode; depth: number }): React.JSX.
         >
           <ChevronIcon open={expanded} />
         </button>
-        <NavLink to={`/note/${node.id}`} className={rowClass} title={node.title}>
+        <NavLink to={`/note/${node.id}`} className={rowClass} title={node.title} draggable={false}>
           <FileIcon className="shrink-0 text-neutral-500" />
           <span className="truncate">{node.title}</span>
         </NavLink>
+        <RowMenu item={{ id: node.id, kind: 'note' }} title={node.title} />
       </div>
       {hasChildren && expanded && (
         <ul>
@@ -299,85 +345,93 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   }, [diagramId, projectId, tree, revealProjects])
 
   return (
-    <aside className="flex h-full w-[200px] shrink-0 min-[700px]:w-[260px] flex-col border-r border-neutral-200 bg-neutral-50">
-      <header className="flex items-center gap-2.5 px-4 pt-4 pb-2">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-xs font-bold text-white">
-          C
-        </div>
-        <div className="min-w-0 leading-tight">
-          <div className="text-sm font-semibold text-neutral-900">Central Brain</div>
-          <div className="truncate text-[11px] text-neutral-500" title={vaultPath}>
-            Local vault · {vaultPath}
+    <MoveDialogProvider>
+      <aside className="flex h-full w-[200px] shrink-0 min-[700px]:w-[260px] flex-col border-r border-neutral-200 bg-neutral-50">
+        <header className="flex items-center gap-2.5 px-4 pt-4 pb-2">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-xs font-bold text-white">
+            C
           </div>
-        </div>
-      </header>
+          <div className="min-w-0 leading-tight">
+            <div className="text-sm font-semibold text-neutral-900">Central Brain</div>
+            <div className="truncate text-[11px] text-neutral-500" title={vaultPath}>
+              Local vault · {vaultPath}
+            </div>
+          </div>
+        </header>
 
-      <nav aria-label="Sidebar" className="flex min-h-0 flex-1 flex-col px-2 pb-2">
-        {/* Search is a stub until the search feature exists. */}
-        <button
-          type="button"
-          disabled
-          title="Search is coming soon"
-          className={`${rowBase} mt-1 cursor-default justify-between text-neutral-500 hover:bg-transparent`}
-        >
-          <span className="flex items-center gap-2">
-            <SearchIcon />
-            Search
-          </span>
-          <kbd className="font-sans text-[11px]">Ctrl K</kbd>
-        </button>
+        <nav aria-label="Sidebar" className="flex min-h-0 flex-1 flex-col px-2 pb-2">
+          {/* Search is a stub until the search feature exists. */}
+          <button
+            type="button"
+            disabled
+            title="Search is coming soon"
+            className={`${rowBase} mt-1 cursor-default justify-between text-neutral-500 hover:bg-transparent`}
+          >
+            <span className="flex items-center gap-2">
+              <SearchIcon />
+              Search
+            </span>
+            <kbd className="font-sans text-[11px]">Ctrl K</kbd>
+          </button>
 
-        <NavLink to="/" end className={rowClass}>
-          <HomeIcon className="shrink-0 text-neutral-500" />
-          Home
-        </NavLink>
+          <NavLink to="/" end className={rowClass}>
+            <HomeIcon className="shrink-0 text-neutral-500" />
+            Home
+          </NavLink>
 
-        <BookmarksSection />
-
-        <SectionHeader label="Notes" onAdd={() => add('note')} addLabel="New note" />
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <ul aria-label="Notes">
-            {tree?.notes.map((node) => (
-              <NoteRow key={node.id} node={node} depth={0} />
-            ))}
-          </ul>
+          <BookmarksSection />
 
           <SectionHeader
-            label="Diagrams"
-            onAdd={() => add('diagram')}
-            addLabel="New diagram"
-            onImport={() => importDiagram()}
-            importLabel="Import Excalidraw file"
-            onAddProject={() => setNewProject(true)}
-            addProjectLabel="New project"
+            label="Notes"
+            onAdd={() => add('note')}
+            addLabel="New note"
+            dropTarget={{ kind: 'notes-root' }}
           />
-          <ul aria-label="Diagrams">
-            {tree?.projects.map((p) => (
-              <ProjectRow
-                key={p.id}
-                node={p}
-                depth={0}
-                onNewDiagram={(projectId) => void add('diagram', projectId)}
-              />
-            ))}
-            {/* diagrams that are not filed in a project yet (until the app is next opened) */}
-            {tree?.diagrams
-              .filter((d) => d.projectId === null)
-              .map((d) => (
-                <DiagramRow key={d.id} diagram={d} depth={-1} />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <ul aria-label="Notes">
+              {tree?.notes.map((node) => (
+                <NoteRow key={node.id} node={node} depth={0} />
               ))}
-          </ul>
-        </div>
+            </ul>
 
-        <NavLink to="/archived" className={rowClass}>
-          <TrashIcon className="shrink-0 text-neutral-500" />
-          <span className="flex-1">Archived</span>
-          {!!tree?.archivedCount && (
-            <span className="text-xs text-neutral-500">{tree.archivedCount}</span>
-          )}
-        </NavLink>
-      </nav>
-      {newProject && <NewProjectDialog onClose={() => setNewProject(false)} />}
-    </aside>
+            <SectionHeader
+              label="Diagrams"
+              onAdd={() => add('diagram')}
+              addLabel="New diagram"
+              onImport={() => importDiagram()}
+              importLabel="Import Excalidraw file"
+              onAddProject={() => setNewProject(true)}
+              addProjectLabel="New project"
+              dropTarget={{ kind: 'projects-root' }}
+            />
+            <ul aria-label="Diagrams">
+              {tree?.projects.map((p) => (
+                <ProjectRow
+                  key={p.id}
+                  node={p}
+                  depth={0}
+                  onNewDiagram={(projectId) => void add('diagram', projectId)}
+                />
+              ))}
+              {/* diagrams that are not filed in a project yet (until the app is next opened) */}
+              {tree?.diagrams
+                .filter((d) => d.projectId === null)
+                .map((d) => (
+                  <DiagramRow key={d.id} diagram={d} depth={-1} />
+                ))}
+            </ul>
+          </div>
+
+          <NavLink to="/archived" className={rowClass}>
+            <TrashIcon className="shrink-0 text-neutral-500" />
+            <span className="flex-1">Archived</span>
+            {!!tree?.archivedCount && (
+              <span className="text-xs text-neutral-500">{tree.archivedCount}</span>
+            )}
+          </NavLink>
+        </nav>
+        {newProject && <NewProjectDialog onClose={() => setNewProject(false)} />}
+      </aside>
+    </MoveDialogProvider>
   )
 }

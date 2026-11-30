@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { DiagramIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon } from '../components/Icons'
 import { MAX_DESCRIPTION, NewProjectDialog } from '../components/NewProjectDialog'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
+import { useItemActions } from '../hooks/useItemActions'
 import { findProject } from '../lib/tree'
 import { useVaultStore } from '../store/vaultStore'
 
@@ -39,6 +40,7 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
   const tree = useVaultStore((s) => s.tree)
   const refresh = useVaultStore((s) => s.refresh)
   const createAndOpen = useCreateAndOpen()
+  const { duplicate } = useItemActions()
   const node = tree ? findProject(tree.projects, id) : null
 
   const [name, setName] = useState(project.name)
@@ -167,6 +169,13 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
           className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm hover:bg-neutral-50"
         >
           <FolderPlusIcon /> New sub-project
+        </button>
+        <button
+          type="button"
+          onClick={() => void flush().then(() => duplicate({ id, kind: 'project' }))}
+          className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm hover:bg-neutral-50"
+        >
+          Duplicate
         </button>
       </div>
 

@@ -69,6 +69,21 @@ export const FolderPlusIcon = ({ className }: IconProps): React.JSX.Element => (
   </svg>
 )
 
+export const MoreIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <circle cx="3.500" cy="8" r="1" fill="currentColor" />
+    <circle cx="8" cy="8" r="1" fill="currentColor" />
+    <circle cx="12.500" cy="8" r="1" fill="currentColor" />
+  </svg>
+)
+
+export const CopyIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <rect x="5.500" y="5.500" width="8" height="8" rx="1.200" />
+    <path d="M10.500 3.500v-.3a.7.7 0 0 0-.7-.7H3.700a.7.7 0 0 0-.7.7v6.100a.7.7 0 0 0 .7.7h.3" />
+  </svg>
+)
+
 export const TrashIcon = ({ className }: IconProps): React.JSX.Element => (
   <svg {...base} className={className}>
     <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5" />

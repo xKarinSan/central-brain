@@ -21,7 +21,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { DiagramContent, DiagramExportFormat } from '@shared/api'
 import { BookmarkButton } from '../components/BookmarkButton'
 import { ExportDialog, type ExportOption } from '../components/ExportDialog'
-import { CheckIcon, DownloadIcon, HomeIcon, TrashIcon } from '../components/Icons'
+import { CheckIcon, CopyIcon, DownloadIcon, HomeIcon, TrashIcon } from '../components/Icons'
 import {
   DiagramToolbar,
   InsertImageMenu,
@@ -45,6 +45,7 @@ import {
   type StyleView,
   type ToolId
 } from '../diagram/scene'
+import { useItemActions } from '../hooks/useItemActions'
 import { useVaultStore } from '../store/vaultStore'
 
 /** Quiet time after the last change before the diagram is written to disk. */
@@ -186,6 +187,7 @@ function Canvas({
 }): React.JSX.Element {
   const navigate = useNavigate()
   const refresh = useVaultStore((s) => s.refresh)
+  const { duplicate } = useItemActions()
   const id = diagram.id
   const [name, setName] = useState(diagram.name)
   const [status, setStatus] = useState<SaveStatus>('saved')
@@ -489,6 +491,11 @@ function Canvas({
     navigate('/')
   }
 
+  const duplicateDiagram = async (): Promise<void> => {
+    await flush() // the copy is made from what is on disk, so save pending edits first
+    await duplicate({ id, kind: 'diagram' })
+  }
+
   const runExport = async (format: DiagramExportFormat): Promise<void> => {
     setExportOpen(false)
     const a = api.current
@@ -584,7 +591,7 @@ function Canvas({
       </div>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 p-3.5">
-        <div className="pointer-events-auto flex max-w-[calc(100%-170px)] min-w-[240px] items-center gap-2.5 @[860px]:max-w-[calc(50%-250px)]">
+        <div className="pointer-events-auto flex max-w-[calc(100%-220px)] min-w-[240px] items-center gap-2.5 @[860px]:max-w-[calc(50%-250px)]">
           <Link
             to="/"
             aria-label="Home"
@@ -645,6 +652,14 @@ function Canvas({
             labelClassName="hidden @[1180px]:inline"
             className="h-10 justify-center rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1180px]:px-3.5"
           />
+          <button
+            aria-label="Duplicate"
+            title="Duplicate"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1180px]:px-3.5"
+            onClick={() => void duplicateDiagram()}
+          >
+            <CopyIcon /> <span className="hidden @[1180px]:inline">Duplicate</span>
+          </button>
           <button
             aria-label="Move to trash"
             title="Move to trash"

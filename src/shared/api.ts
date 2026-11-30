@@ -201,6 +201,8 @@ export const IpcChannels = {
   vaultTrash: 'vault:trash',
   vaultRestore: 'vault:restore',
   vaultPurge: 'vault:purge',
+  vaultMove: 'vault:move',
+  vaultDuplicate: 'vault:duplicate',
   vaultListArchived: 'vault:listArchived',
   noteRead: 'note:read',
   noteSave: 'note:save',
@@ -300,6 +302,14 @@ export interface Api {
     restore(id: string): Promise<void>
     /** Permanent delete of an archived item and its descendants. Cannot be undone. */
     purge(id: string): Promise<void>
+    /**
+     * Moves an item to a new parent. A note goes under another note (or to the top with null); a
+     * project under another project (or to the top); a diagram into a project. Moving into itself
+     * or into what it contains is refused.
+     */
+    move(id: string, parentId: string | null): Promise<void>
+    /** Copies an item and everything live inside it under new uuids. Resolves with the copy's id. */
+    duplicate(id: string): Promise<string>
     listArchived(filter: ArchivedFilter): Promise<ArchivedItem[]>
     /**
      * Called when files changed outside the app ('changed': refetch the tree) or the vault folder

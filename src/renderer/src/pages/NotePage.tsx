@@ -13,6 +13,7 @@ import { useComments } from '../editor/useComments'
 import { LinkPopover } from '../editor/LinkPopover'
 import { editorExtensions } from '../editor/extensions'
 import { findNote, findNoteAncestors } from '../lib/tree'
+import { useItemActions } from '../hooks/useItemActions'
 import { useVaultStore } from '../store/vaultStore'
 
 /** Quiet time after the last change before the note is written to disk. */
@@ -56,6 +57,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
   const navigate = useNavigate()
   const tree = useVaultStore((s) => s.tree)
   const refresh = useVaultStore((s) => s.refresh)
+  const { duplicate } = useItemActions()
   const [title, setTitle] = useState(note.title)
   const [status, setStatus] = useState<SaveStatus>('saved')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -174,6 +176,12 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
     await window.api.vault.trash(note.id)
     await refresh()
     navigate(parentId ? `/note/${parentId}` : '/')
+  }
+
+  const duplicateNote = async (): Promise<void> => {
+    setMenuOpen(false)
+    await flush() // the copy is made from what is on disk, so save pending edits first
+    await duplicate({ id: note.id, kind: 'note' })
   }
 
   /** Replaces the save status for a few seconds, e.g. "Exported Architecture.md". */
@@ -296,6 +304,13 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
                   }}
                 >
                   <DownloadIcon className="text-neutral-600" /> Export...
+                </button>
+                <button
+                  role="menuitem"
+                  className="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-neutral-100"
+                  onClick={() => void duplicateNote()}
+                >
+                  <FileIcon className="text-neutral-600" /> Duplicate
                 </button>
                 <button
                   role="menuitem"

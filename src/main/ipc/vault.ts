@@ -17,6 +17,7 @@ import { LinkPreviewService } from '../services/LinkPreviewService'
 import { NoteService } from '../services/NoteService'
 import { ProjectService } from '../services/ProjectService'
 import { TrashService } from '../services/TrashService'
+import { VaultOperations } from '../services/VaultOperations'
 import { VaultService } from '../services/VaultService'
 import { VaultWatcher, type VaultChange } from '../services/VaultWatcher'
 
@@ -25,6 +26,7 @@ let trash: TrashService | null = null
 let notes: NoteService | null = null
 let diagrams: DiagramService | null = null
 let projects: ProjectService | null = null
+let operations: VaultOperations | null = null
 let links: LinkPreviewService | null = null
 let bookmarks: BookmarkService | null = null
 let watcher: VaultWatcher | null = null
@@ -59,6 +61,7 @@ export async function closeVault(): Promise<void> {
   notes = null
   diagrams = null
   projects = null
+  operations = null
   bookmarks = null
   await links?.flush()
   links = null
@@ -84,6 +87,7 @@ async function open(path: string): Promise<VaultStatus> {
   notes = new NoteService(next)
   diagrams = new DiagramService(next)
   projects = new ProjectService(next)
+  operations = new VaultOperations(next)
   bookmarks = new BookmarkService(next)
   links = new LinkPreviewService({
     cacheFile: join(path, '.central-brain', 'link-previews.json')
@@ -137,6 +141,11 @@ function requireDiagrams(): DiagramService {
   return diagrams
 }
 
+function requireOperations(): VaultOperations {
+  if (!operations) throw new Error('No vault is open')
+  return operations
+}
+
 function requireProjects(): ProjectService {
   if (!projects) throw new Error('No vault is open')
   return projects
@@ -184,6 +193,14 @@ export function registerVaultIpc(): void {
   )
   ipcMain.handle(IpcChannels.vaultPurge, (_event, id: unknown): Promise<void> =>
     requireTrash().purge(requireId(id))
+  )
+  ipcMain.handle(IpcChannels.vaultMove, (_event, id: unknown, parentId: unknown): Promise<void> => {
+    if (parentId !== null && (typeof parentId !== 'string' || parentId.length === 0))
+      throw new Error('Invalid parent id')
+    return requireOperations().move(requireId(id), parentId as string | null)
+  })
+  ipcMain.handle(IpcChannels.vaultDuplicate, (_event, id: unknown): Promise<string> =>
+    requireOperations().duplicate(requireId(id))
   )
   ipcMain.handle(IpcChannels.vaultListArchived, (_event, filter: unknown): ArchivedItem[] => {
     if (!FILTERS.includes(filter as ArchivedFilter)) throw new Error('Invalid archive filter')

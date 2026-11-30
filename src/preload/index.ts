@@ -42,6 +42,8 @@ const api: Api = {
     trash: (id) => ipcRenderer.invoke(IpcChannels.vaultTrash, id),
     restore: (id) => ipcRenderer.invoke(IpcChannels.vaultRestore, id),
     purge: (id) => ipcRenderer.invoke(IpcChannels.vaultPurge, id),
+    move: (id, parentId) => ipcRenderer.invoke(IpcChannels.vaultMove, id, parentId),
+    duplicate: (id) => ipcRenderer.invoke(IpcChannels.vaultDuplicate, id),
     listArchived: (filter) => ipcRenderer.invoke(IpcChannels.vaultListArchived, filter),
     onChanged: (listener) => {
       // Wrapped so the IPC event object never reaches the renderer.
