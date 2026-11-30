@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ArchivedFilter, ArchivedItem } from '@shared/api'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { DiagramIcon, FileIcon, RestoreIcon } from '../components/Icons'
+import { DiagramIcon, FileIcon, FolderIcon, RestoreIcon } from '../components/Icons'
 import { relativeTime } from '../lib/relativeTime'
 import { useVaultStore } from '../store/vaultStore'
 
@@ -16,12 +16,20 @@ const subPages = (n: number): string => `${n} sub-page${n === 1 ? '' : 's'}`
 /** "Was in X / Y · includes N sub-pages", "Top-level", or "Diagram · .excalidraw". */
 function describe(item: ArchivedItem): string {
   if (item.type === 'diagram') return 'Diagram · .excalidraw'
+  if (item.type === 'project') {
+    const parts = ['Project']
+    if (item.parentPath.length > 0) parts.push(`was in ${item.parentPath.join(' / ')}`)
+    if (item.subPageCount > 0) parts.push(`includes ${item.subPageCount} more`)
+    return parts.join(' · ')
+  }
   const parts = [item.parentPath.length > 0 ? `Was in ${item.parentPath.join(' / ')}` : 'Top-level']
   if (item.subPageCount > 0) parts.push(`includes ${subPages(item.subPageCount)}`)
   return parts.join(' · ')
 }
 
 function purgeMessage(item: ArchivedItem): string {
+  if (item.type === 'project')
+    return "This removes the project and every diagram and project inside it from your device. It can't be undone."
   if (item.type === 'diagram')
     return "This removes the diagram from your device. It can't be undone."
   return item.subPageCount > 0
@@ -134,7 +142,13 @@ export function ArchivedPage(): React.JSX.Element {
               className="group grid grid-cols-[2rem_1fr_9rem_15rem] items-center gap-3 rounded-lg px-3 py-3 hover:bg-neutral-100 focus-within:bg-neutral-100"
             >
               <span className="text-neutral-500">
-                {item.type === 'note' ? <FileIcon /> : <DiagramIcon />}
+                {item.type === 'note' ? (
+                  <FileIcon />
+                ) : item.type === 'project' ? (
+                  <FolderIcon />
+                ) : (
+                  <DiagramIcon />
+                )}
               </span>
               <span className="min-w-0">
                 <span

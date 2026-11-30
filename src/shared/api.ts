@@ -6,7 +6,7 @@ export interface AppInfo {
   platform: NodeJS.Platform
 }
 
-export type ItemType = 'note' | 'diagram'
+export type ItemType = 'note' | 'diagram' | 'project'
 
 /** One entry of `.central-brain/index.json`. */
 export interface IndexEntry {
@@ -31,11 +31,24 @@ export interface NoteNode {
 export interface DiagramItem {
   id: string
   title: string
+  /** The live project the diagram is in, or null when it is not filed in one. */
+  projectId: string | null
+}
+
+/** A project in the sidebar tree: sub-projects and the diagrams directly inside it. */
+export interface ProjectNode {
+  id: string
+  title: string
+  children: ProjectNode[]
+  diagrams: DiagramItem[]
 }
 
 export interface VaultTree {
   notes: NoteNode[]
+  /** Every live diagram, flat. */
   diagrams: DiagramItem[]
+  /** Live top-level projects with everything inside them. */
+  projects: ProjectNode[]
   archivedCount: number
 }
 
@@ -76,6 +89,14 @@ export interface ArchivedItem {
   subPageCount: number
   /** ISO timestamp. */
   deletedAt: string
+}
+
+/** A project's editable fields. */
+export interface ProjectContent {
+  id: string
+  name: string
+  description: string
+  deleted: boolean
 }
 
 /** A note's editable content. The title is separate from the Markdown body. */
@@ -193,6 +214,8 @@ export const IpcChannels = {
   diagramExport: 'diagram:export',
   diagramThumbnail: 'diagram:thumbnail',
   diagramImport: 'diagram:import',
+  projectRead: 'project:read',
+  projectUpdate: 'project:update',
   vaultRevealInFolder: 'vault:revealInFolder',
   bookmarksList: 'bookmarks:list',
   bookmarksSet: 'bookmarks:set',
@@ -244,6 +267,11 @@ export interface Api {
      * the name does not end in `.excalidraw`, or the text is not an Excalidraw scene or is too large.
      */
     import(json: string, fileName: string): Promise<DiagramImportResult>
+  }
+  project: {
+    read(id: string): Promise<ProjectContent>
+    /** Renames and/or sets the description. Omitted fields stay as they are. */
+    update(id: string, changes: { name?: string; description?: string }): Promise<void>
   }
   bookmarks: {
     /** Bookmarked notes and diagrams in order. Items in the trash are left out. */

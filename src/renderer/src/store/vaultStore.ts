@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { ItemType, VaultTree } from '@shared/api'
-import { findNoteAncestors } from '../lib/tree'
+import { findNoteAncestors, projectPathTo } from '../lib/tree'
 
 interface VaultState {
   tree: VaultTree | null
@@ -16,6 +16,8 @@ interface VaultState {
   /** Creates an untitled item, refreshes the tree and resolves with the new id. */
   createItem: (type: ItemType, parentId?: string) => Promise<string>
   toggleExpanded: (id: string) => void
+  /** Expands the projects around a diagram or project so it is visible in the tree. */
+  revealProjects: (id: string) => void
   /** Expands every ancestor of a note so it is visible in the tree. */
   reveal: (noteId: string) => void
 }
@@ -53,6 +55,17 @@ export const useVaultStore = create<VaultState>()((set, get) => ({
   },
 
   toggleExpanded: (id) => set((s) => ({ expanded: { ...s.expanded, [id]: !s.expanded[id] } })),
+
+  revealProjects: (id) => {
+    const { tree } = get()
+    const path = tree ? projectPathTo(tree.projects, id) : null
+    if (!path || path.length === 0) return
+    set((s) => {
+      const expanded = { ...s.expanded }
+      for (const project of path) expanded[project] = true
+      return { expanded }
+    })
+  },
 
   reveal: (noteId) => {
     const { tree } = get()

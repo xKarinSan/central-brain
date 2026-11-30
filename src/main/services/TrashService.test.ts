@@ -243,7 +243,7 @@ describe('diagrams', () => {
       isDeleted: false,
       deletedDate: null
     })
-    expect(vault.getTree().diagrams).toEqual([{ id, title: 'untitled' }])
+    expect(vault.getTree().diagrams).toMatchObject([{ id, title: 'untitled' }])
 
     await trash.trash(id)
     await trash.purge(id)
@@ -269,7 +269,12 @@ describe('listArchived', () => {
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]))
     expect(byId[b]).toMatchObject({ parentPath: ['untitled'], subPageCount: 1, type: 'note' })
     expect(byId[c]).toMatchObject({ parentPath: ['untitled', 'untitled (1)'], subPageCount: 0 })
-    expect(byId[diagram]).toMatchObject({ type: 'diagram', parentPath: [], subPageCount: 0 })
+    // a diagram sits in its own auto-created project, which is its parent
+    expect(byId[diagram]).toMatchObject({
+      type: 'diagram',
+      parentPath: ['untitled'],
+      subPageCount: 0
+    })
     expect(byId[solo].parentPath).toEqual([])
   })
 

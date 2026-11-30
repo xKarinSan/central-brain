@@ -6,6 +6,8 @@ export interface DiagramMeta {
   lastModified: string
   /** ISO timestamp, or null when the diagram is not deleted. */
   deletedDate: string | null
+  /** The project the diagram belongs to. Missing in vaults made before projects existed. */
+  projectId?: string | null
 }
 
 /** Reads metadata.json text. Missing or invalid fields fall back to the given defaults. */
@@ -18,8 +20,10 @@ export function parseDiagramMeta(text: string, fallback: DiagramMeta): DiagramMe
   } catch {
     return fallback
   }
+  const projectId = typeof raw.projectId === 'string' && raw.projectId ? raw.projectId : null
   const isDeleted = typeof raw.isDeleted === 'boolean' ? raw.isDeleted : fallback.isDeleted
   return {
+    projectId,
     name: typeof raw.name === 'string' && raw.name ? raw.name : fallback.name,
     isDeleted,
     lastModified: typeof raw.lastModified === 'string' ? raw.lastModified : fallback.lastModified,

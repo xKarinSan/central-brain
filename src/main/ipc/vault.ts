@@ -15,6 +15,7 @@ import { BookmarkService, MAX_BOOKMARKS } from '../services/BookmarkService'
 import { DiagramService } from '../services/DiagramService'
 import { LinkPreviewService } from '../services/LinkPreviewService'
 import { NoteService } from '../services/NoteService'
+import { ProjectService } from '../services/ProjectService'
 import { TrashService } from '../services/TrashService'
 import { VaultService } from '../services/VaultService'
 import { VaultWatcher, type VaultChange } from '../services/VaultWatcher'
@@ -23,6 +24,7 @@ let vault: VaultService | null = null
 let trash: TrashService | null = null
 let notes: NoteService | null = null
 let diagrams: DiagramService | null = null
+let projects: ProjectService | null = null
 let links: LinkPreviewService | null = null
 let bookmarks: BookmarkService | null = null
 let watcher: VaultWatcher | null = null
@@ -56,6 +58,7 @@ export async function closeVault(): Promise<void> {
   trash = null
   notes = null
   diagrams = null
+  projects = null
   bookmarks = null
   await links?.flush()
   links = null
@@ -80,6 +83,7 @@ async function open(path: string): Promise<VaultStatus> {
   trash = new TrashService(next)
   notes = new NoteService(next)
   diagrams = new DiagramService(next)
+  projects = new ProjectService(next)
   bookmarks = new BookmarkService(next)
   links = new LinkPreviewService({
     cacheFile: join(path, '.central-brain', 'link-previews.json')
@@ -133,6 +137,11 @@ function requireDiagrams(): DiagramService {
   return diagrams
 }
 
+function requireProjects(): ProjectService {
+  if (!projects) throw new Error('No vault is open')
+  return projects
+}
+
 const FILTERS: ArchivedFilter[] = ['all', 'notes', 'diagrams']
 
 export function registerVaultIpc(): void {
@@ -154,7 +163,7 @@ export function registerVaultIpc(): void {
     IpcChannels.vaultCreate,
     (_event, type: unknown, parentId: unknown): Promise<string> => {
       if (!vault) throw new Error('No vault is open')
-      if (type !== 'note' && type !== 'diagram')
+      if (type !== 'note' && type !== 'diagram' && type !== 'project')
         throw new Error(`Invalid item type: ${String(type)}`)
       if (parentId !== undefined && typeof parentId !== 'string')
         throw new Error('Invalid parent id')
@@ -225,6 +234,20 @@ export function registerVaultIpc(): void {
       )
     }
   )
+  ipcMain.handle(IpcChannels.projectRead, (_event, id: unknown) =>
+    requireProjects().read(requireId(id))
+  )
+  ipcMain.handle(IpcChannels.projectUpdate, (_event, id: unknown, changes: unknown) => {
+    if (!changes || typeof changes !== 'object') throw new Error('Invalid changes')
+    const { name, description } = changes as Record<string, unknown>
+    if (name !== undefined && typeof name !== 'string') throw new Error('Invalid name')
+    if (description !== undefined && typeof description !== 'string')
+      throw new Error('Invalid description')
+    return requireProjects().update(requireId(id), {
+      name: name as string | undefined,
+      description: description as string | undefined
+    })
+  })
   ipcMain.handle(IpcChannels.diagramThumbnail, (_event, id: unknown) =>
     requireDiagrams().thumbnail(requireId(id))
   )

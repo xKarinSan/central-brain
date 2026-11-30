@@ -68,7 +68,7 @@ export class TrashService {
     for (const [id, item] of Object.entries(index)) {
       if (!this.vault.isArchiveRoot(id)) continue
       if (filter === 'notes' && item.type !== 'note') continue
-      if (filter === 'diagrams' && item.type !== 'diagram') continue
+      if (filter === 'diagrams' && item.type === 'note') continue
       rows.push({
         id,
         type: item.type,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useMatch } from 'react-router-dom'
-import type { NoteNode } from '@shared/api'
+import type { DiagramItem, NoteNode, ProjectNode } from '@shared/api'
+import { NewProjectDialog } from './NewProjectDialog'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
 import { useImportDiagram } from '../hooks/useImportDiagram'
 import { moveBookmark, resolveBookmarks } from '../lib/bookmarks'
@@ -9,6 +10,8 @@ import {
   ChevronIcon,
   DiagramIcon,
   FileIcon,
+  FolderIcon,
+  FolderPlusIcon,
   HomeIcon,
   PlusIcon,
   SearchIcon,
@@ -30,13 +33,17 @@ function SectionHeader({
   onAdd,
   addLabel,
   onImport,
-  importLabel
+  importLabel,
+  onAddProject,
+  addProjectLabel
 }: {
   label: string
   onAdd: () => void
   addLabel: string
   onImport?: () => void
   importLabel?: string
+  onAddProject?: () => void
+  addProjectLabel?: string
 }): React.JSX.Element {
   return (
     <div className="mt-4 flex items-center justify-between px-2 py-1">
@@ -53,6 +60,17 @@ function SectionHeader({
             <UploadIcon />
           </button>
         )}
+        {onAddProject && (
+          <button
+            type="button"
+            onClick={onAddProject}
+            aria-label={addProjectLabel}
+            title={addProjectLabel}
+            className="rounded p-0.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+          >
+            <FolderPlusIcon />
+          </button>
+        )}
         <button
           type="button"
           onClick={onAdd}
@@ -64,6 +82,81 @@ function SectionHeader({
         </button>
       </span>
     </div>
+  )
+}
+
+function DiagramRow({
+  diagram,
+  depth
+}: {
+  diagram: DiagramItem
+  depth: number
+}): React.JSX.Element {
+  return (
+    <li>
+      <div style={{ paddingLeft: depth * 14 + 20 }}>
+        <NavLink to={`/diagram/${diagram.id}`} className={rowClass} title={diagram.title}>
+          <DiagramIcon className="shrink-0 text-neutral-500" />
+          <span className="truncate">{diagram.title}</span>
+        </NavLink>
+      </div>
+    </li>
+  )
+}
+
+/** A project: opens its page, folds open to its sub-projects and diagrams, adds a diagram to it. */
+function ProjectRow({
+  node,
+  depth,
+  onNewDiagram
+}: {
+  node: ProjectNode
+  depth: number
+  onNewDiagram: (projectId: string) => void
+}): React.JSX.Element {
+  const expanded = useVaultStore((s) => !!s.expanded[node.id])
+  const toggle = useVaultStore((s) => s.toggleExpanded)
+  const hasChildren = node.children.length > 0 || node.diagrams.length > 0
+  return (
+    <li>
+      <div className="group flex items-center" style={{ paddingLeft: depth * 14 }}>
+        <button
+          type="button"
+          onClick={() => toggle(node.id)}
+          aria-label={expanded ? `Collapse ${node.title}` : `Expand ${node.title}`}
+          aria-expanded={hasChildren ? expanded : undefined}
+          tabIndex={hasChildren ? 0 : -1}
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-500 hover:bg-neutral-200 ${
+            hasChildren ? '' : 'invisible'
+          }`}
+        >
+          <ChevronIcon open={expanded} />
+        </button>
+        <NavLink to={`/project/${node.id}`} className={rowClass} title={node.title}>
+          <FolderIcon className="shrink-0 text-neutral-500" />
+          <span className="truncate">{node.title}</span>
+        </NavLink>
+        <button
+          type="button"
+          onClick={() => onNewDiagram(node.id)}
+          aria-label={`New diagram in ${node.title}`}
+          title="New diagram in this project"
+          className="mr-1 shrink-0 rounded p-0.5 text-neutral-500 opacity-0 hover:bg-neutral-200 hover:text-neutral-900 focus:opacity-100 group-hover:opacity-100"
+        >
+          <PlusIcon />
+        </button>
+      </div>
+      {hasChildren && expanded && (
+        <ul>
+          {node.children.map((child) => (
+            <ProjectRow key={child.id} node={child} depth={depth + 1} onNewDiagram={onNewDiagram} />
+          ))}
+          {node.diagrams.map((d) => (
+            <DiagramRow key={d.id} diagram={d} depth={depth + 1} />
+          ))}
+        </ul>
+      )}
+    </li>
   )
 }
 
@@ -188,12 +281,22 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   const importDiagram = useImportDiagram()
   const tree = useVaultStore((s) => s.tree)
   const reveal = useVaultStore((s) => s.reveal)
+  const revealProjects = useVaultStore((s) => s.revealProjects)
   const noteId = useMatch('/note/:id')?.params.id
+  const diagramId = useMatch('/diagram/:id')?.params.id
+  const projectId = useMatch('/project/:id')?.params.id
+  const [newProject, setNewProject] = useState(false)
 
   // Keep the open note visible: expand its ancestors when the route or the tree changes.
   useEffect(() => {
     if (noteId) reveal(noteId)
   }, [noteId, tree, reveal])
+
+  // Same for an open diagram or project: open the projects around it.
+  useEffect(() => {
+    const open = diagramId ?? projectId
+    if (open) revealProjects(open)
+  }, [diagramId, projectId, tree, revealProjects])
 
   return (
     <aside className="flex h-full w-[200px] shrink-0 min-[700px]:w-[260px] flex-col border-r border-neutral-200 bg-neutral-50">
@@ -245,16 +348,24 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
             addLabel="New diagram"
             onImport={() => importDiagram()}
             importLabel="Import Excalidraw file"
+            onAddProject={() => setNewProject(true)}
+            addProjectLabel="New project"
           />
           <ul aria-label="Diagrams">
-            {tree?.diagrams.map((d) => (
-              <li key={d.id}>
-                <NavLink to={`/diagram/${d.id}`} className={rowClass} title={d.title}>
-                  <DiagramIcon className="shrink-0 text-neutral-500" />
-                  <span className="truncate">{d.title}</span>
-                </NavLink>
-              </li>
+            {tree?.projects.map((p) => (
+              <ProjectRow
+                key={p.id}
+                node={p}
+                depth={0}
+                onNewDiagram={(projectId) => void add('diagram', projectId)}
+              />
             ))}
+            {/* diagrams that are not filed in a project yet (until the app is next opened) */}
+            {tree?.diagrams
+              .filter((d) => d.projectId === null)
+              .map((d) => (
+                <DiagramRow key={d.id} diagram={d} depth={-1} />
+              ))}
           </ul>
         </div>
 
@@ -266,6 +377,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
           )}
         </NavLink>
       </nav>
+      {newProject && <NewProjectDialog onClose={() => setNewProject(false)} />}
     </aside>
   )
 }

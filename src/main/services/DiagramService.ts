@@ -25,7 +25,7 @@ export function isExcalidrawScene(text: string): boolean {
 export class DiagramService {
   constructor(private readonly vault: VaultService) {}
 
-  private entry(id: string): { title: string; deleted: boolean } {
+  private entry(id: string): { title: string; deleted: boolean; parent: string | null } {
     const item = this.vault.getIndex()[id]
     if (!item || item.type !== 'diagram') throw new Error(`Unknown diagram: ${id}`)
     return item
@@ -62,7 +62,8 @@ export class DiagramService {
         name: item.title,
         isDeleted: item.deleted,
         lastModified: now,
-        deletedDate: null
+        deletedDate: null,
+        projectId: item.parent
       })
       const nextName = name === undefined ? meta.name : name
       await atomicWrite(this.vault.diagramPath(id), json)

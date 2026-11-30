@@ -4,7 +4,8 @@ import { moveBookmark, resolveBookmarks } from './bookmarks'
 
 const tree: VaultTree = {
   notes: [{ id: 'a', title: 'A', children: [{ id: 'a1', title: 'A one', children: [] }] }],
-  diagrams: [{ id: 'd', title: 'Diagram' }],
+  diagrams: [{ id: 'd', title: 'Diagram', projectId: null }],
+  projects: [],
   archivedCount: 0
 }
 

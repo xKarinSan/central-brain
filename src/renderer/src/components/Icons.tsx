@@ -57,6 +57,18 @@ export const DiagramIcon = ({ className }: IconProps): React.JSX.Element => (
   </svg>
 )
 
+export const FolderIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M2 4.5a1 1 0 0 1 1-1h3l1.500 1.500H13a1 1 0 0 1 1 1V11.500a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" />
+  </svg>
+)
+
+export const FolderPlusIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} className={className}>
+    <path d="M2 4.500a1 1 0 0 1 1-1h3l1.500 1.500H13a1 1 0 0 1 1 1V11.500a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1zM8 7.200v3.600M6.200 9h3.600" />
+  </svg>
+)
+
 export const TrashIcon = ({ className }: IconProps): React.JSX.Element => (
   <svg {...base} className={className}>
     <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5" />

@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { join } from 'path'
 import type {
   DiagramItem,
+  ProjectNode,
   HomeData,
   IndexEntry,
   ItemType,
@@ -15,6 +16,7 @@ import { removeChildLink } from './childLinks'
 import { parseDiagramMeta, serializeDiagramMeta } from './diagramMeta'
 import { parseNote, serializeNote } from './frontmatter'
 import { NamingService } from './NamingService'
+import { parseProjectMeta, serializeProjectMeta } from './projectMeta'
 
 const INDEX_DIR = '.central-brain'
 const INDEX_FILE = 'index.json'
@@ -22,6 +24,8 @@ const NOTE_FILE = 'main.md'
 const ASSET_DIR = 'files'
 const DIAGRAM_FILE = 'main.excalidraw'
 const DIAGRAM_META_FILE = 'metadata.json'
+const PROJECT_DIR = 'projects'
+const PROJECT_META_FILE = 'metadata.json'
 const EMPTY_SCENE =
   JSON.stringify(
     {
@@ -75,7 +79,8 @@ export class VaultService {
   async init(): Promise<void> {
     await mkdir(join(this.root, 'notes'), { recursive: true })
     await mkdir(join(this.root, 'diagrams'), { recursive: true })
-    this.index = await this.scan()
+    await mkdir(join(this.root, PROJECT_DIR), { recursive: true })
+    this.index = await this.load()
     await this.saveIndex()
   }
 
@@ -101,7 +106,7 @@ export class VaultService {
   refresh(): Promise<'changed' | 'unchanged' | 'unavailable'> {
     return this.runExclusive(async () => {
       if (!(await VaultService.isUsable(this.root))) return 'unavailable'
-      const next = await this.scan()
+      const next = await this.scan() // no migration here: that happens once, when the vault opens
       if (canonical(next) === canonical(this.index)) return 'unchanged'
       this.index = next
       await this.saveIndex()
@@ -117,16 +122,38 @@ export class VaultService {
    */
   createItem(type: ItemType, parentId?: string | null): Promise<string> {
     return this.runExclusive(async () => {
-      const parent = parentId ?? null
-      if (type === 'diagram' && parent) throw new Error('Diagrams cannot have a parent')
-      if (parent) {
-        const p = this.index[parent]
-        if (!p || p.type !== 'note' || p.deleted)
-          throw new Error(`Parent note not found: ${parent}`)
+      const given = parentId ?? null
+      // Notes nest under notes; projects under projects; a diagram sits in a project.
+      const parentType = type === 'note' ? 'note' : 'project'
+      if (given) {
+        const p = this.index[given]
+        if (!p || p.type !== parentType || p.deleted)
+          throw new Error(`Parent ${parentType} not found: ${given}`)
       }
       const id = randomUUID()
       const title = this.naming.nextTitle(this.index, type)
       const now = new Date().toISOString()
+      let parent = given
+      // A diagram made outside any project gets a project of its own, named after it.
+      if (type === 'diagram' && !parent) {
+        parent = randomUUID()
+        const projectTitle = this.uniqueProjectTitle(title)
+        await this.writeProject(parent, {
+          name: projectTitle,
+          description: '',
+          parent: null,
+          isDeleted: false,
+          lastModified: now,
+          deletedDate: null
+        })
+        this.index[parent] = {
+          type: 'project',
+          title: projectTitle,
+          parent: null,
+          deleted: false,
+          lastUpdatedAt: now
+        }
+      }
       const entry: IndexEntry = { type, title, parent, deleted: false, lastUpdatedAt: now }
 
       if (type === 'note') {
@@ -135,6 +162,15 @@ export class VaultService {
           join(dir, NOTE_FILE),
           serializeNote({ title, deleted: false, lastUpdatedAt: now }, '')
         )
+      } else if (type === 'project') {
+        await this.writeProject(id, {
+          name: title,
+          description: '',
+          parent,
+          isDeleted: false,
+          lastModified: now,
+          deletedDate: null
+        })
       } else {
         const dir = this.diagramDir(id)
         await atomicWrite(this.diagramPath(id), EMPTY_SCENE)
@@ -144,7 +180,8 @@ export class VaultService {
             name: title,
             isDeleted: false,
             lastModified: now,
-            deletedDate: null
+            deletedDate: null,
+            projectId: parent
           })
         )
       }
@@ -200,6 +237,26 @@ export class VaultService {
           body
         )
       )
+    } else if (item.type === 'project') {
+      const file = this.projectMetaPath(id)
+      let text = ''
+      try {
+        text = await readFile(file, 'utf8')
+      } catch {
+        // missing metadata.json: rebuild it from the index entry
+      }
+      const meta = parseProjectMeta(text, {
+        name: item.title,
+        description: '',
+        parent: item.parent,
+        isDeleted: false,
+        lastModified: item.lastUpdatedAt ?? new Date().toISOString(),
+        deletedDate: null
+      })
+      await atomicWrite(
+        file,
+        serializeProjectMeta({ ...meta, isDeleted: deleted, deletedDate: deletedAt })
+      )
     } else {
       const file = join(this.diagramDir(id), DIAGRAM_META_FILE)
       let text = ''
@@ -212,7 +269,8 @@ export class VaultService {
         name: item.title,
         isDeleted: false,
         lastModified: item.lastUpdatedAt ?? new Date().toISOString(),
-        deletedDate: null
+        deletedDate: null,
+        projectId: item.parent
       })
       await atomicWrite(
         file,
@@ -228,12 +286,19 @@ export class VaultService {
   /** Removes an item and all its descendants from disk and from the index, then saves the index. */
   async removeFromDisk(id: string): Promise<void> {
     if (!this.index[id]) throw new Error(`Unknown item: ${id}`)
-    const dir = this.index[id].type === 'note' ? this.noteDir(id) : this.diagramDir(id)
     const doomed = [id, ...this.descendantIds(id)]
     const parent = this.index[id].parent
-    await rm(dir, { recursive: true, force: true })
+    // A note's children live inside its folder, so one removal covers them. Projects and diagrams
+    // each have a folder of their own.
+    const dirs =
+      this.index[id].type === 'note'
+        ? [this.noteDir(id)]
+        : doomed.map((d) =>
+            this.index[d].type === 'project' ? this.projectDir(d) : this.diagramDir(d)
+          )
+    for (const dir of dirs) await rm(dir, { recursive: true, force: true })
     for (const doomedId of doomed) delete this.index[doomedId]
-    if (parent) await this.dropChildLink(parent, id)
+    if (parent && this.index[parent]?.type === 'note') await this.dropChildLink(parent, id)
     await this.saveIndex()
   }
 
@@ -263,8 +328,160 @@ export class VaultService {
   async scan(): Promise<VaultIndex> {
     const next: VaultIndex = {}
     await this.scanNotes(join(this.root, 'notes'), null, next)
+    await this.scanProjects(next)
     await this.scanDiagrams(next)
+    this.repairParents(next)
     return next
+  }
+
+  /**
+   * The index as found on disk, after giving diagrams from before projects existed a project. Only
+   * `init` (the vault opening) does this, so a rescan while the app runs never writes.
+   */
+  private async load(): Promise<VaultIndex> {
+    const next = await this.scan()
+    await this.adoptOrphanDiagrams(next)
+    return next
+  }
+
+  /**
+   * Diagrams made before projects existed (no `projectId`, or one that points nowhere) each get a
+   * project of their own, named after the diagram ("Name", then "Name (2)"...). The project is
+   * written first and the diagram's metadata second, so a failure in between leaves at most an
+   * empty project. A diagram that cannot be updated stays unfiled and is tried again on the next
+   * open. Running it again changes nothing.
+   */
+  private async adoptOrphanDiagrams(index: VaultIndex): Promise<void> {
+    const orphans = Object.entries(index)
+      .filter(([, item]) => item.type === 'diagram' && item.parent === null)
+      .sort(([ia, a], [ib, b]) => a.title.localeCompare(b.title) || (ia < ib ? -1 : 1))
+    for (const [id, item] of orphans) {
+      const projectId = randomUUID()
+      const title = this.uniqueProjectTitle(item.title, index)
+      const now = new Date().toISOString()
+      try {
+        await this.writeProject(projectId, {
+          name: title,
+          description: '',
+          parent: null,
+          isDeleted: false,
+          lastModified: now,
+          deletedDate: null
+        })
+      } catch {
+        continue
+      }
+      try {
+        const file = join(this.diagramDir(id), DIAGRAM_META_FILE)
+        let text = ''
+        try {
+          text = await readFile(file, 'utf8')
+        } catch {
+          // missing metadata.json: rebuilt from the index entry
+        }
+        const meta = parseDiagramMeta(text, {
+          name: item.title,
+          isDeleted: item.deleted,
+          lastModified: item.lastUpdatedAt ?? now,
+          deletedDate: item.deletedAt ?? null
+        })
+        await atomicWrite(file, serializeDiagramMeta({ ...meta, projectId }))
+      } catch {
+        await rm(this.projectDir(projectId), { recursive: true, force: true }).catch(() => {})
+        continue
+      }
+      index[projectId] = {
+        type: 'project',
+        title,
+        parent: null,
+        deleted: false,
+        lastUpdatedAt: now
+      }
+      item.parent = projectId
+    }
+  }
+
+  /** `base`, or `base (2)`, `base (3)`... when a live project already has that name. */
+  private uniqueProjectTitle(base: string, index: VaultIndex = this.index): string {
+    const taken = new Set<string>()
+    for (const item of Object.values(index)) {
+      if (item.type === 'project' && !item.deleted) taken.add(item.title.trim().toLowerCase())
+    }
+    if (!taken.has(base.trim().toLowerCase())) return base
+    for (let n = 2; ; n++) {
+      const candidate = `${base} (${n})`
+      if (!taken.has(candidate.toLowerCase())) return candidate
+    }
+  }
+
+  private writeProject(
+    id: string,
+    meta: Parameters<typeof serializeProjectMeta>[0]
+  ): Promise<void> {
+    return atomicWrite(this.projectMetaPath(id), serializeProjectMeta(meta))
+  }
+
+  /**
+   * Fixes parents that edits outside the app can leave broken: a diagram or project pointing at a
+   * project that does not exist, and project parents that loop. They become top level (in memory;
+   * `adoptOrphanDiagrams` then gives such diagrams a project on disk).
+   */
+  private repairParents(index: VaultIndex): void {
+    const isProject = (id: string | null): boolean => !!id && index[id]?.type === 'project'
+    for (const item of Object.values(index)) {
+      if ((item.type === 'diagram' || item.type === 'project') && !isProject(item.parent))
+        item.parent = null
+    }
+    for (const [id, item] of Object.entries(index)) {
+      if (item.type !== 'project') continue
+      const seen = new Set([id])
+      for (let p = item.parent; p; p = index[p]?.parent ?? null) {
+        if (seen.has(p)) {
+          item.parent = null
+          break
+        }
+        seen.add(p)
+      }
+    }
+  }
+
+  private async scanProjects(out: VaultIndex): Promise<void> {
+    const base = join(this.root, PROJECT_DIR)
+    let entries
+    try {
+      entries = await readdir(base, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const file = join(base, entry.name, PROJECT_META_FILE)
+      let text: string
+      let mtime: string
+      try {
+        text = await readFile(file, 'utf8')
+        mtime = (await stat(file)).mtime.toISOString()
+      } catch {
+        continue // not a project folder
+      }
+      const meta = parseProjectMeta(text, {
+        name: entry.name,
+        description: '',
+        parent: null,
+        isDeleted: false,
+        lastModified: mtime,
+        deletedDate: null
+      })
+      const record: IndexEntry = {
+        type: 'project',
+        title: meta.name,
+        parent: meta.parent,
+        deleted: meta.isDeleted,
+        lastUpdatedAt: meta.lastModified
+      }
+      if (meta.deletedDate) record.deletedAt = meta.deletedDate
+      out[entry.name] = record
+    }
   }
 
   private async scanNotes(dir: string, parent: string | null, out: VaultIndex): Promise<void> {
@@ -332,7 +549,7 @@ export class VaultService {
       const record: IndexEntry = {
         type: 'diagram',
         title: meta.name,
-        parent: null,
+        parent: meta.projectId ?? null,
         deleted: meta.isDeleted,
         lastUpdatedAt: meta.lastModified
       }
@@ -371,6 +588,14 @@ export class VaultService {
     return join(this.diagramDir(id), DIAGRAM_META_FILE)
   }
 
+  projectDir(id: string): string {
+    return join(this.root, PROJECT_DIR, id)
+  }
+
+  projectMetaPath(id: string): string {
+    return join(this.projectDir(id), PROJECT_META_FILE)
+  }
+
   // ---- tree ----
 
   /**
@@ -388,14 +613,25 @@ export class VaultService {
   getTree(): VaultTree {
     const byParent = new Map<string | null, string[]>()
     const diagrams: DiagramItem[] = []
+    const projectIds: string[] = []
     let archivedCount = 0
+    const liveProject = (id: string | null): id is string =>
+      !!id && this.index[id]?.type === 'project' && !this.index[id].deleted
     for (const [id, item] of Object.entries(this.index)) {
       if (item.deleted) {
         if (this.isArchiveRoot(id)) archivedCount++
         continue
       }
       if (item.type === 'diagram') {
-        diagrams.push({ id, title: item.title })
+        diagrams.push({
+          id,
+          title: item.title,
+          projectId: liveProject(item.parent) ? item.parent : null
+        })
+        continue
+      }
+      if (item.type === 'project') {
+        projectIds.push(id)
         continue
       }
       const siblings = byParent.get(item.parent) ?? []
@@ -407,7 +643,22 @@ export class VaultService {
         .map((id) => ({ id, title: this.index[id].title, children: build(id) }))
         .sort((a, b) => a.title.localeCompare(b.title))
     diagrams.sort((a, b) => a.title.localeCompare(b.title))
-    return { notes: build(null), diagrams, archivedCount }
+    const byTitle = (a: { title: string }, b: { title: string }): number =>
+      a.title.localeCompare(b.title)
+    const buildProject = (id: string): ProjectNode => ({
+      id,
+      title: this.index[id].title,
+      children: projectIds
+        .filter((c) => this.index[c].parent === id)
+        .map(buildProject)
+        .sort(byTitle),
+      diagrams: diagrams.filter((d) => d.projectId === id)
+    })
+    const projects = projectIds
+      .filter((id) => !liveProject(this.index[id].parent))
+      .map(buildProject)
+      .sort(byTitle)
+    return { notes: build(null), diagrams, projects, archivedCount }
   }
 
   /** Recent notes and diagrams for the Home page, newest edit first. Deleted items are left out. */

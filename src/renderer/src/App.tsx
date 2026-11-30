@@ -6,6 +6,7 @@ import { ArchivedPage } from './pages/ArchivedPage'
 import { HomePage } from './pages/HomePage'
 import { NotePage } from './pages/NotePage'
 import { PrintPage } from './pages/PrintPage'
+import { ProjectPage } from './pages/ProjectPage'
 
 // Excalidraw is large, so it is only loaded when a diagram is opened.
 const DiagramPage = lazy(() =>
@@ -30,6 +31,7 @@ export default function App(): React.JSX.Element {
                 </Suspense>
               }
             />
+            <Route path="project/:id" element={<ProjectPage />} />
             <Route path="archived" element={<ArchivedPage />} />
             <Route path="*" element={<HomePage />} />
           </Route>

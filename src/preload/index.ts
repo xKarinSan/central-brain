@@ -22,6 +22,10 @@ const api: Api = {
     thumbnail: (id) => ipcRenderer.invoke(IpcChannels.diagramThumbnail, id),
     import: (json, fileName) => ipcRenderer.invoke(IpcChannels.diagramImport, json, fileName)
   },
+  project: {
+    read: (id) => ipcRenderer.invoke(IpcChannels.projectRead, id),
+    update: (id, changes) => ipcRenderer.invoke(IpcChannels.projectUpdate, id, changes)
+  },
   bookmarks: {
     list: () => ipcRenderer.invoke(IpcChannels.bookmarksList),
     set: (ids) => ipcRenderer.invoke(IpcChannels.bookmarksSet, ids)
