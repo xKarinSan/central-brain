@@ -68,5 +68,5 @@ Applies to notes, diagrams and projects.
 - [x] Phase 1: styles, shapes, sticky note, import
 - [x] Phase 2: diagram projects and old-vault migration
 - [x] Phase 3: move and duplicate (notes, diagrams, projects)
-- [ ] Phase 4: mass PDF export (zip)
+- [x] Phase 4: mass PDF export (zip)
 - [ ] Phase 5: sidebar toggle
