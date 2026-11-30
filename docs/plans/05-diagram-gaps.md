@@ -66,7 +66,7 @@ Applies to notes, diagrams and projects.
 
 ## Milestones
 - [x] Phase 1: styles, shapes, sticky note, import
-- [ ] Phase 2: diagram projects and old-vault migration
-- [ ] Phase 3: move and duplicate (notes, diagrams, projects)
+- [x] Phase 2: diagram projects and old-vault migration
+- [x] Phase 3: move and duplicate (notes, diagrams, projects)
 - [ ] Phase 4: mass PDF export (zip)
 - [ ] Phase 5: sidebar toggle
