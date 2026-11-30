@@ -27,7 +27,7 @@ import {
 } from './Icons'
 
 const rowBase =
-  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-200/60'
+  'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-200/60'
 const rowActive = 'bg-neutral-200/80 font-medium text-neutral-900'
 
 function rowClass({ isActive }: { isActive: boolean }): string {
@@ -110,7 +110,7 @@ function DiagramRow({
   return (
     <li>
       <div
-        className="group flex items-center"
+        className="group relative flex items-center"
         style={{ paddingLeft: depth * 14 + 20 }}
         {...dragProps({ id: diagram.id, kind: 'diagram' })}
       >
@@ -149,7 +149,7 @@ function ProjectRow({
   return (
     <li>
       <div
-        className={`group flex items-center ${drop.over ? dropRing : ''}`}
+        className={`group relative flex items-center ${drop.over ? dropRing : ''}`}
         style={{ paddingLeft: depth * 14 }}
         {...dragProps({ id: node.id, kind: 'project' })}
         {...drop.props}
@@ -175,16 +175,21 @@ function ProjectRow({
           <FolderIcon className="shrink-0 text-neutral-500" />
           <span className="truncate">{node.title}</span>
         </NavLink>
-        <button
-          type="button"
-          onClick={() => onNewDiagram(node.id)}
-          aria-label={`New diagram in ${node.title}`}
-          title="New diagram in this project"
-          className="mr-0.5 shrink-0 rounded p-0.5 text-neutral-500 opacity-0 hover:bg-neutral-200 hover:text-neutral-900 focus:opacity-100 group-hover:opacity-100"
-        >
-          <PlusIcon />
-        </button>
-        <RowMenu item={{ id: node.id, kind: 'project' }} title={node.title} />
+        <RowMenu
+          item={{ id: node.id, kind: 'project' }}
+          title={node.title}
+          extra={
+            <button
+              type="button"
+              onClick={() => onNewDiagram(node.id)}
+              aria-label={`New diagram in ${node.title}`}
+              title="New diagram in this project"
+              className="shrink-0 rounded p-0.5 text-neutral-500 hover:bg-neutral-300 hover:text-neutral-900"
+            >
+              <PlusIcon />
+            </button>
+          }
+        />
       </div>
       {hasChildren && expanded && (
         <ul>
@@ -209,7 +214,7 @@ function NoteRow({ node, depth }: { node: NoteNode; depth: number }): React.JSX.
   return (
     <li>
       <div
-        className={`group flex items-center ${drop.over ? dropRing : ''}`}
+        className={`group relative flex items-center ${drop.over ? dropRing : ''}`}
         style={{ paddingLeft: depth * 14 }}
         {...dragProps({ id: node.id, kind: 'note' })}
         {...drop.props}
@@ -420,7 +425,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
             addLabel="New note"
             dropTarget={{ kind: 'notes-root' }}
           />
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
             <ul aria-label="Notes">
               {tree?.notes.map((node) => (
                 <NoteRow key={node.id} node={node} depth={0} />

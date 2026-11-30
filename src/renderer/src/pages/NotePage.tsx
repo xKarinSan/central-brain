@@ -234,7 +234,10 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
       <header className="sticky top-0 z-10 flex h-12 items-center justify-between gap-3 border-b border-neutral-100 bg-white/90 px-4 text-sm backdrop-blur min-[900px]:px-6">
         <nav className="flex min-w-0 items-center gap-2 text-neutral-500" aria-label="Breadcrumb">
           {crumbs.map((c) => (
-            <span key={c.id} className="flex items-center gap-2">
+            <span
+              key={c.id}
+              className="hidden items-center gap-2 whitespace-nowrap min-[700px]:flex"
+            >
               <Link to={`/note/${c.id}`} className="hover:text-neutral-900">
                 {c.title}
               </Link>
@@ -248,16 +251,17 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
         <div className="flex shrink-0 items-center gap-3 text-neutral-500 min-[1100px]:gap-5">
           <span
             role="status"
+            title={notice ? notice.text : STATUS_TEXT[status]}
             className={`flex items-center gap-1.5 ${
               notice?.error || status === 'error' ? 'text-red-600' : ''
             }`}
           >
             {notice ? (
-              notice.text
+              <span className="max-[699px]:hidden">{notice.text}</span>
             ) : (
               <>
                 {status === 'saved' && <CheckIcon />}
-                {STATUS_TEXT[status]}
+                <span className="max-[699px]:hidden">{STATUS_TEXT[status]}</span>
               </>
             )}
           </span>
@@ -364,7 +368,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
               editor?.commands.focus('start')
             }
           }}
-          className="mb-4 w-full bg-transparent text-5xl font-bold tracking-tight outline-none placeholder:text-neutral-300"
+          className="mb-4 w-full bg-transparent text-3xl font-bold min-[900px]:text-5xl tracking-tight outline-none placeholder:text-neutral-300"
         />
         {editor && <BubbleToolbar editor={editor} />}
         {editor && <LinkPopover editor={editor} />}

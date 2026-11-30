@@ -590,8 +590,8 @@ function Canvas({
         />
       </div>
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 p-3.5">
-        <div className="pointer-events-auto flex max-w-[calc(100%-220px)] min-w-[240px] items-center gap-2.5 @[860px]:max-w-[calc(50%-250px)]">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 p-3.5 @max-[420px]:flex-wrap @max-[420px]:gap-2">
+        <div className="pointer-events-auto flex max-w-[calc(100%-220px)] @max-[420px]:max-w-full min-w-[170px] items-center gap-2.5 @[560px]:min-w-[240px] @[860px]:max-w-[calc(50%-250px)]">
           <Link
             to="/"
             aria-label="Home"
@@ -622,7 +622,7 @@ function Canvas({
               if (e.key === 'Enter') e.currentTarget.blur()
             }}
             onPaste={(e) => e.nativeEvent.stopPropagation()}
-            className="h-10 w-44 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-semibold shadow-sm outline-none placeholder:text-neutral-400 focus:border-violet-400"
+            className="h-10 w-28 @[560px]:w-44 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-semibold shadow-sm outline-none placeholder:text-neutral-400 focus:border-violet-400"
           />
           <span
             role="status"
@@ -646,7 +646,7 @@ function Canvas({
             )}
           </span>
         </div>
-        <div className="pointer-events-auto flex shrink-0 items-center gap-2.5">
+        <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2.5">
           <BookmarkButton
             id={id}
             labelClassName="hidden @[1180px]:inline"
@@ -680,8 +680,8 @@ function Canvas({
         </div>
       </header>
 
-      <div className="pointer-events-none absolute inset-x-0 top-[66px] z-20 flex justify-center @[860px]:top-3.5">
-        <div className="pointer-events-auto">
+      <div className="pointer-events-none absolute inset-x-0 top-[66px] z-20 flex justify-center px-3.5 @[860px]:top-3.5 @max-[420px]:top-[112px]">
+        <div className="pointer-events-auto max-w-full">
           <DiagramToolbar
             active={snap?.tool ?? 'selection'}
             imageMenuOpen={imageMenuOpen}
@@ -700,7 +700,7 @@ function Canvas({
       </div>
 
       {snap && (
-        <div className="absolute left-3.5 top-[126px] z-20 @[860px]:top-[72px]">
+        <div className="pointer-events-none absolute bottom-[72px] left-3.5 top-[126px] z-20 flex flex-col @[860px]:top-[72px] @max-[420px]:top-[210px]">
           <PropertiesPanel
             style={snap.style}
             link={snap.link}

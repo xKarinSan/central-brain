@@ -8,7 +8,16 @@ import { useMoveDialog } from './MoveDialog'
  * The "..." button of a sidebar row: Duplicate and Move to. The menu is placed with fixed
  * coordinates so the sidebar's scrolling list cannot clip it.
  */
-export function RowMenu({ item, title }: { item: DragItem; title: string }): React.JSX.Element {
+export function RowMenu({
+  item,
+  title,
+  extra
+}: {
+  item: DragItem
+  title: string
+  /** More buttons shown beside the menu button (for example "new diagram"). */
+  extra?: React.ReactNode
+}): React.JSX.Element {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -33,56 +42,62 @@ export function RowMenu({ item, title }: { item: DragItem; title: string }): Rea
   }, [at])
 
   const itemClass = 'block w-full rounded-md px-3 py-1.5 text-left text-sm hover:bg-neutral-100'
+  // The buttons float over the end of the row on hover, so they take no width from the title.
   return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        aria-label={`Actions for ${title}`}
-        aria-haspopup="menu"
-        aria-expanded={!!at}
-        title="More actions"
-        onClick={(e) => {
-          e.stopPropagation()
-          if (at) return setAt(null)
-          const rect = e.currentTarget.getBoundingClientRect()
-          setAt({ x: Math.min(rect.left, window.innerWidth - 170), y: rect.bottom + 2 })
-        }}
-        className={`mr-1 shrink-0 rounded p-0.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 focus:opacity-100 group-hover:opacity-100 ${
-          at ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        <MoreIcon />
-      </button>
-      {at && (
-        <div
-          ref={menu}
-          role="menu"
-          style={{ left: at.x, top: at.y }}
-          className="fixed z-50 w-40 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg"
+    <span
+      className={`pointer-events-none absolute inset-y-0 right-1 z-10 flex items-center focus-within:opacity-100 group-hover:opacity-100 ${
+        at ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      <span className="pointer-events-auto flex items-center gap-0.5 rounded-md bg-neutral-200 px-0.5">
+        {extra}
+        <button
+          ref={button}
+          type="button"
+          aria-label={`Actions for ${title}`}
+          aria-haspopup="menu"
+          aria-expanded={!!at}
+          title="More actions"
+          onClick={(e) => {
+            e.stopPropagation()
+            if (at) return setAt(null)
+            const rect = e.currentTarget.getBoundingClientRect()
+            setAt({ x: Math.min(rect.left, window.innerWidth - 170), y: rect.bottom + 2 })
+          }}
+          className="shrink-0 rounded p-0.5 text-neutral-500 hover:bg-neutral-300 hover:text-neutral-900"
         >
-          <button
-            role="menuitem"
-            className={itemClass}
-            onClick={() => {
-              setAt(null)
-              void duplicate(item)
-            }}
+          <MoreIcon />
+        </button>
+        {at && (
+          <div
+            ref={menu}
+            role="menu"
+            style={{ left: at.x, top: at.y }}
+            className="fixed z-50 w-40 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg"
           >
-            Duplicate
-          </button>
-          <button
-            role="menuitem"
-            className={itemClass}
-            onClick={() => {
-              setAt(null)
-              openMove(item, title)
-            }}
-          >
-            Move to…
-          </button>
-        </div>
-      )}
-    </>
+            <button
+              role="menuitem"
+              className={itemClass}
+              onClick={() => {
+                setAt(null)
+                void duplicate(item)
+              }}
+            >
+              Duplicate
+            </button>
+            <button
+              role="menuitem"
+              className={itemClass}
+              onClick={() => {
+                setAt(null)
+                openMove(item, title)
+              }}
+            >
+              Move to…
+            </button>
+          </div>
+        )}
+      </span>
+    </span>
   )
 }

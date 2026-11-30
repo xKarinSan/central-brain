@@ -154,11 +154,11 @@ export function HomePage(): React.JSX.Element {
   }, [tree])
 
   return (
-    <div className="mx-auto max-w-[1100px] px-24 py-14">
+    <div className="mx-auto max-w-[1100px] px-6 py-10 min-[700px]:px-12 min-[900px]:px-24 min-[900px]:py-14">
       <h1 className="text-3xl font-semibold tracking-tight">Home</h1>
       <p className="mt-1 text-neutral-500">All your notes and diagrams, in one local place.</p>
 
-      <div className="mt-10 grid grid-cols-2 gap-4">
+      <div className="mt-10 grid grid-cols-1 gap-4 min-[700px]:grid-cols-2">
         <ActionCard
           title="New note"
           subtitle="Block editor · saved as Markdown (.md)"
@@ -179,7 +179,7 @@ export function HomePage(): React.JSX.Element {
         {home && home.recentNotes.length === 0 ? (
           <p className="text-sm text-neutral-500">No notes yet. Create one to get started.</p>
         ) : (
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3 min-[800px]:grid-cols-3 min-[1000px]:grid-cols-4">
             {home?.recentNotes.map((n) => (
               <NoteCard key={n.id} note={n} />
             ))}
@@ -202,7 +202,7 @@ export function HomePage(): React.JSX.Element {
         {home && home.recentDiagrams.length === 0 ? (
           <p className="text-sm text-neutral-500">No diagrams yet.</p>
         ) : (
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3 min-[800px]:grid-cols-3 min-[1000px]:grid-cols-4">
             {home?.recentDiagrams.map((d) => (
               <DiagramCard key={d.id} diagram={d} />
             ))}

@@ -122,20 +122,22 @@ export function DiagramToolbar({
     <div
       role="toolbar"
       aria-label="Diagram tools"
-      className={`${card} flex items-center gap-1 p-1.5`}
+      className={`${card} flex items-center gap-1 p-1.5 @max-[420px]:flex-wrap @max-[420px]:justify-center`}
     >
       {TOOLS.map((tool) => {
         const on = tool.id === 'image' ? imageMenuOpen : tool.id === active
         return (
           <div key={tool.id} className="relative flex items-center">
-            {tool.id === 'selection' && <span className="mr-1 h-6 w-px bg-neutral-200" />}
+            {tool.id === 'selection' && (
+              <span className="mr-1 h-6 w-px bg-neutral-200 @max-[420px]:hidden" />
+            )}
             <button
               type="button"
               title={tool.key ? `${tool.label} (${tool.key})` : `${tool.label} (H)`}
               aria-label={tool.label}
               aria-pressed={on}
               onClick={() => onPick(tool.id)}
-              className={`relative flex h-9 w-9 items-center justify-center rounded-lg ${
+              className={`relative flex h-9 w-8 items-center justify-center rounded-lg @[560px]:w-9 ${
                 on ? 'bg-violet-100 text-violet-700' : 'text-neutral-700 hover:bg-neutral-100'
               }`}
             >
@@ -370,7 +372,10 @@ export function PropertiesPanel({
 }): React.JSX.Element {
   const heading = 'mb-2 text-xs font-medium text-neutral-500'
   return (
-    <aside aria-label="Properties" className={`${card} w-[236px] space-y-4 p-4 text-sm`}>
+    <aside
+      aria-label="Properties"
+      className={`${card} pointer-events-auto max-h-full w-[236px] @max-[420px]:w-[200px] space-y-4 overflow-y-auto p-4 text-sm`}
+    >
       <section>
         <div className={heading}>Stroke</div>
         <Swatches
