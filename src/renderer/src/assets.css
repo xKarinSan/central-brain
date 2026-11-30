@@ -1,16 +1,203 @@
 @import 'tailwindcss';
 
+/* `dark:` utilities follow the `dark` class on <html> (set from the theme setting), not the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light and dark mode (design v2, docs/designs/v2/theme). The Tailwind colours the app uses point at
+   --cb-* variables, so every `bg-white`, `text-neutral-500`, `bg-red-50`… switches with the class
+   `dark` on <html>. In dark mode the neutral scale runs the other way: white is the darkest surface
+   and neutral-900 the lightest text, so `bg-neutral-900 text-white` buttons stay high-contrast. */
+@theme {
+  --color-white: var(--cb-white);
+  --color-neutral-50: var(--cb-neutral-50);
+  --color-neutral-100: var(--cb-neutral-100);
+  --color-neutral-200: var(--cb-neutral-200);
+  --color-neutral-300: var(--cb-neutral-300);
+  --color-neutral-400: var(--cb-neutral-400);
+  --color-neutral-500: var(--cb-neutral-500);
+  --color-neutral-600: var(--cb-neutral-600);
+  --color-neutral-700: var(--cb-neutral-700);
+  --color-neutral-800: var(--cb-neutral-800);
+  --color-neutral-900: var(--cb-neutral-900);
+  --color-neutral-950: var(--cb-neutral-950);
+  --color-blue-50: var(--cb-blue-50);
+  --color-blue-100: var(--cb-blue-100);
+  --color-blue-200: var(--cb-blue-200);
+  --color-blue-300: var(--cb-blue-300);
+  --color-blue-500: var(--cb-blue-500);
+  --color-blue-600: var(--cb-blue-600);
+  --color-blue-700: var(--cb-blue-700);
+  --color-violet-50: var(--cb-violet-50);
+  --color-violet-100: var(--cb-violet-100);
+  --color-violet-400: var(--cb-violet-400);
+  --color-violet-500: var(--cb-violet-500);
+  --color-violet-600: var(--cb-violet-600);
+  --color-violet-700: var(--cb-violet-700);
+  --color-indigo-600: var(--cb-indigo-600);
+  --color-indigo-700: var(--cb-indigo-700);
+  --color-red-50: var(--cb-red-50);
+  --color-red-200: var(--cb-red-200);
+  --color-red-400: var(--cb-red-400);
+  --color-red-600: var(--cb-red-600);
+  --color-red-700: var(--cb-red-700);
+  --color-red-800: var(--cb-red-800);
+  --color-yellow-100: var(--cb-yellow-100);
+  --color-yellow-200: var(--cb-yellow-200);
+  --color-yellow-400: var(--cb-yellow-400);
+  --color-yellow-800: var(--cb-yellow-800);
+  --color-amber-50: var(--cb-amber-50);
+  --color-amber-500: var(--cb-amber-500);
+  --color-amber-700: var(--cb-amber-700);
+  --color-emerald-50: var(--cb-emerald-50);
+  --color-emerald-700: var(--cb-emerald-700);
+}
+
+:root {
+  color-scheme: light;
+  --cb-white: #ffffff;
+  --cb-neutral-50: #f7f7f5;
+  --cb-neutral-100: #f1f0ec;
+  --cb-neutral-200: #e6e4df;
+  --cb-neutral-300: #d3d1cb;
+  --cb-neutral-400: #a3a19b;
+  --cb-neutral-500: #6b6964;
+  --cb-neutral-600: #55534e;
+  --cb-neutral-700: #43413d;
+  --cb-neutral-800: #2b2a27;
+  --cb-neutral-900: #1f1e1c;
+  --cb-neutral-950: #141413;
+  --cb-blue-50: #eff6ff;
+  --cb-blue-100: #dbeafe;
+  --cb-blue-200: #bfdbfe;
+  --cb-blue-300: #93c5fd;
+  --cb-blue-500: #3b82f6;
+  --cb-blue-600: #2563eb;
+  --cb-blue-700: #1d4ed8;
+  --cb-violet-50: #f5f3ff;
+  --cb-violet-100: #ede9fe;
+  --cb-violet-400: #a78bfa;
+  --cb-violet-500: #8b5cf6;
+  --cb-violet-600: #7c3aed;
+  --cb-violet-700: #6d28d9;
+  --cb-indigo-600: #4a57d1;
+  --cb-indigo-700: #3c48ba;
+  --cb-red-50: #fef2f2;
+  --cb-red-200: #fecaca;
+  --cb-red-400: #f87171;
+  --cb-red-600: #dc2626;
+  --cb-red-700: #b91c1c;
+  --cb-red-800: #991b1b;
+  --cb-yellow-100: #fef9c3;
+  --cb-yellow-200: #fef08a;
+  --cb-yellow-400: #facc15;
+  --cb-yellow-800: #854d0e;
+  --cb-amber-50: #fffbeb;
+  --cb-amber-500: #f59e0b;
+  --cb-amber-700: #b45309;
+  --cb-emerald-50: #ecfdf5;
+  --cb-emerald-700: #047857;
+
+  /* Editor and code */
+  --cb-text: #1f1e1c;
+  --cb-placeholder: #b0aea8;
+  --cb-mark: #fff3a3;
+  --cb-code-bg: #f4f3f0;
+  --cb-code-text: #c0392b;
+  --cb-code-block: #f6f5f3;
+  --cb-table-border: #e3e1de;
+  --cb-grip: #a9a7a3;
+  --cb-grip-hover-bg: #efeeec;
+  --cb-grip-hover: #37352f;
+  --cb-dots: #d4d4d4;
+  --cb-hl-comment: #8a8f98;
+  --cb-hl-keyword: #7c3aed;
+  --cb-hl-string: #0f7b5f;
+  --cb-hl-title: #1d6fb8;
+  --cb-hl-number: #b45309;
+  --cb-hl-type: #0e7490;
+  --cb-hl-deletion: #b91c1c;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --cb-white: #191918;
+  --cb-neutral-50: #1f1f1e;
+  --cb-neutral-100: #2a2a28;
+  --cb-neutral-200: #353533;
+  --cb-neutral-300: #4a4945;
+  --cb-neutral-400: #77756f;
+  --cb-neutral-500: #a09e97;
+  --cb-neutral-600: #b7b5ae;
+  --cb-neutral-700: #cfcdc6;
+  --cb-neutral-800: #e2e0da;
+  --cb-neutral-900: #ecebe7;
+  --cb-neutral-950: #f6f5f1;
+  --cb-blue-50: #1b2640;
+  --cb-blue-100: #223152;
+  --cb-blue-200: #2b3d66;
+  --cb-blue-300: #3d5a96;
+  --cb-blue-500: #6e9bff;
+  --cb-blue-600: #8ab0ff;
+  --cb-blue-700: #a8c4ff;
+  --cb-violet-50: #241f38;
+  --cb-violet-100: #2f2748;
+  --cb-violet-400: #8b6fdb;
+  --cb-violet-500: #a386f2;
+  --cb-violet-600: #b69cf6;
+  --cb-violet-700: #cab6fa;
+  --cb-indigo-600: #8f9bf3;
+  --cb-indigo-700: #a5aef6;
+  --cb-red-50: #3a1f1c;
+  --cb-red-200: #6b302b;
+  --cb-red-400: #e2675e;
+  --cb-red-600: #ff8a7f;
+  --cb-red-700: #ff9c93;
+  --cb-red-800: #ffb3ac;
+  --cb-yellow-100: #3f3510;
+  --cb-yellow-200: #574812;
+  --cb-yellow-400: #c9a227;
+  --cb-yellow-800: #f3d36b;
+  --cb-amber-50: #33281b;
+  --cb-amber-500: #f2c14e;
+  --cb-amber-700: #f2b27a;
+  --cb-emerald-50: #17302a;
+  --cb-emerald-700: #5fcb94;
+
+  --cb-text: #e6e5e1;
+  --cb-placeholder: #5f5d58;
+  --cb-mark: #5b4a12;
+  --cb-code-bg: #2a2a28;
+  --cb-code-text: #ff9b8f;
+  --cb-code-block: #232322;
+  --cb-table-border: #353533;
+  --cb-grip: #6f6d67;
+  --cb-grip-hover-bg: #2a2a28;
+  --cb-grip-hover: #ecebe7;
+  --cb-dots: #3a3936;
+  --cb-hl-comment: #8f949c;
+  --cb-hl-keyword: #c4a5fa;
+  --cb-hl-string: #6fd3a6;
+  --cb-hl-title: #7db6f0;
+  --cb-hl-number: #f2b27a;
+  --cb-hl-type: #5fc9dc;
+  --cb-hl-deletion: #ff8a7f;
+}
+
 html,
 body,
 #root {
   height: 100%;
+}
+body {
+  background: var(--cb-white);
+  color: var(--cb-neutral-900);
 }
 
 /* Note editor typography (design 02) */
 .note-editor {
   font-size: 17px;
   line-height: 1.7;
-  color: #1f1f1f;
+  color: var(--cb-text);
 }
 /* Every block has a little room of its own, so the grip, the selection highlight and the drop line
    have somewhere to sit, as in Notion. The gap between blocks is the margin plus this padding. */
@@ -50,7 +237,7 @@ body,
   justify-content: center;
   border: 0;
   background: transparent;
-  color: #737373;
+  color: var(--cb-neutral-500);
   cursor: pointer;
 }
 .note-editor [data-type='details'] > button::before {
@@ -120,13 +307,13 @@ body,
   cursor: pointer;
 }
 .note-editor mark {
-  background: #fff3a3;
+  background: var(--cb-mark);
   border-radius: 2px;
   padding: 0 2px;
 }
 .note-editor code {
-  background: #f4f1ee;
-  color: #c0392b;
+  background: var(--cb-code-bg);
+  color: var(--cb-code-text);
   border-radius: 4px;
   padding: 1px 5px;
   font-size: 0.88em;
@@ -135,7 +322,7 @@ body,
 .note-editor p.is-editor-empty:first-child::before,
 .note-editor .is-empty::before {
   content: attr(data-placeholder);
-  color: #b5b5b5;
+  color: var(--cb-placeholder);
   float: left;
   height: 0;
   pointer-events: none;
@@ -149,7 +336,7 @@ body,
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
   font-size: 13.5px;
   line-height: 1.65;
-  color: #2a2a2a;
+  color: var(--cb-text);
   tab-size: 2;
 }
 .note-editor .code-pre code {
@@ -161,40 +348,40 @@ body,
 }
 .hljs-comment,
 .hljs-quote {
-  color: #8a8f98;
+  color: var(--cb-hl-comment);
   font-style: italic;
 }
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-literal,
 .hljs-doctag {
-  color: #7c3aed;
+  color: var(--cb-hl-keyword);
 }
 .hljs-string,
 .hljs-regexp,
 .hljs-addition,
 .hljs-meta .hljs-string {
-  color: #0f7b5f;
+  color: var(--cb-hl-string);
 }
 .hljs-title,
 .hljs-section,
 .hljs-function .hljs-title {
-  color: #1d6fb8;
+  color: var(--cb-hl-title);
 }
 .hljs-number,
 .hljs-attr,
 .hljs-attribute,
 .hljs-variable,
 .hljs-template-variable {
-  color: #b45309;
+  color: var(--cb-hl-number);
 }
 .hljs-built_in,
 .hljs-type,
 .hljs-class .hljs-title {
-  color: #0e7490;
+  color: var(--cb-hl-type);
 }
 .hljs-deletion {
-  color: #b91c1c;
+  color: var(--cb-hl-deletion);
 }
 .hljs-emphasis {
   font-style: italic;
@@ -211,20 +398,20 @@ body,
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
-  border: 1px solid #e3e1de;
+  border: 1px solid var(--cb-table-border);
   font-size: 0.92em;
 }
 .note-editor th,
 .note-editor td {
   position: relative;
-  border: 1px solid #e3e1de;
+  border: 1px solid var(--cb-table-border);
   padding: 9px 14px;
   text-align: left;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 .note-editor th {
-  background: #f6f5f3;
+  background: var(--cb-code-block);
   font-weight: 650;
 }
 .note-editor td > p,
@@ -303,12 +490,12 @@ body,
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  color: #a9a7a3;
+  color: var(--cb-grip);
   cursor: grab;
 }
 .block-handle:hover {
-  background: #efeeec;
-  color: #37352f;
+  background: var(--cb-grip-hover-bg);
+  color: var(--cb-grip-hover);
 }
 .block-handle:active {
   cursor: grabbing;

@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { VaultGate } from './components/VaultGate'
 import { ArchivedPage } from './pages/ArchivedPage'
@@ -7,6 +7,7 @@ import { HomePage } from './pages/HomePage'
 import { NotePage } from './pages/NotePage'
 import { PrintPage } from './pages/PrintPage'
 import { ProjectPage } from './pages/ProjectPage'
+import { applyTheme, useLayoutStore } from './store/layoutStore'
 
 // Excalidraw is large, so it is only loaded when a diagram is opened.
 const DiagramPage = lazy(() =>
@@ -14,6 +15,10 @@ const DiagramPage = lazy(() =>
 )
 
 export default function App(): React.JSX.Element {
+  const theme = useLayoutStore((s) => s.theme)
+  const isPrint = useLocation().pathname.startsWith('/print/')
+  useEffect(() => applyTheme(theme, isPrint), [theme, isPrint])
+
   return (
     <VaultGate>
       {(vaultPath) => (

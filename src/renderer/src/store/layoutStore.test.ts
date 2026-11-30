@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { isSidebarShortcut, loadSidebarOpen, saveSidebarOpen } from './layoutStore'
+import {
+  applyTheme,
+  isSidebarShortcut,
+  loadSidebarOpen,
+  loadTheme,
+  saveSidebarOpen,
+  saveTheme
+} from './layoutStore'
 
 const storageWith = (value: string | null): Pick<Storage, 'getItem'> => ({
   getItem: () => value
@@ -39,6 +46,55 @@ describe('sidebar state', () => {
     }
     expect(loadSidebarOpen(broken)).toBe(true)
     expect(() => saveSidebarOpen(false, broken)).not.toThrow()
+  })
+})
+
+describe('theme', () => {
+  it('is dark by default and for anything but "light"', () => {
+    expect(loadTheme(storageWith(null))).toBe('dark')
+    expect(loadTheme(storageWith('dark'))).toBe('dark')
+    expect(loadTheme(storageWith('garbage'))).toBe('dark')
+    expect(loadTheme(storageWith('light'))).toBe('light')
+  })
+
+  it('round-trips through storage', () => {
+    const data = new Map<string, string>()
+    const storage = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v)
+    }
+    saveTheme('light', storage)
+    expect(loadTheme(storage)).toBe('light')
+    saveTheme('dark', storage)
+    expect(loadTheme(storage)).toBe('dark')
+  })
+
+  it('falls back to dark, and does not throw, when storage fails', () => {
+    const broken = {
+      getItem: () => {
+        throw new Error('denied')
+      },
+      setItem: () => {
+        throw new Error('denied')
+      }
+    }
+    expect(loadTheme(broken)).toBe('dark')
+    expect(() => saveTheme('light', broken)).not.toThrow()
+  })
+
+  it('marks the page dark, except on the PDF print route', () => {
+    const classes = new Set<string>()
+    const root = {
+      classList: {
+        toggle: (name: string, on: boolean) => void (on ? classes.add(name) : classes.delete(name))
+      }
+    } as unknown as HTMLElement
+    applyTheme('dark', false, root)
+    expect(classes.has('dark')).toBe(true)
+    applyTheme('dark', true, root)
+    expect(classes.has('dark')).toBe(false)
+    applyTheme('light', false, root)
+    expect(classes.has('dark')).toBe(false)
   })
 })
 

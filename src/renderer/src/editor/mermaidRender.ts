@@ -3,23 +3,34 @@ let ready: Promise<typeof import('mermaid').default> | null = null
 
 /** Loads Mermaid on first use, so notes without diagrams never pay for it. */
 function load(): Promise<typeof import('mermaid').default> {
-  ready ??= import('mermaid').then(({ default: mermaid }) => {
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'strict',
-      theme: 'base',
-      // Lavender nodes, as in design 02.
-      themeVariables: {
-        primaryColor: '#efecfd',
-        primaryBorderColor: '#8b7be8',
-        primaryTextColor: '#2a2a2a',
-        lineColor: '#555555',
-        fontFamily: 'inherit'
-      }
-    })
-    return mermaid
-  })
+  ready ??= import('mermaid').then(({ default: mermaid }) => mermaid)
   return ready
+}
+
+/** Lavender nodes, as in design 02, in light or dark mode. */
+function configure(mermaid: typeof import('mermaid').default, dark: boolean): void {
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    theme: 'base',
+    themeVariables: dark
+      ? {
+          darkMode: true,
+          background: '#232322',
+          primaryColor: '#2f2748',
+          primaryBorderColor: '#a386f2',
+          primaryTextColor: '#ecebe7',
+          lineColor: '#b7b5ae',
+          fontFamily: 'inherit'
+        }
+      : {
+          primaryColor: '#efecfd',
+          primaryBorderColor: '#8b7be8',
+          primaryTextColor: '#2a2a2a',
+          lineColor: '#555555',
+          fontFamily: 'inherit'
+        }
+  })
 }
 
 export interface RenderedDiagram {
@@ -40,10 +51,11 @@ function messageOf(error: unknown): string {
  * Renders Mermaid source to SVG. Rejects with a short message on a syntax error, so the caller can
  * show it inline. The source is parsed first because a failed render leaves stray nodes in the page.
  */
-export async function renderMermaid(source: string): Promise<RenderedDiagram> {
+export async function renderMermaid(source: string, dark = false): Promise<RenderedDiagram> {
   if (source.trim() === '') throw new Error('Nothing to preview yet. Write some Mermaid in Code.')
   const mermaid = await load()
   try {
+    configure(mermaid, dark)
     await mermaid.parse(source)
     const { svg } = await mermaid.render(`mermaid-${++counter}`, source)
     return sized(svg)

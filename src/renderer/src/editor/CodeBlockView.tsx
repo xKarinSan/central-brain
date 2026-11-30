@@ -3,8 +3,12 @@ import { useEffect, useState } from 'react'
 import { FullscreenViewer } from './FullscreenViewer'
 import { LANGUAGES, MERMAID, isPlainText, languageLabel } from './languages'
 import { renderMermaid, type RenderedDiagram } from './mermaidRender'
+import { useLayoutStore } from '../store/layoutStore'
 
-type Result = { source: string; diagram: RenderedDiagram } | { source: string; error: string }
+type Result = { key: string; diagram: RenderedDiagram } | { key: string; error: string }
+
+/** The PDF print route is always light (see applyTheme), so ask the page, not the setting. */
+const pageIsDark = (): boolean => document.documentElement.classList.contains('dark')
 
 /**
  * A code block with a language dropdown and Copy button (design 02). For `mermaid` it also has a
@@ -21,21 +25,25 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps): React.
   const [result, setResult] = useState<Result | null>(null)
   const previewing = isMermaid && mode === 'preview'
 
-  // Render when the preview is open and the source changed. `result` is tagged with the source it
-  // was rendered from, so a stale one is never shown for new code.
+  // Re-render when the colour mode changes, so the diagram matches the page.
+  const theme = useLayoutStore((s) => s.theme)
+
+  // Render when the preview is open and the source or mode changed. `result` is tagged with what
+  // it was rendered from, so a stale one is never shown for new code or the other mode.
+  const key = `${theme}\n${code}`
   useEffect(() => {
     if (!previewing) return
     let live = true
-    renderMermaid(code).then(
-      (diagram) => live && setResult({ source: code, diagram }),
-      (error: Error) => live && setResult({ source: code, error: error.message })
+    renderMermaid(code, pageIsDark()).then(
+      (diagram) => live && setResult({ key, diagram }),
+      (error: Error) => live && setResult({ key, error: error.message })
     )
     return () => {
       live = false
     }
-  }, [previewing, code])
+  }, [previewing, code, key])
 
-  const current = result && result.source === code ? result : null
+  const current = result && result.key === key ? result : null
   const known = LANGUAGES.some((l) => l.value === language)
 
   const copy = (): void => {
@@ -57,7 +65,7 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps): React.
   )
 
   return (
-    <NodeViewWrapper className="code-block overflow-hidden rounded-xl bg-[#f6f5f3]">
+    <NodeViewWrapper className="code-block overflow-hidden rounded-xl bg-[var(--cb-code-block)]">
       <div
         contentEditable={false}
         className="code-header flex items-center justify-between px-5 pt-3.5 text-[13px] text-neutral-600"

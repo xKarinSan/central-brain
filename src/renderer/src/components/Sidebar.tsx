@@ -12,16 +12,19 @@ import type { DropTarget } from '../lib/move'
 import { useLayoutStore } from '../store/layoutStore'
 import { useVaultStore } from '../store/vaultStore'
 import {
+  AppLogo,
   ChevronIcon,
   DiagramIcon,
   FileIcon,
   FolderIcon,
   FolderPlusIcon,
   HomeIcon,
+  MoonIcon,
   PlusIcon,
   SearchIcon,
   SidebarIcon,
   StarIcon,
+  SunIcon,
   TrashIcon,
   UploadIcon
 } from './Icons'
@@ -329,6 +332,24 @@ function BookmarksSection(): React.JSX.Element | null {
   )
 }
 
+/** Switches between dark and light mode. The icon shows the mode a click switches to. */
+function ThemeToggle({ className }: { className: string }): React.JSX.Element {
+  const theme = useLayoutStore((s) => s.theme)
+  const toggleTheme = useLayoutStore((s) => s.toggleTheme)
+  const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={label}
+      title={label}
+      className={className}
+    >
+      {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+    </button>
+  )
+}
+
 export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element {
   const add = useCreateAndOpen()
   const importDiagram = useImportDiagram()
@@ -369,6 +390,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
         >
           <SidebarIcon />
         </button>
+        <ThemeToggle className="mt-1 rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900" />
       </aside>
     )
   }
@@ -377,15 +399,14 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
     <MoveDialogProvider>
       <aside className="flex h-full w-[200px] shrink-0 min-[700px]:w-[260px] flex-col border-r border-neutral-200 bg-neutral-50">
         <header className="flex items-center gap-2.5 px-4 pt-4 pb-2">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-xs font-bold text-white">
-            C
-          </div>
+          <AppLogo className="shrink-0" />
           <div className="min-w-0 flex-1 leading-tight">
             <div className="text-sm font-semibold text-neutral-900">Central Brain</div>
             <div className="truncate text-[11px] text-neutral-500" title={vaultPath}>
               Local vault · {vaultPath}
             </div>
           </div>
+          <ThemeToggle className="shrink-0 rounded-md p-1 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900" />
           <button
             type="button"
             onClick={toggleSidebar}

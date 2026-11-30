@@ -89,21 +89,24 @@ export function FullscreenViewer({
       >
         {children}
       </div>
-      <div className="pointer-events-none absolute left-5 top-5 text-sm text-white">
+      <div className="pointer-events-none absolute left-5 top-5 text-sm text-[#fff]">
         {title} · drag to pan, scroll to zoom
       </div>
       <div className="pointer-events-none absolute bottom-5 left-0 right-0 text-center text-xs text-neutral-400">
         Esc to close
       </div>
       <div className="absolute right-4 top-4 flex items-center gap-3">
-        <span className="rounded-md bg-white/10 px-2 py-1 text-sm text-white" aria-live="polite">
+        <span
+          className="rounded-md bg-[#ffffff1a] px-2 py-1 text-sm text-[#fff]"
+          aria-live="polite"
+        >
           {Math.round(view.scale * 100)}%
         </span>
         <button
           aria-label="Close"
           title="Close (Esc)"
           onClick={onClose}
-          className="flex h-8 w-8 items-center justify-center rounded-md bg-white/10 text-lg text-white hover:bg-white/20"
+          className="flex h-8 w-8 items-center justify-center rounded-md bg-[#ffffff1a] text-lg text-[#fff] hover:bg-[#ffffff33]"
         >
           ✕
         </button>

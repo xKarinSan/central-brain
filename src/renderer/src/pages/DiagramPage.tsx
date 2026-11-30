@@ -29,6 +29,7 @@ import {
   ZoomUndoControls
 } from '../diagram/DiagramChrome'
 import { IMAGE_TYPES, loadImage, readClipboardImage } from '../diagram/images'
+import { useLayoutStore } from '../store/layoutStore'
 import {
   applyLink,
   applyStyle,
@@ -197,6 +198,8 @@ function Canvas({
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const api = useRef<ExcalidrawImperativeAPI | null>(null)
+  // Excalidraw draws its own dark mode; exports stay light (exportWithDarkMode is off).
+  const theme = useLayoutStore((s) => s.theme)
   const surface = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -550,12 +553,13 @@ function Canvas({
         ref={surface}
         className="absolute inset-0"
         style={{
-          backgroundImage: 'radial-gradient(circle, #d4d4d4 1px, transparent 1px)',
+          backgroundImage: 'radial-gradient(circle, var(--cb-dots) 1px, transparent 1px)',
           backgroundSize: '14px 14px'
         }}
       >
         <Excalidraw
           excalidrawAPI={(a) => (api.current = a)}
+          theme={theme}
           initialData={{
             elements: parsed.elements as never,
             appState: {

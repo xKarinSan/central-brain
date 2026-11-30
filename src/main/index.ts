@@ -27,7 +27,8 @@ function createWindow(): void {
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    // The window and taskbar icon on Windows and Linux. macOS takes it from the Dock (below).
+    ...(process.platform === 'darwin' ? {} : { icon }),
     webPreferences: appWebPreferences()
   })
 
@@ -51,6 +52,8 @@ function createWindow(): void {
 
 app.whenReady().then(async () => {
   electronApp.setAppUserModelId('com.centralbrain.app')
+  // Run from source, the Dock would show Electron's icon; a packaged build uses build/icon.icns.
+  if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(icon)
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)

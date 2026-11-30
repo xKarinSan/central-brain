@@ -67,7 +67,7 @@ function NoteCard({ note }: { note: RecentNote }): React.JSX.Element {
 }
 
 const dots = {
-  backgroundImage: 'radial-gradient(circle, #d4d4d4 1px, transparent 1px)',
+  backgroundImage: 'radial-gradient(circle, var(--cb-dots) 1px, transparent 1px)',
   backgroundSize: '12px 12px'
 }
 
@@ -94,7 +94,8 @@ function DiagramCard({ diagram }: { diagram: RecentDiagram }): React.JSX.Element
           <img
             alt=""
             draggable={false}
-            className="h-full w-full object-contain p-2"
+            // In dark mode, the same inversion Excalidraw applies to its canvas
+            className="h-full w-full object-contain p-2 dark:invert-[0.93] dark:hue-rotate-180"
             src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(thumbnail)}`}
           />
         ) : (

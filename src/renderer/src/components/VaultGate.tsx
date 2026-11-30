@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { VaultStatus } from '@shared/api'
+import { AppLogo } from './Icons'
 
 interface Props {
   children: (vaultPath: string) => React.ReactNode
@@ -29,6 +30,7 @@ export function VaultGate({ children }: Props): React.JSX.Element {
 
   return (
     <main className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+      <AppLogo size={48} />
       <h1 className="text-2xl font-semibold">Vault folder not found</h1>
       <p className="max-w-md text-neutral-600">
         {`Central Brain can't read "${status.path}". Pick the folder again, or choose a different one.`}
