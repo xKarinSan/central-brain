@@ -8,6 +8,7 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 2. [02-notes.md](complete/02-notes.md): Markdown block editor (TipTap)
 3. [03-diagrams.md](complete/03-diagrams.md): Excalidraw canvas
 4. [04-ui-feedback.md](complete/04-ui-feedback.md): fixes and additions from the 29/1/2026 UI feedback
+5. [05-diagram-gaps.md](05-diagram-gaps.md): gaps found using diagrams (30/11/2026): styles, shapes, projects, move and duplicate, mass PDF export (zip)
 
 ## Stack (decided)
 
