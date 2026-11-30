@@ -56,6 +56,9 @@ interface LayoutState {
   toggleSidebar: () => void
   theme: Theme
   toggleTheme: () => void
+  /** Whether the search dialog is open. Not remembered across restarts. */
+  searchOpen: boolean
+  setSearchOpen: (open: boolean) => void
 }
 
 /** Layout choices that outlive a restart. They are about this window, not the vault. */
@@ -73,7 +76,9 @@ export const useLayoutStore = create<LayoutState>()((set, get) => ({
     // Before the re-render, so anything that reads the page's mode while rendering sees the new one.
     applyTheme(theme, window.location.hash.startsWith('#/print/'))
     set({ theme })
-  }
+  },
+  searchOpen: false,
+  setSearchOpen: (searchOpen) => set({ searchOpen })
 }))
 
 /** True for the sidebar shortcut: Ctrl+\ (Cmd+\ on a Mac), as in Notion. */

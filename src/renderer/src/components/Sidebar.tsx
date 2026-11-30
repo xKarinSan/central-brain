@@ -362,6 +362,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   const [newProject, setNewProject] = useState(false)
   const open = useLayoutStore((s) => s.sidebarOpen)
   const toggleSidebar = useLayoutStore((s) => s.toggleSidebar)
+  const setSearchOpen = useLayoutStore((s) => s.setSearchOpen)
 
   // Keep the open note visible: expand its ancestors when the route or the tree changes.
   useEffect(() => {
@@ -390,7 +391,17 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
         >
           <SidebarIcon />
         </button>
-        <ThemeToggle className="mt-1 rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900" />
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Search"
+          aria-haspopup="dialog"
+          title="Search notes and diagrams (Ctrl+K)"
+          className="mt-1 rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+        >
+          <SearchIcon />
+        </button>
+        <ThemeToggle className="mt-1rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900" />
       </aside>
     )
   }
@@ -419,12 +430,12 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
         </header>
 
         <nav aria-label="Sidebar" className="flex min-h-0 flex-1 flex-col px-2 pb-2">
-          {/* Search is a stub until the search feature exists. */}
           <button
             type="button"
-            disabled
-            title="Search is coming soon"
-            className={`${rowBase} mt-1 cursor-default justify-between text-neutral-500 hover:bg-transparent`}
+            onClick={() => setSearchOpen(true)}
+            aria-haspopup="dialog"
+            title="Search notes and diagrams (Ctrl+K)"
+            className={`${rowBase} mt-1 justify-between text-neutral-600`}
           >
             <span className="flex items-center gap-2">
               <SearchIcon />

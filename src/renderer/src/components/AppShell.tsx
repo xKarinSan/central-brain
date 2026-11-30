@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { isSidebarShortcut, useLayoutStore } from '../store/layoutStore'
 import { useVaultStore } from '../store/vaultStore'
+import { isSearchShortcut } from '../lib/search'
+import { SearchDialog } from './SearchDialog'
 import { Sidebar } from './Sidebar'
 
 export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Element {
@@ -24,6 +26,19 @@ export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Elemen
     return () => window.removeEventListener('keydown', onKey, true)
   }, [toggleSidebar])
 
+  // Ctrl+K or Ctrl+P (Cmd on a Mac) opens search. Listened for after the page had its turn (not
+  // in the capture phase), so a Ctrl+K the note editor used for a link is skipped.
+  const setSearchOpen = useLayoutStore((s) => s.setSearchOpen)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (!isSearchShortcut(e)) return
+      e.preventDefault()
+      setSearchOpen(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [setSearchOpen])
+
   // Files changed outside the app: reload the tree. (When the vault itself goes away, VaultGate
   // takes over, so 'unavailable' is not handled here.)
   useEffect(
@@ -40,6 +55,7 @@ export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Elemen
       <main className="min-w-0 flex-1 overflow-y-auto">
         <Outlet />
       </main>
+      <SearchDialog />
     </div>
   )
 }

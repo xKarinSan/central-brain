@@ -45,6 +45,7 @@ const api: Api = {
     move: (id, parentId) => ipcRenderer.invoke(IpcChannels.vaultMove, id, parentId),
     duplicate: (id) => ipcRenderer.invoke(IpcChannels.vaultDuplicate, id),
     listArchived: (filter) => ipcRenderer.invoke(IpcChannels.vaultListArchived, filter),
+    search: (query) => ipcRenderer.invoke(IpcChannels.vaultSearch, query),
     onChanged: (listener) => {
       // Wrapped so the IPC event object never reaches the renderer.
       const handler = (_event: unknown, change: unknown): void =>

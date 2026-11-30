@@ -3,6 +3,8 @@ import { mkdir } from 'fs/promises'
 import { join } from 'path'
 import {
   IpcChannels,
+  MAX_SEARCH_QUERY,
+  type SearchResults,
   type ArchivedFilter,
   type ArchivedItem,
   type HomeData,
@@ -16,6 +18,7 @@ import { DiagramService } from '../services/DiagramService'
 import { LinkPreviewService } from '../services/LinkPreviewService'
 import { NoteService } from '../services/NoteService'
 import { ProjectService } from '../services/ProjectService'
+import { SearchService } from '../services/SearchService'
 import { TrashService } from '../services/TrashService'
 import { VaultOperations } from '../services/VaultOperations'
 import { VaultService } from '../services/VaultService'
@@ -29,6 +32,7 @@ let projects: ProjectService | null = null
 let operations: VaultOperations | null = null
 let links: LinkPreviewService | null = null
 let bookmarks: BookmarkService | null = null
+let searcher: SearchService | null = null
 let watcher: VaultWatcher | null = null
 /** The open vault's note service, for the image protocol. */
 export const getNoteService = (): NoteService | null => notes
@@ -63,6 +67,7 @@ export async function closeVault(): Promise<void> {
   projects = null
   operations = null
   bookmarks = null
+  searcher = null
   await links?.flush()
   links = null
   await old?.stop()
@@ -89,6 +94,7 @@ async function open(path: string): Promise<VaultStatus> {
   projects = new ProjectService(next)
   operations = new VaultOperations(next)
   bookmarks = new BookmarkService(next)
+  searcher = new SearchService(next)
   links = new LinkPreviewService({
     cacheFile: join(path, '.central-brain', 'link-previews.json')
   })
@@ -205,6 +211,12 @@ export function registerVaultIpc(): void {
   ipcMain.handle(IpcChannels.vaultListArchived, (_event, filter: unknown): ArchivedItem[] => {
     if (!FILTERS.includes(filter as ArchivedFilter)) throw new Error('Invalid archive filter')
     return requireTrash().listArchived(filter as ArchivedFilter)
+  })
+  ipcMain.handle(IpcChannels.vaultSearch, (_event, query: unknown): Promise<SearchResults> => {
+    if (typeof query !== 'string' || query.length > MAX_SEARCH_QUERY)
+      throw new Error('Invalid search query')
+    if (!searcher) throw new Error('No vault is open')
+    return searcher.search(query)
   })
 
   ipcMain.handle(IpcChannels.noteRead, (_event, id: unknown) => requireNotes().read(requireId(id)))

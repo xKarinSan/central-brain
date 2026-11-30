@@ -76,6 +76,33 @@ export interface HomeData {
   recentDiagrams: RecentDiagram[]
 }
 
+/** One search result. */
+export interface SearchHit {
+  id: string
+  type: ItemType
+  title: string
+  /**
+   * Where it lives, top level first: the parent pages of a note, or the projects around a diagram
+   * or project. Empty at the top level.
+   */
+  path: string[]
+  /** Text around the match when the words were found in the content, not the title or path. */
+  snippet: string | null
+  /** ISO timestamp. */
+  lastUpdatedAt: string
+}
+
+/** Search results in two groups, each sorted by last modified, newest first. */
+export interface SearchResults {
+  query: string
+  notes: SearchHit[]
+  /** Diagrams and projects. */
+  diagrams: SearchHit[]
+}
+
+/** Longest search query accepted, in characters. */
+export const MAX_SEARCH_QUERY = 200
+
 export type ArchivedFilter = 'all' | 'notes' | 'diagrams'
 
 /** One Archived row: an item trashed on its own, or the top of a trashed subtree. */
@@ -212,6 +239,7 @@ export const IpcChannels = {
   vaultMove: 'vault:move',
   vaultDuplicate: 'vault:duplicate',
   vaultListArchived: 'vault:listArchived',
+  vaultSearch: 'vault:search',
   noteRead: 'note:read',
   noteSave: 'note:save',
   noteAddImage: 'note:addImage',
@@ -319,6 +347,11 @@ export interface Api {
     /** Copies an item and everything live inside it under new uuids. Resolves with the copy's id. */
     duplicate(id: string): Promise<string>
     listArchived(filter: ArchivedFilter): Promise<ArchivedItem[]>
+    /**
+     * Live notes, diagrams and projects whose title, location or content contains every word of the
+     * query. An empty query lists everything, most recent first.
+     */
+    search(query: string): Promise<SearchResults>
     /**
      * Called when files changed outside the app ('changed': refetch the tree) or the vault folder
      * went away ('unavailable': refetch the status). Returns an unsubscribe function.
