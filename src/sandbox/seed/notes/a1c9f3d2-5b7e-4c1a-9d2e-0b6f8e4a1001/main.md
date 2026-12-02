@@ -1,0 +1,47 @@
+---
+title: "Welcome to Central Brain"
+---
+
+Welcome! Central Brain keeps your notes and diagrams in one place. This is the web sandbox: it runs the real app in your browser, and **everything you make here stays in this browser**.
+
+[TOC]
+
+## Try the editor
+
+- Type `/` on an empty line to open the block menu: headings, lists, tables, code, images, toggles and more.
+- Select some words for the formatting toolbar, or press Ctrl+K on them to add a link.
+- Drag the grip to the left of a block to move it.
+- Comments stay beside the note, not inside it.
+
+## Draw with words
+
+A code block set to `mermaid` turns into a diagram:
+
+```mermaid
+flowchart LR
+  Capture --> Organise --> Share
+```
+
+<details><summary>What else can I try?</summary>
+
+- Open **Welcome flow** under Diagrams: a diagram whose arrows stay on the same spot of each shape.
+- Press Ctrl+K to search every note and diagram.
+- Star this page to bookmark it, and drag the bookmarks to reorder them.
+- Move a page to the trash, then restore it from Archived.
+- Export a note as Markdown, or as a PDF from your browser's print dialog.
+
+</details>
+
+## Code and images
+
+```ts
+const greet = (name: string): string => `Hello, ${name}!`
+```
+
+![The Central Brain mark](files/d4f2c6a5-8eab-4f4d-a051-3e9cbc7d4001.svg)
+
+## Tell us what you think
+
+Use **Send feedback** at the top of the page or in the sidebar. It opens a short form on GitHub, and only your browser and the kind of page you were on are filled in, never what you wrote. **Reset sandbox** starts over with these samples.
+
+[How your notes are stored](./a1c9f3d2-5b7e-4c1a-9d2e-0b6f8e4a1002/main.md)

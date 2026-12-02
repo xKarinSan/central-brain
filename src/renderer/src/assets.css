@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* Scan this folder for classes whatever folder the build is rooted in: the web sandbox builds from
+   src/sandbox, not src/renderer. */
+@source './';
+
 /* `dark:` utilities follow the `dark` class on <html> (set from the theme setting), not the OS. */
 @custom-variant dark (&:where(.dark, .dark *));
 

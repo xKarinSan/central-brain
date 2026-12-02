@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 14 41 36" role="img" aria-label="Central Brain">
+  <path d="M43.49 22.36A15 15 0 1 0 43.49 41.64" fill="none" stroke="#4A57D1" stroke-width="6" stroke-linecap="round"/>
+  <path d="M32 32H49" stroke="#4A57D1" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="5" fill="#4A57D1"/>
+  <circle cx="50.5" cy="32" r="4" fill="#4A57D1"/>
+</svg>

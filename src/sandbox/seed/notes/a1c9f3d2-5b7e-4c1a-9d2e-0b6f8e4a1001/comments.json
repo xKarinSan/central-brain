@@ -1,0 +1,20 @@
+{
+  "threads": [
+    {
+      "id": "thread-seed-1",
+      "anchor": {
+        "quote": "Comments stay beside the note, not inside it.",
+        "prefix": "",
+        "suffix": ""
+      },
+      "resolved": false,
+      "comments": [
+        {
+          "id": "comment-seed-1",
+          "body": "Select any text and press the comment button to start a thread like this one.",
+          "createdAt": "2026-12-01T09:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}
