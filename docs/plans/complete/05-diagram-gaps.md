@@ -21,8 +21,8 @@ Out: text to diagram, Mermaid to Excalidraw, MCP server for diagrams (a later ha
 
 ## Assumptions to confirm while building
 - When a diagram has no `projectId` (vaults made before projects existed), it gets its own auto-created project named after the diagram (so "Roadmap" gets a project "Roadmap"). One project per legacy diagram, not a shared bucket.
-- Zip entries use the page titles made file-safe, with ` (n)` added when siblings collide; the zip is named after the exported page. Folder names are the page titles made file-safe, with ` (n)` added when siblings collide. Trashed children are skipped.
-- A sticky note is a schema-pure rectangle with bound text (preset yellow fill, rounded corners, hand-drawn off, a slight tilt, a post-it colour set), so `.excalidraw` files stay valid elsewhere (D6, D13). No `customData`. Excalidraw has no shadow or folded corner, so "literal" means colour, square shape and tilt.
+- Zip entries use the page titles made file-safe, with ` (n)` added when siblings collide, ignoring case. Trashed children are skipped. Confirmed and built (D35).
+- A sticky note is a schema-pure rectangle with bound text (preset yellow fill, rounded corners, hand-drawn off, a slight tilt, a post-it colour set), so `.excalidraw` files stay valid elsewhere (D6, D13). No `customData`. Built as described (D32). Excalidraw has no shadow or folded corner, so "literal" means colour, square shape and tilt.
 - A diagram project is a separate concept, not a note.
 
 ## Phase 1: Diagram editor quality
@@ -52,13 +52,13 @@ Applies to notes, diagrams and projects.
 
 ## Phase 4: Mass PDF export
 - Extend `renderNotePdf` (`ipc/pdf.ts`) to run for a note and each live descendant, then pack the results into one zip laid out as the tree above. The zip is written to the path chosen in the native Save As dialog; paths never reach the renderer (D22).
-- Add a zip library (none is installed; `fflate` or `yazl`, to be chosen when building: prefer a small, maintained, pure-JS one). PDFs are built in memory or in a temp folder inside the vault's `.central-brain/` and deleted afterwards.
+- Zip library: `fflate` (small, pure JS, maintained; D35). The zip is built in memory by `buildZip` in `services/pdfTree.ts` and written to the path chosen in the Save As dialog, so no temp folder is used. The dialog's default name is the exported page's title.
 - `ExportDialog`: "Include child pages" option for PDF. Off keeps today's single-PDF behaviour.
 - Progress and per-page failures: a failed page is skipped and listed in the result, and the export does not abort.
 - Tests: the entry-path builder (tree layout, name collisions, file-safe names, trashed children skipped) as pure functions, and a zip round trip that unpacks to the expected paths.
 
 ## Phase 5: App sidebar toggle
-- Collapse and expand the app sidebar like Notion: a button, a keyboard shortcut, state persisted in settings, the layout animating from D31's widths. Hovering the left edge to peek is optional.
+- Collapse and expand the app sidebar like Notion: a button in its header, Ctrl+\ (Cmd+\), and a slim strip with an expand button when folded. The choice is kept in `localStorage` (not in settings) and the sidebar is open by default. No animation and no peek on hover (D36).
 - Records a new decision: D24's "sidebar toggle" was the toggle block; this is the app sidebar.
 
 ## Order and dependencies
