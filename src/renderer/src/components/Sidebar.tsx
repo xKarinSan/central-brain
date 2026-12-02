@@ -9,6 +9,8 @@ import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
 import { useImportDiagram } from '../hooks/useImportDiagram'
 import { moveBookmark, resolveBookmarks } from '../lib/bookmarks'
 import type { DropTarget } from '../lib/move'
+import { isSandbox } from '../lib/sandbox'
+import { SidebarFeedbackButton } from './SandboxBanner'
 import { useLayoutStore } from '../store/layoutStore'
 import { useVaultStore } from '../store/vaultStore'
 import {
@@ -414,7 +416,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
           <div className="min-w-0 flex-1 leading-tight">
             <div className="text-sm font-semibold text-neutral-900">Central Brain</div>
             <div className="truncate text-[11px] text-neutral-500" title={vaultPath}>
-              Local vault · {vaultPath}
+              {isSandbox ? 'Saved in your browser' : `Local vault · ${vaultPath}`}
             </div>
           </div>
           <ThemeToggle className="shrink-0 rounded-md p-1 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900" />
@@ -500,6 +502,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
             )}
           </NavLink>
         </nav>
+        {isSandbox && <SidebarFeedbackButton />}
         {newProject && <NewProjectDialog onClose={() => setNewProject(false)} />}
       </aside>
     </MoveDialogProvider>

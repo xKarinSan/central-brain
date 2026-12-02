@@ -3,6 +3,8 @@ import { Outlet } from 'react-router-dom'
 import { isSidebarShortcut, useLayoutStore } from '../store/layoutStore'
 import { useVaultStore } from '../store/vaultStore'
 import { isSearchShortcut } from '../lib/search'
+import { isSandbox } from '../lib/sandbox'
+import { SandboxBanner } from './SandboxBanner'
 import { SearchDialog } from './SearchDialog'
 import { Sidebar } from './Sidebar'
 
@@ -50,11 +52,14 @@ export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Elemen
   )
 
   return (
-    <div className="flex h-full bg-white text-neutral-900">
-      <Sidebar vaultPath={vaultPath} />
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <Outlet />
-      </main>
+    <div className="flex h-full flex-col bg-white text-neutral-900">
+      {isSandbox && <SandboxBanner />}
+      <div className="flex min-h-0 flex-1">
+        <Sidebar vaultPath={vaultPath} />
+        <main className="min-w-0 flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
+      </div>
       <SearchDialog />
     </div>
   )

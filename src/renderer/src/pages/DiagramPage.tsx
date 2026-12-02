@@ -21,6 +21,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { DiagramContent, DiagramExportFormat } from '@shared/api'
 import { BookmarkButton } from '../components/BookmarkButton'
 import { ExportDialog, type ExportOption } from '../components/ExportDialog'
+import { isSandbox } from '../lib/sandbox'
 import { CheckIcon, CopyIcon, DownloadIcon, HomeIcon, TrashIcon } from '../components/Icons'
 import {
   DiagramToolbar,
@@ -163,12 +164,14 @@ function DamagedDiagram({ id, name }: { id: string; name: string }): React.JSX.E
         fix it, in the folder.
       </p>
       <div className="mt-6 flex gap-3">
-        <button
-          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
-          onClick={() => void window.api.vault.revealInFolder(id)}
-        >
-          Show file in folder
-        </button>
+        {!isSandbox && (
+          <button
+            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+            onClick={() => void window.api.vault.revealInFolder(id)}
+          >
+            Show file in folder
+          </button>
+        )}
         <Link
           to="/"
           className="rounded-lg border border-neutral-200 px-4 py-2 text-sm hover:bg-neutral-50"

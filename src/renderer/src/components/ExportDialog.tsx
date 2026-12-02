@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import type { ExportFormat } from '@shared/api'
+import { isSandbox } from '../lib/sandbox'
 
 export interface ExportOption<F extends string = ExportFormat> {
   format: F
@@ -14,14 +15,18 @@ const NOTE_OPTIONS: ExportOption[] = [
   {
     format: 'md',
     name: 'Markdown',
-    detail: '.md file, images in a folder beside it',
+    detail: isSandbox
+      ? 'Downloads a .md file, or a .zip with the images'
+      : '.md file, images in a folder beside it',
     badge: 'MD',
     badgeClass: 'bg-blue-50 text-blue-700'
   },
   {
     format: 'pdf',
     name: 'PDF',
-    detail: 'Print-ready, as it looks on screen',
+    detail: isSandbox
+      ? 'Opens your browser’s print dialog: choose Save as PDF'
+      : 'Print-ready, as it looks on screen',
     badge: 'PDF',
     badgeClass: 'bg-red-50 text-red-700'
   }
@@ -95,7 +100,9 @@ export function ExportDialog<F extends string = ExportFormat>({
           </button>
         ))}
         <p className="px-2.5 pb-1.5 pt-2.5 text-xs leading-snug text-neutral-500">
-          Next: your system’s “Save as” dialog picks the folder.
+          {isSandbox
+            ? 'Next: your browser downloads the file, or shows its print dialog.'
+            : 'Next: your system’s “Save as” dialog picks the folder.'}
         </p>
       </div>
     </div>,

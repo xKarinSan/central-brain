@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ExportFormat, NoteContent } from '@shared/api'
 import { ExportDialog, NOTE_EXPORT_OPTIONS, PDF_ZIP_OPTION } from '../components/ExportDialog'
 import { CheckIcon, CommentIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
+import { isSandbox } from '../lib/sandbox'
 import { BookmarkButton } from '../components/BookmarkButton'
 import { BlockMenu } from '../editor/BlockMenu'
 import { BubbleToolbar } from '../editor/BubbleToolbar'
@@ -330,13 +331,16 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
                 >
                   <FileIcon className="text-neutral-600" /> Duplicate
                 </button>
-                <button
-                  role="menuitem"
-                  className="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-neutral-100"
-                  onClick={() => void showInFolder()}
-                >
-                  <FileIcon className="text-neutral-600" /> Show file in folder
-                </button>
+                {/* the sandbox keeps its files in the browser: there is no folder to show */}
+                {!isSandbox && (
+                  <button
+                    role="menuitem"
+                    className="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-neutral-100"
+                    onClick={() => void showInFolder()}
+                  >
+                    <FileIcon className="text-neutral-600" /> Show file in folder
+                  </button>
+                )}
                 <div className="my-1 border-t border-neutral-100" />
                 <button
                   role="menuitem"
@@ -379,7 +383,9 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
       {exportOpen && (
         <ExportDialog
           title={title.trim() || 'Untitled'}
-          options={hasChildPages ? [...NOTE_EXPORT_OPTIONS, PDF_ZIP_OPTION] : undefined}
+          options={
+            hasChildPages && !isSandbox ? [...NOTE_EXPORT_OPTIONS, PDF_ZIP_OPTION] : undefined
+          }
           onChoose={(format) => void runExport(format)}
           onClose={() => setExportOpen(false)}
         />
