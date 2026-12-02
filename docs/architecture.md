@@ -138,6 +138,29 @@ sequenceDiagram
   UI->>UI: navigate to the note page
 ```
 
+## Sandbox build
+
+The web sandbox (plan 06) runs the same renderer and the same services in a page. The build swaps Node's `fs/promises`, `path` and `crypto` for browser versions, so nothing in `src/main/services/` changes. `VaultWatcher` (chokidar) and `LinkPreviewService` (network) are not used.
+
+```mermaid
+flowchart LR
+  UI["Renderer (unchanged)<br/>window.api"] --> API["src/sandbox/api.ts<br/>forwards to the services"]
+  API --> Services["Services (unchanged)<br/>VaultService, NoteService, SearchService..."]
+  Services -->|"fs/promises, path, crypto"| Shim["src/sandbox/fs.ts<br/>in-memory tree, Node error codes"]
+  Shim -->|"write-through"| IDB[("IndexedDB<br/>one entry per path")]
+  Shim -.->|"BroadcastChannel (tabs.ts)"| Other["Other tabs reload and refresh"]
+```
+
+| Part                     | Role                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vite.sandbox.config.ts` | Builds `out/sandbox`, aliases the three modules, sets `__SANDBOX__` (false in the Electron build).                                             |
+| `fs.ts`, `idb.ts`        | The `fs/promises` subset the services use. Temp files from `atomicWrite` are never stored; only the rename is. Modified times always increase. |
+| `api.ts`                 | Builds the services on `/vault` and implements `Api`. Browser-only parts (download, print) are passed in, so it runs in plain tests.           |
+| `seed/`                  | A demo vault in the real vault format, copied in on the first visit (`scripts/make-seed.mjs`).                                                 |
+| `images.ts`              | Note images as `blob:` URLs, in place of the `cb-asset://` protocol.                                                                           |
+| `printNote.ts`           | PDF: a hidden frame loads `/print/<id>`, waits for `data-print-ready`, then opens the print dialog.                                            |
+| `tabs.ts`                | Tells other tabs after a write, so they re-read storage.                                                                                       |
+
 ## Future boundary
 
 The planned agent harness (FlightLLM) is out of scope for now. It would be the first real process boundary, for example a separate local process the main process talks to. That is where service-style isolation would start to apply.

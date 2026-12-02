@@ -40,6 +40,17 @@ Planned after the UI is in place:
 - Tools: a sandboxed web browser the user can watch, search/read/write files, and query history.
 - Exporting notes in various formats, tracked internally.
 
+## Try it in your browser
+
+A web sandbox runs the real app in your browser with nothing to install: <https://xkarinsan.github.io/central-brain/>. It starts with a few sample notes and a diagram, and your work stays in that browser only (a Reset button starts over). Differences from the desktop app: no link preview cards, PDF export goes through your browser's print dialog, and there is no vault folder on disk. See [docs/plans/06-web-sandbox.md](docs/plans/06-web-sandbox.md). To work on it:
+
+```bash
+npm run dev:sandbox      # run the sandbox with hot reload
+npm run build:sandbox    # build to out/sandbox
+npm run preview:sandbox  # serve that build
+npm run seed:sandbox     # regenerate the sample notes in src/sandbox/seed
+```
+
 ## Run it
 
 Needs Node 22.22 or newer.
