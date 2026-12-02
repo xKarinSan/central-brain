@@ -1,0 +1,56 @@
+name: Deploy sandbox
+
+# Builds the web sandbox (docs/plans/backlog/06-web-sandbox.md) and publishes it to GitHub Pages at
+# https://<owner>.github.io/central-brain/. One-time setup: Settings -> Pages -> Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push waits for the running one instead of cancelling it half-way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # --ignore-scripts skips the postinstall that downloads Electron, which this build never runs.
+      - run: npm ci --ignore-scripts
+
+      - run: npm run typecheck
+      - run: npm test
+      # `npm run lint` is not part of this gate: it already reports two react-refresh errors on main
+      # (ExportDialog.tsx, MoveDialog.tsx), which would block every deploy. Add it once they are fixed.
+
+      - run: npm run build:sandbox
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/sandbox
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

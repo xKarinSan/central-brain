@@ -1,0 +1,58 @@
+name: Sandbox feedback
+description: Tell us how the browser version of Central Brain worked for you
+title: '[Sandbox] '
+labels: ['sandbox-feedback']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Central Brain in your browser. This form is public on GitHub, so please
+        **do not paste private notes**. Your work stays in your browser and is not sent anywhere.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do?
+      placeholder: 'For example: write a note, draw a flow, find something I wrote earlier'
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, or what did you like?
+      description: Anything that was confusing, broken or missing, and anything that worked well.
+    validations:
+      required: true
+  - type: dropdown
+    id: rating
+    attributes:
+      label: How was it overall?
+      options:
+        - 5 - Loved it
+        - 4 - Good
+        - 3 - Okay
+        - 2 - Frustrating
+        - 1 - Did not work for me
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Would you use the desktop version?
+      description: The desktop app keeps your notes as plain files on your computer.
+      options:
+        - 'Yes'
+        - Maybe
+        - 'No'
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Filled in for you by the Send feedback button.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: Filled in for you by the Send feedback button.
+  - type: input
+    id: page
+    attributes:
+      label: Page you were on
+      description: The kind of page only (home, note, diagram...), never its name or text.
