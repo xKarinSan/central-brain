@@ -1,7 +1,7 @@
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { Editor } from '@tiptap/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { ExportFormat, NoteContent } from '@shared/api'
 import { ExportDialog, NOTE_EXPORT_OPTIONS, PDF_ZIP_OPTION } from '../components/ExportDialog'
 import { CheckIcon, CommentIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
@@ -34,8 +34,23 @@ const getMarkdown = (editor: Editor): string =>
 
 export function NotePage(): React.JSX.Element {
   const { id = '' } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const tree = useVaultStore((s) => s.tree)
   // Tagged with the id it was loaded for, so navigating shows nothing stale and needs no reset.
   const [loaded, setLoaded] = useState<{ id: string; note: NoteContent | null } | null>(null)
+
+  // A note that was just created is known to be empty, so its page shows at once (title focused)
+  // instead of going blank while the file is read. The flag is only in the navigation that made
+  // the note; it is remembered here and removed from the history entry, so going back to the note
+  // later, or reloading, reads it normally.
+  const arrivedFresh = (location.state as { fresh?: boolean } | null)?.fresh === true
+  const [freshId, setFreshId] = useState<string | null>(arrivedFresh ? id : null)
+  if (arrivedFresh && freshId !== id) setFreshId(id)
+  useEffect(() => {
+    if (arrivedFresh) navigate(location.pathname, { replace: true, state: null })
+  }, [arrivedFresh, location.pathname, navigate])
+  const fresh = arrivedFresh || freshId === id
 
   useEffect(() => {
     let live = true
@@ -48,13 +63,29 @@ export function NotePage(): React.JSX.Element {
     }
   }, [id])
 
-  if (loaded?.id !== id) return <div />
+  if (loaded?.id !== id) {
+    const entry = fresh && tree ? findNote(tree.notes, id) : null
+    if (!entry) return <div />
+    return (
+      <NoteView key={id} note={{ id, title: entry.title, markdown: '', deleted: false }} fresh />
+    )
+  }
   if (!loaded.note)
     return <div className="px-24 py-14 text-neutral-500">This note could not be found.</div>
-  return <NoteView key={id} note={loaded.note} />
+  // The page shown from what a new note is known to be stays as it is when the file agrees (it is
+  // empty). If it does not, the page starts again from the file, so nothing is ever hidden.
+  const same = fresh && loaded.note.markdown === ''
+  return <NoteView key={same ? id : `${id}:read`} note={loaded.note} fresh={same} />
 }
 
-function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
+function NoteView({
+  note,
+  fresh = false
+}: {
+  note: NoteContent
+  /** Just created: fade in, and put the cursor in the title. */
+  fresh?: boolean
+}): React.JSX.Element {
   const navigate = useNavigate()
   const tree = useVaultStore((s) => s.tree)
   const refresh = useVaultStore((s) => s.refresh)
@@ -66,8 +97,18 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const menuRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLInputElement>(null)
+  const [enter] = useState(fresh) // the first value, so the fade is not cut short when `fresh` goes
 
   useEffect(() => () => clearTimeout(noticeTimer.current), [])
+
+  // A new note starts in its title, selected, so typing names it. The page does not scroll to it.
+  useEffect(() => {
+    if (!fresh) return
+    titleRef.current?.focus({ preventScroll: true })
+    titleRef.current?.select()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // The ... menu closes on a click outside it or on Escape.
   useEffect(() => {
@@ -229,7 +270,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
 
   return (
     <div
-      className="flex min-h-full flex-col"
+      className={`flex min-h-full flex-col ${enter ? 'page-enter' : ''}`}
       style={{ paddingRight: comments.open ? COMMENTS_PANEL_WIDTH : 0 }}
     >
       <header className="sticky top-0 z-10 flex h-12 items-center justify-between gap-3 border-b border-neutral-100 bg-white/90 px-4 text-sm backdrop-blur min-[900px]:px-6">
@@ -357,6 +398,7 @@ function NoteView({ note }: { note: NoteContent }): React.JSX.Element {
 
       <article className="mx-auto w-full max-w-[880px] px-6 pb-48 pt-14 min-[900px]:px-24">
         <input
+          ref={titleRef}
           value={title}
           placeholder="Untitled"
           aria-label="Title"

@@ -18,6 +18,7 @@ import {
 import { BookmarkService, MAX_BOOKMARKS } from '../main/services/BookmarkService'
 import { DiagramService } from '../main/services/DiagramService'
 import { ExportService } from '../main/services/ExportService'
+import { ImportService } from '../main/services/ImportService'
 import { NoteService } from '../main/services/NoteService'
 import { ProjectService } from '../main/services/ProjectService'
 import { SearchService } from '../main/services/SearchService'
@@ -25,6 +26,7 @@ import { TrashService } from '../main/services/TrashService'
 import { VaultOperations } from '../main/services/VaultOperations'
 import { VaultService } from '../main/services/VaultService'
 import { buildZip } from '../main/services/pdfTree'
+import { planProjectPdf } from '../main/services/projectPdf'
 import { getFs, openBackend, type Dirent, type SandboxFs } from './fs'
 import type { FsBackend } from './idb'
 
@@ -41,6 +43,8 @@ export interface SandboxHooks {
   download(fileName: string, data: Uint8Array | string, mime: string): void
   /** Opens the browser's print dialog on the note, once it has finished drawing. */
   printNote(id: string): Promise<void>
+  /** The same for a project's diagrams (`/print-project`). */
+  printProject(id: string, includeChildren: boolean): Promise<void>
   info: AppInfo
 }
 
@@ -178,11 +182,23 @@ export async function createSandbox(options: SandboxOptions): Promise<Sandbox> {
         } catch {
           return { status: 'invalid', fileName: name }
         }
-      }
+      },
+      importMany: (tree) => new ImportService(vault, diagrams).importMany(tree)
     },
     project: {
       read: (id) => projects.read(requireId(id)),
-      update: (id, changes) => projects.update(requireId(id), changes)
+      update: (id, changes) => projects.update(requireId(id), changes),
+      pdfPlan: async (id, includeChildren) =>
+        planProjectPdf(vault.getIndex(), requireId(id), includeChildren === true),
+      exportPdf: async (id, includeChildren) => {
+        const projectId = requireId(id)
+        const children = includeChildren === true
+        if (planProjectPdf(vault.getIndex(), projectId, children).length === 0)
+          throw new Error('This project has no diagrams to export')
+        // The visitor saves from the browser's print dialog, so there is no file name to report.
+        await options.hooks.printProject(projectId, children)
+        return { status: 'canceled' }
+      }
     },
     bookmarks: {
       list: () => bookmarks.list(),

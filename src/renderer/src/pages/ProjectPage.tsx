@@ -2,12 +2,30 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ProjectContent } from '@shared/api'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { ExportDialog, type ExportOption } from '../components/ExportDialog'
 import { DiagramIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon } from '../components/Icons'
 import { MAX_DESCRIPTION, NewProjectDialog } from '../components/NewProjectDialog'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
 import { useItemActions } from '../hooks/useItemActions'
+import { isSandbox } from '../lib/sandbox'
 import { findProject } from '../lib/tree'
 import { useVaultStore } from '../store/vaultStore'
+
+type ProjectExport = 'all' | 'own'
+
+const PDF_ALL: ExportOption<ProjectExport> = {
+  format: 'all',
+  name: 'PDF with sub-projects',
+  detail: 'A page per diagram: the project, then each sub-project',
+  badge: 'PDF',
+  badgeClass: 'bg-red-50 text-red-700'
+}
+const PDF_OWN: ExportOption<ProjectExport> = {
+  ...PDF_ALL,
+  format: 'own',
+  name: 'PDF of this project only',
+  detail: 'A page per diagram directly in this project'
+}
 
 /** Quiet time after the last keystroke before the project is saved. */
 const AUTOSAVE_MS = 600
@@ -48,6 +66,8 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
   const [status, setStatus] = useState<'saved' | 'dirty' | 'error'>('saved')
   const [newSub, setNewSub] = useState(false)
   const [confirmTrash, setConfirmTrash] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
 
   const pending = useRef<{ name?: string; description?: string }>({})
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -90,6 +110,25 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
     await window.api.vault.trash(id)
     await refresh()
     navigate('/')
+  }
+
+  const runExport = async (scope: ProjectExport): Promise<void> => {
+    setExportOpen(false)
+    await flush()
+    setNotice({ text: 'Preparing the PDF...', error: false })
+    try {
+      const result = await window.api.project.exportPdf(id, scope === 'all')
+      setNotice(
+        result.status === 'saved' ? { text: `Exported ${result.fileName}`, error: false } : null
+      )
+    } catch (err) {
+      const nothing = err instanceof Error && /no diagrams/.test(err.message)
+      setNotice({
+        text: nothing ? 'This project has no diagrams to export' : 'Export failed',
+        error: true
+      })
+    }
+    setTimeout(() => setNotice((n) => (n?.text === 'Preparing the PDF...' ? n : null)), 5000)
   }
 
   const diagrams = node?.diagrams ?? []
@@ -177,6 +216,21 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
         >
           Duplicate
         </button>
+        <button
+          type="button"
+          onClick={() => setExportOpen(true)}
+          className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm hover:bg-neutral-50"
+        >
+          Export PDF
+        </button>
+        {notice && (
+          <span
+            role="status"
+            className={`self-center text-sm ${notice.error ? 'text-red-600' : 'text-neutral-500'}`}
+          >
+            {notice.text}
+          </span>
+        )}
       </div>
 
       <h2 className="mt-8 mb-3 text-sm font-semibold text-neutral-800">Inside this project</h2>
@@ -203,6 +257,26 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
         </ul>
       )}
 
+      {exportOpen && (
+        <ExportDialog<ProjectExport>
+          title={name.trim() || project.name}
+          options={
+            children.length > 0
+              ? [PDF_ALL, PDF_OWN]
+              : [
+                  {
+                    ...PDF_OWN,
+                    name: 'PDF',
+                    detail: isSandbox
+                      ? 'Opens your browser’s print dialog: choose Save as PDF'
+                      : 'A page per diagram'
+                  }
+                ]
+          }
+          onChoose={(scope) => void runExport(scope)}
+          onClose={() => setExportOpen(false)}
+        />
+      )}
       {newSub && <NewProjectDialog parentId={id} onClose={() => setNewSub(false)} />}
       {confirmTrash && (
         <ConfirmDialog

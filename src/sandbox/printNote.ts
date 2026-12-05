@@ -8,7 +8,18 @@ const POLL_MS = 100
  * `data-print-ready` (images, diagrams and link cards drawn) the browser's print dialog opens on
  * it. The visitor saves the PDF from there. Resolves when the dialog closes.
  */
-export async function printNote(noteId: string): Promise<void> {
+export function printNote(noteId: string): Promise<void> {
+  return printRoute(`/print/${encodeURIComponent(noteId)}`)
+}
+
+/** The same for a project's diagrams: one page each, in one print job. */
+export function printProject(projectId: string, includeChildren: boolean): Promise<void> {
+  return printRoute(
+    `/print-project/${encodeURIComponent(projectId)}/${includeChildren ? 'all' : 'own'}`
+  )
+}
+
+async function printRoute(route: string): Promise<void> {
   const frame = document.createElement('iframe')
   frame.setAttribute('aria-hidden', 'true')
   frame.tabIndex = -1
@@ -23,7 +34,7 @@ export async function printNote(noteId: string): Promise<void> {
     opacity: '0',
     pointerEvents: 'none'
   })
-  frame.src = `${location.href.split('#')[0]}#/print/${encodeURIComponent(noteId)}`
+  frame.src = `${location.href.split('#')[0]}#${route}`
   document.body.append(frame)
 
   try {

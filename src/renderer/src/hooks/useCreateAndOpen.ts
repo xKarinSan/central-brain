@@ -10,7 +10,8 @@ export function useCreateAndOpen(): (type: ItemType, parentId?: string) => Promi
   return useCallback(
     async (type, parentId) => {
       const id = await createItem(type, parentId)
-      navigate(`/${type}/${id}`)
+      // `fresh` lets the new page show at once, without waiting to read what it knows is empty.
+      navigate(`/${type}/${id}`, { state: { fresh: true } })
     },
     [createItem, navigate]
   )

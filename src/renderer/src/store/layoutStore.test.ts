@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyTheme,
+  clampSidebarWidth,
+  loadSidebarWidth,
+  saveSidebarWidth,
+  SIDEBAR_DEFAULT_WIDTH,
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
   isSidebarShortcut,
   loadSidebarOpen,
   loadTheme,
@@ -115,5 +121,36 @@ describe('isSidebarShortcut', () => {
     expect(isSidebarShortcut(key({ ctrlKey: true, shiftKey: true }))).toBe(false)
     expect(isSidebarShortcut(key({ ctrlKey: true, altKey: true }))).toBe(false)
     expect(isSidebarShortcut(key({ ctrlKey: true, key: '/' }))).toBe(false)
+  })
+})
+
+describe('sidebar width', () => {
+  it('stays between the minimum and twice the default', () => {
+    expect(clampSidebarWidth(10)).toBe(SIDEBAR_MIN_WIDTH)
+    expect(clampSidebarWidth(9999)).toBe(SIDEBAR_MAX_WIDTH)
+    expect(SIDEBAR_MAX_WIDTH).toBe(SIDEBAR_DEFAULT_WIDTH * 2)
+    expect(clampSidebarWidth(333.4)).toBe(333)
+  })
+
+  it('never takes more than half the window, but never goes under the minimum', () => {
+    expect(clampSidebarWidth(500, 800)).toBe(400)
+    expect(clampSidebarWidth(500, 300)).toBe(SIDEBAR_MIN_WIDTH)
+  })
+
+  it('falls back to the default for a value that is not a number', () => {
+    expect(clampSidebarWidth(NaN)).toBe(SIDEBAR_DEFAULT_WIDTH)
+    expect(loadSidebarWidth(storageWith(null))).toBe(SIDEBAR_DEFAULT_WIDTH)
+    expect(loadSidebarWidth(storageWith('wide'))).toBe(SIDEBAR_DEFAULT_WIDTH)
+  })
+
+  it('loads a saved width within the limits and round-trips through storage', () => {
+    expect(loadSidebarWidth(storageWith('9999'))).toBe(SIDEBAR_MAX_WIDTH)
+    const data = new Map<string, string>()
+    const storage = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v)
+    }
+    saveSidebarWidth(345, storage)
+    expect(loadSidebarWidth(storage)).toBe(345)
   })
 })

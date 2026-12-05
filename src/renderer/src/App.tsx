@@ -6,8 +6,9 @@ import { ArchivedPage } from './pages/ArchivedPage'
 import { HomePage } from './pages/HomePage'
 import { NotePage } from './pages/NotePage'
 import { PrintPage } from './pages/PrintPage'
+import { PrintProjectPage } from './pages/PrintProjectPage'
 import { ProjectPage } from './pages/ProjectPage'
-import { applyTheme, useLayoutStore } from './store/layoutStore'
+import { applyTheme, isPrintPath, useLayoutStore } from './store/layoutStore'
 
 // Excalidraw is large, so it is only loaded when a diagram is opened.
 const DiagramPage = lazy(() =>
@@ -16,7 +17,7 @@ const DiagramPage = lazy(() =>
 
 export default function App(): React.JSX.Element {
   const theme = useLayoutStore((s) => s.theme)
-  const isPrint = useLocation().pathname.startsWith('/print/')
+  const isPrint = isPrintPath(useLocation().pathname)
   useEffect(() => applyTheme(theme, isPrint), [theme, isPrint])
 
   return (
@@ -25,6 +26,7 @@ export default function App(): React.JSX.Element {
         <Routes>
           {/* the page a hidden window prints to PDF: no app chrome */}
           <Route path="print/:id" element={<PrintPage />} />
+          <Route path="print-project/:id/:scope" element={<PrintProjectPage />} />
           <Route element={<AppShell vaultPath={vaultPath} />}>
             <Route index element={<HomePage />} />
             <Route path="note/:id" element={<NotePage />} />

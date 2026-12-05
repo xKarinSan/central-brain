@@ -189,6 +189,49 @@ export type DiagramImportResult =
   | { status: 'canceled' }
   | { status: 'invalid'; fileName: string }
 
+/** The most `.excalidraw` files one batch import takes. */
+export const MAX_IMPORT_FILES = 200
+
+/** One `.excalidraw` file the renderer has read: its name and its text. */
+export interface DiagramImportFile {
+  name: string
+  json: string
+}
+
+/** A folder of `.excalidraw` files, which becomes a project named after it. */
+export interface DiagramImportFolder {
+  name: string
+  files: DiagramImportFile[]
+  /** Sub-folders, which become child projects. */
+  folders: DiagramImportFolder[]
+}
+
+/**
+ * What a batch import is given. A loose file gets a project of its own, named after it (as for a
+ * single import). A folder becomes a project with the same name and an empty description, its
+ * files keep their names, and its sub-folders become child projects.
+ */
+export interface DiagramImportTree {
+  files: DiagramImportFile[]
+  folders: DiagramImportFolder[]
+}
+
+/** The outcome of a batch import. */
+export interface DiagramImportManyResult {
+  imported: number
+  /** Files that could not be imported, with why. The rest were imported anyway. */
+  failed: { name: string; reason: string }[]
+  /** What to open: the diagram when one loose file came in, otherwise the first folder's project. */
+  open: { kind: 'diagram' | 'project'; id: string } | null
+}
+
+/** One page of a project's PDF: a diagram, and the projects it sits in (the exported project first). */
+export interface ProjectPdfPage {
+  diagramId: string
+  diagramName: string
+  projectPath: string[]
+}
+
 /** A diagram's scene file as text, plus its name. The renderer parses the scene. */
 export interface DiagramContent {
   id: string
@@ -252,8 +295,11 @@ export const IpcChannels = {
   diagramExport: 'diagram:export',
   diagramThumbnail: 'diagram:thumbnail',
   diagramImport: 'diagram:import',
+  diagramImportMany: 'diagram:import-many',
   projectRead: 'project:read',
   projectUpdate: 'project:update',
+  projectPdfPlan: 'project:pdf-plan',
+  projectExportPdf: 'project:export-pdf',
   vaultRevealInFolder: 'vault:revealInFolder',
   bookmarksList: 'bookmarks:list',
   bookmarksSet: 'bookmarks:set',
@@ -305,11 +351,23 @@ export interface Api {
      * the name does not end in `.excalidraw`, or the text is not an Excalidraw scene or is too large.
      */
     import(json: string, fileName: string): Promise<DiagramImportResult>
+    /**
+     * Imports several files, or folders of them, in one go. A file that cannot be imported is
+     * skipped and listed; the others still come in. At most MAX_IMPORT_FILES files.
+     */
+    importMany(tree: DiagramImportTree): Promise<DiagramImportManyResult>
   }
   project: {
     read(id: string): Promise<ProjectContent>
     /** Renames and/or sets the description. Omitted fields stay as they are. */
     update(id: string, changes: { name?: string; description?: string }): Promise<void>
+    /**
+     * The diagrams of a PDF of this project, in page order: its own, then those of each sub-project
+     * (when `includeChildren`). Diagrams and projects in the trash are left out.
+     */
+    pdfPlan(id: string, includeChildren: boolean): Promise<ProjectPdfPage[]>
+    /** Exports the project's diagrams as one PDF, a page each. Rejects when there is nothing to export. */
+    exportPdf(id: string, includeChildren: boolean): Promise<ExportResult>
   }
   bookmarks: {
     /** Bookmarked notes and diagrams in order. Items in the trash are left out. */

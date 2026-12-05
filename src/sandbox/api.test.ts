@@ -25,6 +25,7 @@ let api: Api
 const hooks = (): SandboxHooks => ({
   download: (fileName, data, mime) => void downloads.push({ fileName, data, mime }),
   printNote: async (id) => void printed.push(id),
+  printProject: async (id, children) => void printed.push(`${id}:${children ? 'all' : 'own'}`),
   info: { name: 'Central Brain', version: 'test', platform: 'linux' }
 })
 
@@ -160,6 +161,47 @@ describe('diagrams and projects', () => {
       status: 'invalid',
       fileName: 'x.png'
     })
+  })
+
+  it('imports a folder as nested projects, skipping a bad file', async () => {
+    const result = await api.diagram.importMany({
+      files: [],
+      folders: [
+        {
+          name: 'Designs',
+          files: [
+            { name: 'Login.excalidraw', json: SCENE },
+            { name: 'broken.excalidraw', json: 'nope' }
+          ],
+          folders: [{ name: 'Old', files: [{ name: 'v1.excalidraw', json: SCENE }], folders: [] }]
+        }
+      ]
+    })
+    expect(result.imported).toBe(2)
+    expect(result.failed.map((f) => f.name)).toEqual(['broken.excalidraw'])
+    expect(result.open?.kind).toBe('project')
+    const tree = await api.vault.getTree()
+    const designs = tree.projects.find((p) => p.title === 'Designs')
+    expect(designs?.diagrams.map((d) => d.title)).toEqual(['Login'])
+    expect(designs?.children.map((c) => c.title)).toEqual(['Old'])
+  })
+
+  it('plans a project PDF and prints it through the browser, or refuses when empty', async () => {
+    const project = await api.vault.create('project')
+    const sub = await api.vault.create('project', project)
+    await expect(api.project.exportPdf(project, true)).rejects.toThrow(/no diagrams/)
+    const own = await api.vault.create('diagram', project)
+    const inSub = await api.vault.create('diagram', sub)
+    await api.diagram.save(own, SCENE, 'Own')
+    await api.diagram.save(inSub, SCENE, 'Inner')
+
+    expect((await api.project.pdfPlan(project, true)).map((p) => p.diagramName)).toEqual([
+      'Own',
+      'Inner'
+    ])
+    expect((await api.project.pdfPlan(project, false)).map((p) => p.diagramName)).toEqual(['Own'])
+    expect(await api.project.exportPdf(project, true)).toEqual({ status: 'canceled' })
+    expect(printed).toContain(`${project}:all`)
   })
 
   it('edits a project and moves a diagram between projects', async () => {

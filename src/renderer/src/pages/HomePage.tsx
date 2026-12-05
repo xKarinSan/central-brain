@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import type { HomeData, RecentDiagram, RecentNote } from '@shared/api'
 import { DiagramIcon, FileIcon, UploadIcon } from '../components/Icons'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
-import { useImportDiagram } from '../hooks/useImportDiagram'
+import { ImportDiagramMenu } from '../components/ImportDiagramMenu'
 import { relativeTime } from '../lib/relativeTime'
 import { useVaultStore } from '../store/vaultStore'
 
@@ -141,7 +141,6 @@ export function HomePage(): React.JSX.Element {
   const tree = useVaultStore((s) => s.tree)
   const [home, setHome] = useState<HomeData | null>(null)
   const createAndOpen = useCreateAndOpen()
-  const importDiagram = useImportDiagram()
 
   // Refetch whenever the tree changes (create, trash, restore) so the lists stay current.
   useEffect(() => {
@@ -191,13 +190,12 @@ export function HomePage(): React.JSX.Element {
       <Section
         title="Recent diagrams"
         action={
-          <button
-            type="button"
-            onClick={() => importDiagram()}
+          <ImportDiagramMenu
+            label="Import Excalidraw files or a folder"
             className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-100"
           >
-            <UploadIcon /> Import Excalidraw file
-          </button>
+            <UploadIcon /> Import Excalidraw files
+          </ImportDiagramMenu>
         }
       >
         {home && home.recentDiagrams.length === 0 ? (

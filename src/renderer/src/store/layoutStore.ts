@@ -22,6 +22,45 @@ export function saveSidebarOpen(open: boolean, storage?: WritableStorage): void 
   }
 }
 
+export const SIDEBAR_DEFAULT_WIDTH = 260
+export const SIDEBAR_MIN_WIDTH = 200
+/** Twice the default width. */
+export const SIDEBAR_MAX_WIDTH = 520
+const WIDTH_KEY = 'central-brain.sidebarWidth'
+
+/**
+ * Keeps a sidebar width between the minimum and the maximum, and never more than half the window
+ * (when the window width is given), so the page next to it stays usable. Not a number: the default.
+ */
+export function clampSidebarWidth(width: number, windowWidth?: number): number {
+  if (!Number.isFinite(width)) return SIDEBAR_DEFAULT_WIDTH
+  const max = windowWidth
+    ? Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, Math.floor(windowWidth / 2)))
+    : SIDEBAR_MAX_WIDTH
+  return Math.round(Math.min(max, Math.max(SIDEBAR_MIN_WIDTH, width)))
+}
+
+/** The saved sidebar width, or the default when there is none or it is not a number. */
+export function loadSidebarWidth(storage?: ReadableStorage): number {
+  try {
+    const raw = (storage ?? window.localStorage).getItem(WIDTH_KEY)
+    return raw === null ? SIDEBAR_DEFAULT_WIDTH : clampSidebarWidth(Number(raw))
+  } catch {
+    return SIDEBAR_DEFAULT_WIDTH // no storage (private mode, tests): the default
+  }
+}
+
+export function saveSidebarWidth(width: number, storage?: WritableStorage): void {
+  try {
+    ;(storage ?? window.localStorage).setItem(WIDTH_KEY, String(width))
+  } catch {
+    // not remembered; the width still applies for this session
+  }
+}
+
+/** Whether a route (`/print/<id>`, or the same after a `#`) is a page that gets printed to PDF. */
+export const isPrintPath = (path: string): boolean => /^#?\/print(-project)?\//.test(path)
+
 export type Theme = 'dark' | 'light'
 
 const THEME_KEY = 'central-brain.theme'
@@ -54,6 +93,13 @@ export function applyTheme(theme: Theme, isPrint: boolean, root?: HTMLElement): 
 interface LayoutState {
   sidebarOpen: boolean
   toggleSidebar: () => void
+  /** The open sidebar's width in pixels. Remembered across restarts. */
+  sidebarWidth: number
+  /** Sets the width (kept within its limits) without saving it; a drag saves once, at its end. */
+  setSidebarWidth: (width: number) => void
+  /** Saves the current width. */
+  commitSidebarWidth: () => void
+  resetSidebarWidth: () => void
   theme: Theme
   toggleTheme: () => void
   /** Whether the search dialog is open. Not remembered across restarts. */
@@ -69,12 +115,19 @@ export const useLayoutStore = create<LayoutState>()((set, get) => ({
     saveSidebarOpen(open)
     set({ sidebarOpen: open })
   },
+  sidebarWidth: loadSidebarWidth(),
+  setSidebarWidth: (width) => set({ sidebarWidth: clampSidebarWidth(width) }),
+  commitSidebarWidth: () => saveSidebarWidth(get().sidebarWidth),
+  resetSidebarWidth: () => {
+    saveSidebarWidth(SIDEBAR_DEFAULT_WIDTH)
+    set({ sidebarWidth: SIDEBAR_DEFAULT_WIDTH })
+  },
   theme: loadTheme(),
   toggleTheme: () => {
     const theme: Theme = get().theme === 'dark' ? 'light' : 'dark'
     saveTheme(theme)
     // Before the re-render, so anything that reads the page's mode while rendering sees the new one.
-    applyTheme(theme, window.location.hash.startsWith('#/print/'))
+    applyTheme(theme, isPrintPath(window.location.hash))
     set({ theme })
   },
   searchOpen: false,

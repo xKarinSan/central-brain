@@ -6,6 +6,8 @@ interface VaultState {
   tree: VaultTree | null
   /** Bookmarked note and diagram ids in order, trashed items left out. */
   bookmarks: string[]
+  /** The id of the item made a moment ago, so its sidebar row can fade in. Cleared after a second. */
+  justCreated: string | null
   /** Expanded note ids in the sidebar. Collapsed by default. */
   expanded: Record<string, boolean>
   refresh: () => Promise<void>
@@ -25,6 +27,7 @@ interface VaultState {
 export const useVaultStore = create<VaultState>()((set, get) => ({
   tree: null,
   bookmarks: [],
+  justCreated: null,
   expanded: {},
 
   refresh: async () => {
@@ -49,6 +52,8 @@ export const useVaultStore = create<VaultState>()((set, get) => ({
 
   createItem: async (type, parentId) => {
     const id = await window.api.vault.create(type, parentId)
+    set({ justCreated: id }) // before the refresh, which is what adds the row
+    setTimeout(() => set((s) => (s.justCreated === id ? { justCreated: null } : s)), 1000)
     await get().refresh()
     if (parentId) get().reveal(id)
     return id

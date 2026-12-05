@@ -8,7 +8,7 @@ import { createSandbox } from './api'
 import { downloadFile } from './download'
 import { createMemoryBackend, openIdbBackend, type FsBackend } from './idb'
 import { installImageResolver } from './images'
-import { printNote } from './printNote'
+import { printNote, printProject } from './printNote'
 import { seedVault } from './seed'
 import { startTabSync } from './tabs'
 
@@ -37,6 +37,7 @@ async function boot(): Promise<void> {
     hooks: {
       download: downloadFile,
       printNote,
+      printProject,
       info: { name: 'Central Brain', version: __APP_VERSION__, platform: platform() }
     }
   })

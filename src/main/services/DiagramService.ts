@@ -85,16 +85,17 @@ export class DiagramService {
   /**
    * Creates a diagram from an Excalidraw scene file's text (an export from excalidraw.com or from
    * this app). The scene is stored as is, under a fresh id, named after the file. Throws when the
-   * text is not an Excalidraw scene or is too large; nothing is written then.
+   * text is not an Excalidraw scene or is too large; nothing is written then. Into `projectId`
+   * when given, otherwise into a project of its own.
    */
-  async importScene(json: string, fileName: string): Promise<string> {
+  async importScene(json: string, fileName: string, projectId?: string | null): Promise<string> {
     if (json.length > MAX_SCENE_BYTES) throw new Error('The file is too large to import')
     if (!isExcalidrawScene(json)) throw new Error('Not an Excalidraw scene')
     const name = fileName
       .replace(/\.excalidraw$/i, '')
       .trim()
       .slice(0, 120)
-    const id = await this.vault.createItem('diagram')
+    const id = await this.vault.createItem('diagram', projectId)
     await this.save(id, json, name || undefined, null)
     return id
   }

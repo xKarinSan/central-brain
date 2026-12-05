@@ -4,16 +4,20 @@ import { basename, extname } from 'path'
 import {
   IpcChannels,
   type DiagramExportFormat,
+  type DiagramImportManyResult,
   type DiagramImportResult,
+  type DiagramImportTree,
   type ExportFormat,
   type ExportResult
 } from '../../shared/api'
 import type { DiagramService } from '../services/DiagramService'
+import { ImportService } from '../services/ImportService'
 import { ExportService } from '../services/ExportService'
 import type { NoteService } from '../services/NoteService'
 import type { VaultService } from '../services/VaultService'
 import { buildZip, planPdfTree } from '../services/pdfTree'
-import { renderNotePdf } from './pdf'
+import { renderNotePdf, renderProjectPdf } from './pdf'
+import { planProjectPdf } from '../services/projectPdf'
 
 interface Open {
   vault: VaultService
@@ -154,6 +158,53 @@ export function registerExportIpc(getOpen: () => Open | null): void {
       } catch {
         return { status: 'invalid', fileName: name }
       }
+    }
+  )
+
+  ipcMain.handle(
+    IpcChannels.diagramImportMany,
+    (_event, tree: unknown): Promise<DiagramImportManyResult> => {
+      const { vault, diagrams } = open()
+      return new ImportService(vault, diagrams).importMany(tree as DiagramImportTree)
+    }
+  )
+
+  ipcMain.handle(IpcChannels.projectPdfPlan, (_event, id: unknown, includeChildren: unknown) => {
+    const { vault } = open()
+    return planProjectPdf(vault.getIndex(), requireId(id), includeChildren === true)
+  })
+
+  ipcMain.handle(
+    IpcChannels.projectExportPdf,
+    async (event, id: unknown, includeChildren: unknown): Promise<ExportResult> => {
+      const projectId = requireId(id)
+      const children = includeChildren === true
+      const { vault } = open()
+      const project = vault.getIndex()[projectId]
+      if (!project || project.type !== 'project') throw new Error(`Unknown project: ${projectId}`)
+      if (planProjectPdf(vault.getIndex(), projectId, children).length === 0)
+        throw new Error('This project has no diagrams to export')
+
+      const options = {
+        title: 'Export',
+        defaultPath: `${project.title.replace(UNSAFE_FILE_CHARS, '-').trim() || 'project'}.pdf`,
+        filters: [{ name: 'PDF', extensions: ['pdf'] }]
+      }
+      // The PDF is finished before the Save As dialog opens, so choosing a place only has to write
+      // the file. The page shows "Preparing the PDF..." until then. When the dialog is canceled the
+      // PDF is thrown away.
+      const pdf = await renderProjectPdf(projectId, children)
+      const parent = BrowserWindow.fromWebContents(event.sender)
+      const choice = parent
+        ? await dialog.showSaveDialog(parent, options)
+        : await dialog.showSaveDialog(options)
+      if (choice.canceled || !choice.filePath) return { status: 'canceled' }
+      const path =
+        extname(choice.filePath).toLowerCase() === '.pdf'
+          ? choice.filePath
+          : `${choice.filePath}.pdf`
+      await writeFile(path, pdf)
+      return { status: 'saved', fileName: basename(path) }
     }
   )
 

@@ -20,11 +20,16 @@ const api: Api = {
       ipcRenderer.invoke(IpcChannels.diagramSave, id, json, name, thumbnail),
     export: (id, format, png) => ipcRenderer.invoke(IpcChannels.diagramExport, id, format, png),
     thumbnail: (id) => ipcRenderer.invoke(IpcChannels.diagramThumbnail, id),
-    import: (json, fileName) => ipcRenderer.invoke(IpcChannels.diagramImport, json, fileName)
+    import: (json, fileName) => ipcRenderer.invoke(IpcChannels.diagramImport, json, fileName),
+    importMany: (tree) => ipcRenderer.invoke(IpcChannels.diagramImportMany, tree)
   },
   project: {
     read: (id) => ipcRenderer.invoke(IpcChannels.projectRead, id),
-    update: (id, changes) => ipcRenderer.invoke(IpcChannels.projectUpdate, id, changes)
+    update: (id, changes) => ipcRenderer.invoke(IpcChannels.projectUpdate, id, changes),
+    pdfPlan: (id, includeChildren) =>
+      ipcRenderer.invoke(IpcChannels.projectPdfPlan, id, includeChildren),
+    exportPdf: (id, includeChildren) =>
+      ipcRenderer.invoke(IpcChannels.projectExportPdf, id, includeChildren)
   },
   bookmarks: {
     list: () => ipcRenderer.invoke(IpcChannels.bookmarksList),

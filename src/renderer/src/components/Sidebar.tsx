@@ -6,12 +6,13 @@ import { NewProjectDialog } from './NewProjectDialog'
 import { RowMenu } from './RowMenu'
 import { dragProps, useDropTarget } from '../hooks/useDragMove'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
-import { useImportDiagram } from '../hooks/useImportDiagram'
+import { ImportDiagramMenu } from './ImportDiagramMenu'
 import { moveBookmark, resolveBookmarks } from '../lib/bookmarks'
 import type { DropTarget } from '../lib/move'
 import { isSandbox } from '../lib/sandbox'
 import { SidebarFeedbackButton } from './SandboxBanner'
-import { useLayoutStore } from '../store/layoutStore'
+import { SidebarResizeHandle } from './SidebarResizeHandle'
+import { clampSidebarWidth, useLayoutStore } from '../store/layoutStore'
 import { useVaultStore } from '../store/vaultStore'
 import {
   AppLogo,
@@ -43,7 +44,7 @@ function SectionHeader({
   label,
   onAdd,
   addLabel,
-  onImport,
+  showImport,
   importLabel,
   onAddProject,
   addProjectLabel,
@@ -52,7 +53,8 @@ function SectionHeader({
   label: string
   onAdd: () => void
   addLabel: string
-  onImport?: () => void
+  /** Shows the import button (files or a folder). */
+  showImport?: boolean
   importLabel?: string
   onAddProject?: () => void
   addProjectLabel?: string
@@ -67,16 +69,13 @@ function SectionHeader({
     >
       <span className="text-xs font-medium text-neutral-500">{label}</span>
       <span className="flex items-center gap-0.5">
-        {onImport && (
-          <button
-            type="button"
-            onClick={onImport}
-            aria-label={importLabel}
-            title={importLabel}
+        {showImport && (
+          <ImportDiagramMenu
+            label={importLabel ?? 'Import'}
             className="rounded p-0.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
           >
             <UploadIcon />
-          </button>
+          </ImportDiagramMenu>
         )}
         {onAddProject && (
           <button
@@ -216,10 +215,11 @@ function NoteRow({ node, depth }: { node: NoteNode; depth: number }): React.JSX.
   const toggle = useVaultStore((s) => s.toggleExpanded)
   const hasChildren = node.children.length > 0
   const drop = useDropTarget({ kind: 'note', id: node.id })
+  const fresh = useVaultStore((s) => s.justCreated === node.id)
   return (
     <li>
       <div
-        className={`group relative flex items-center ${drop.over ? dropRing : ''}`}
+        className={`group relative flex items-center ${drop.over ? dropRing : ''} ${fresh ? 'row-enter' : ''}`}
         style={{ paddingLeft: depth * 14 }}
         {...dragProps({ id: node.id, kind: 'note' })}
         {...drop.props}
@@ -354,7 +354,6 @@ function ThemeToggle({ className }: { className: string }): React.JSX.Element {
 
 export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element {
   const add = useCreateAndOpen()
-  const importDiagram = useImportDiagram()
   const tree = useVaultStore((s) => s.tree)
   const reveal = useVaultStore((s) => s.reveal)
   const revealProjects = useVaultStore((s) => s.revealProjects)
@@ -365,6 +364,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   const open = useLayoutStore((s) => s.sidebarOpen)
   const toggleSidebar = useLayoutStore((s) => s.toggleSidebar)
   const setSearchOpen = useLayoutStore((s) => s.setSearchOpen)
+  const sidebarWidth = useLayoutStore((s) => s.sidebarWidth)
 
   // Keep the open note visible: expand its ancestors when the route or the tree changes.
   useEffect(() => {
@@ -410,7 +410,11 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
 
   return (
     <MoveDialogProvider>
-      <aside className="flex h-full w-[200px] shrink-0 min-[700px]:w-[260px] flex-col border-r border-neutral-200 bg-neutral-50">
+      <aside
+        style={{ width: clampSidebarWidth(sidebarWidth, window.innerWidth) }}
+        className="relative flex h-full shrink-0 flex-col border-r border-neutral-200 bg-neutral-50"
+      >
+        <SidebarResizeHandle />
         <header className="flex items-center gap-2.5 px-4 pt-4 pb-2">
           <AppLogo className="shrink-0" />
           <div className="min-w-0 flex-1 leading-tight">
@@ -470,8 +474,8 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
               label="Diagrams"
               onAdd={() => add('diagram')}
               addLabel="New diagram"
-              onImport={() => importDiagram()}
-              importLabel="Import Excalidraw file"
+              showImport
+              importLabel="Import Excalidraw files or a folder"
               onAddProject={() => setNewProject(true)}
               addProjectLabel="New project"
               dropTarget={{ kind: 'projects-root' }}
