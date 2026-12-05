@@ -10,6 +10,7 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 4. [04-ui-feedback.md](complete/04-ui-feedback.md): fixes and additions from the 29/1/2026 UI feedback
 5. [05-diagram-gaps.md](complete/05-diagram-gaps.md): gaps found using diagrams (30/11/2026): styles, shapes, projects, move and duplicate, mass PDF export (zip)
 6. [06-web-sandbox.md](06-web-sandbox.md): a browser version on GitHub Pages for end-user feedback: the real services on an IndexedDB filesystem shim, a seeded demo vault, feedback through a GitHub issue form (built; first deploy pending)
+7. [07-feedback-5-12.md](executing/07-feedback-5-12.md): built, not yet committed, from the 5/12/2026 feedback: multi-file and folder diagram import, resizable sidebar, smoother new-page transition, project PDF export, code block key commands, marker spacing for all blocks, indenting any block
 
 ## Stack (decided)
 

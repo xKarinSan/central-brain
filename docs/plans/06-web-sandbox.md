@@ -110,6 +110,16 @@ Steps 1 to 4 build the engine; 5 to 8 the user-facing parts; 9 and 10 ship it.
 
 Chrome, driven by a script (not committed), against the built page served under `/central-brain/`: the seed loads; an edit survives a reload; the note image loads from a `blob:` URL; Mermaid renders; search finds diagram words; the Excalidraw canvas loads with its font; Markdown export downloads (a zip, since the note has an image); a second tab sees a note made in the first; the feedback link carries only version, browser and page kind; Reset restores the seed; the print page reaches `data-print-ready` in a hidden frame. Not checked: the native print dialog itself, Firefox and Safari, and the deployed site.
 
+## Changes since (plan 07, 5/12/2026)
+
+Plan 07 added API calls and a print route. Each is mirrored in the sandbox, so the table in step 3 is now missing these rows:
+
+- `diagram.importMany`: calls `ImportService` on the shim (folders become projects). Folder picking uses `<input webkitdirectory>`.
+- `project.pdfPlan` and `project.exportPdf`: the plan comes from `planProjectPdf`; the export calls `SandboxHooks.printProject(id, includeChildren)`, which opens `#/print-project/<id>/<all|own>` in a hidden frame and then the browser's print dialog (`printNote.ts` now exports `printNote` and `printProject`). Like notes, it reports "canceled", since the visitor saves from the dialog.
+- The Api is now 34 calls, not 31 (the "31 calls" figure above was true when written).
+- The seed vault now has a `Sketches` sub-project (two diagrams) and a three-level list, so the project PDF and nesting can be tried on a first visit. `seed.test.ts` and the hooks in `api.test.ts` were updated for `printProject`.
+- Not yet checked in a real browser: the folder picker, the project print dialog (Chrome honours the per-page `@page` sizes; other browsers may not), and the timing of the new-page flow on IndexedDB.
+
 ## Layout
 
 New folder `src/sandbox/` (named so it is not confused with the renderer's existing `tsconfig.web.json`):
