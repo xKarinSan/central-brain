@@ -226,11 +226,23 @@ body {
   background: rgba(250, 204, 21, 0.35);
   border-bottom-style: dashed;
 }
+/* The children of a block (see BlockIndent.ts): one level in, with the same room around each block
+   as at the top of the page. */
+.note-editor [data-indent] {
+  padding-left: 1.5em;
+}
+.note-editor [data-indent] > * {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.note-editor [data-indent] > * + * {
+  margin-top: 0.3em;
+}
 /* Toggle (collapsible) block: a button, then the title and the content. The content is hidden
    until the toggle is open. */
 .note-editor [data-type='details'] {
   display: flex;
-  gap: 2px;
+  gap: calc(var(--block-marker-gap) - 0.4em);
 }
 .note-editor [data-type='details'] > button {
   display: flex;
@@ -245,7 +257,7 @@ body {
   cursor: pointer;
 }
 .note-editor [data-type='details'] > button::before {
-  content: 'B8';
+  content: '\25B8';
   display: inline-block;
   transition: transform 0.15s;
 }
@@ -290,18 +302,35 @@ body {
   font-weight: 600;
   margin-top: 1em;
 }
+/* Lists draw their own markers so the gap between a marker and its text can be set. A browser's
+   outside marker has a fixed gap. The text keeps the same left edge as before (1.5em per level);
+   the marker sits in a column that ends --block-marker-gap before the text. A long number such as
+   "100." grows to the left, into the parent's indent, rather than into the text. */
+.note-editor {
+  --block-marker-gap: 0.6em;
+}
 .note-editor ul,
 .note-editor ol {
   padding-left: 1.5em;
+  list-style: none;
 }
-.note-editor ul {
-  list-style: disc;
+.note-editor li {
+  position: relative;
 }
-.note-editor ul ul {
-  list-style: circle;
+.note-editor li::before {
+  position: absolute;
+  top: 0;
+  right: calc(100% + var(--block-marker-gap));
+  white-space: nowrap;
 }
-.note-editor ol {
-  list-style: decimal;
+.note-editor ul > li::before {
+  content: '\2022';
+}
+.note-editor ul ul > li::before {
+  content: '\25E6';
+}
+.note-editor ol > li::before {
+  content: counter(list-item) '.';
 }
 .note-editor li > p {
   margin: 0;
@@ -487,6 +516,11 @@ body {
 }
 
 /* Block handle: the grip beside the hovered block, and the look of a selected block */
+/* The grip is placed against the block's left edge; this padding is the gap between them, the same
+   for every block type. It is on the wrapper, so the pointer can cross the gap without losing the grip. */
+.drag-handle {
+  padding-right: 8px;
+}
 .block-handle {
   display: flex;
   width: 22px;
@@ -554,4 +588,51 @@ body {
   min-width: 2px;
   outline: 1px dashed rgba(99, 102, 241, 0.45) !important;
   outline-offset: 2px;
+}
+
+/* A project's PDF (PrintProjectPage): one diagram to a page. Each diagram's own page rule (its size
+   and orientation) is written by the page itself; this one is for a diagram that could not be drawn. */
+@page project-portrait {
+  size: A4 portrait;
+  margin: 0.6in;
+}
+.project-print-portrait {
+  page: project-portrait;
+}
+.project-print-page {
+  break-after: page;
+}
+.project-print-page:last-child {
+  break-after: auto;
+}
+.project-print-diagram {
+  display: block;
+  /* Always the page's whole width inside its margins, whatever the diagram's size or shape. */
+  width: 100%;
+  height: auto;
+}
+
+/* A page or a sidebar row that was just made fades in, so it does not pop in. Off for people who
+   ask their system for less motion. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: page-enter 150ms ease-out;
+}
+.row-enter {
+  animation: page-enter 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .row-enter {
+    animation: none;
+  }
 }

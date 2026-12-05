@@ -17,6 +17,9 @@ import { LinkPreviewNode } from './LinkPreviewNode'
 import { ImageNode } from './ImageNode'
 import { PasteLinkCard } from './PasteLinkCard'
 import { SlashCommand } from './SlashCommand'
+import { BlockTypeKeys } from './BlockTypeKeys'
+import { BlockIndent, BlockIndentKeys } from './BlockIndent'
+import { KeepScrollOnTab, KeepTabInEditor } from './KeepTabInEditor'
 import { TableOfContents } from './TableOfContents'
 import { TableOfContentsNode } from './TableOfContentsNode'
 import { tableExtensions } from './TableNodes'
@@ -45,6 +48,11 @@ export function baseExtensions(
     }),
     Highlight,
     Arrows,
+    BlockIndent,
+    BlockTypeKeys,
+    BlockIndentKeys,
+    KeepTabInEditor,
+    KeepScrollOnTab,
     ...toggleExtensions,
     ...tableExtensions(),
     Markdown.configure({
