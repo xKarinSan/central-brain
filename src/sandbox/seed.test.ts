@@ -8,6 +8,7 @@ import { seedVault } from './seed'
 const hooks = {
   download: () => {},
   printNote: async () => {},
+  printProject: async () => {},
   info: { name: 'Central Brain', version: 'test', platform: 'linux' as const }
 }
 
@@ -23,6 +24,11 @@ describe('the demo vault', () => {
     expect(tree.notes[0].children.map((n) => n.title)).toEqual(['How your notes are stored'])
     expect(tree.projects.map((p) => p.title)).toEqual(['Getting started'])
     expect(tree.projects[0].diagrams.map((d) => d.title)).toEqual(['Welcome flow'])
+    expect(tree.projects[0].children.map((p) => p.title)).toEqual(['Sketches'])
+    expect(tree.projects[0].children[0].diagrams.map((d) => d.title).sort()).toEqual([
+      'Note lifecycle',
+      'Request path'
+    ])
     expect(tree.archivedCount).toBe(0)
   })
 
@@ -48,7 +54,7 @@ describe('the demo vault', () => {
 
   it('has a valid Excalidraw scene with arrows bound to pivots, and a thumbnail', async () => {
     const { api } = await opened()
-    const [diagram] = (await api.vault.getTree()).diagrams
+    const [diagram] = (await api.vault.getTree()).diagrams.filter((d) => d.title === 'Welcome flow')
     const scene = JSON.parse((await api.diagram.read(diagram.id)).json)
     expect(scene.type).toBe('excalidraw')
     const arrows = scene.elements.filter((e: { type: string }) => e.type === 'arrow')
@@ -61,6 +67,27 @@ describe('the demo vault', () => {
       scene.elements.some((e: { backgroundColor: string }) => e.backgroundColor === '#fff3a3')
     ).toBe(true)
     expect(await api.diagram.thumbnail(diagram.id)).toContain('<svg')
+  })
+
+  it('plans a project PDF with one page per diagram, sub-project last', async () => {
+    const { api } = await opened()
+    const [project] = (await api.vault.getTree()).projects
+    const pages = await api.project.pdfPlan(project.id, true)
+    expect(pages.map((p) => p.diagramName)).toEqual([
+      'Welcome flow',
+      'Note lifecycle',
+      'Request path'
+    ])
+    expect(pages[1].projectPath).toEqual(['Getting started', 'Sketches'])
+    expect(await api.project.pdfPlan(project.id, false)).toHaveLength(1)
+  })
+
+  it('shows a code block and a three-level list in the welcome note', async () => {
+    const { api } = await opened()
+    const [welcome] = (await api.vault.getTree()).notes
+    const { markdown } = await api.note.read(welcome.id)
+    expect(markdown).toContain('```ts')
+    expect(markdown).toContain('    - Quick thoughts')
   })
 
   it('is found by search, in the notes and in the diagram words', async () => {
@@ -76,7 +103,7 @@ describe('the demo vault', () => {
     const { api } = await opened()
     const home = await api.vault.getHome()
     expect(home.recentNotes.length).toBeGreaterThan(0)
-    expect(home.recentDiagrams).toHaveLength(1)
+    expect(home.recentDiagrams.length).toBeGreaterThan(0)
     const age = Date.now() - Date.parse(home.recentNotes[0].lastUpdatedAt)
     expect(age).toBeLessThan(60_000)
   })

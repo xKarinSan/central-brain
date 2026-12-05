@@ -25,6 +25,7 @@ flowchart LR
 <details><summary>What else can I try?</summary>
 
 - Open **Welcome flow** under Diagrams: a diagram whose arrows stay on the same spot of each shape.
+- Open the **Getting started** project and choose **Export PDF**: one page per diagram, sub-project included.
 - Press Ctrl+K to search every note and diagram.
 - Star this page to bookmark it, and drag the bookmarks to reorder them.
 - Move a page to the trash, then restore it from Archived.
@@ -33,6 +34,15 @@ flowchart LR
 </details>
 
 ## Code and images
+
+Press Tab inside a code block to indent, Ctrl+/ to comment a line. Tab on any other block nests it under the block above:
+
+- Capture
+  - Notes
+    - Quick thoughts
+    - Meeting notes
+  - Diagrams
+- Organise
 
 ```ts
 const greet = (name: string): string => `Hello, ${name}!`

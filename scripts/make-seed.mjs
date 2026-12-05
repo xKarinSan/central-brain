@@ -11,6 +11,11 @@ const WELCOME = 'a1c9f3d2-5b7e-4c1a-9d2e-0b6f8e4a1001'
 const STORAGE = 'a1c9f3d2-5b7e-4c1a-9d2e-0b6f8e4a1002'
 const PROJECT = 'b2d0a4e3-6c8f-4d2b-8e3f-1c7a9f5b2001'
 const DIAGRAM = 'c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001'
+const CHILD = 'b2d0a4e3-6c8f-4d2b-8e3f-1c7a9f5b2002'
+const EXTRA = [
+  ['c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3002', 'Request path', ['Browser', 'Server', 'Database']],
+  ['c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3003', 'Note lifecycle', ['Draft', 'Review', 'Done', 'Archive']]
+]
 const IMAGE = 'd4f2c6a5-8eab-4f4d-a051-3e9cbc7d4001.svg'
 
 const write = (path, text) => {
@@ -53,6 +58,7 @@ flowchart LR
 <details><summary>What else can I try?</summary>
 
 - Open **Welcome flow** under Diagrams: a diagram whose arrows stay on the same spot of each shape.
+- Open the **Getting started** project and choose **Export PDF**: one page per diagram, sub-project included.
 - Press Ctrl+K to search every note and diagram.
 - Star this page to bookmark it, and drag the bookmarks to reorder them.
 - Move a page to the trash, then restore it from Archived.
@@ -61,6 +67,15 @@ flowchart LR
 </details>
 
 ## Code and images
+
+Press Tab inside a code block to indent, Ctrl+/ to comment a line. Tab on any other block nests it under the block above:
+
+- Capture
+  - Notes
+    - Quick thoughts
+    - Meeting notes
+  - Diagrams
+- Organise
 
 \`\`\`ts
 const greet = (name: string): string => \`Hello, \${name}!\`
@@ -287,6 +302,76 @@ ${[0, 1]
 </svg>
 `
 write(`diagrams/${DIAGRAM}/thumbnail.svg`, thumb)
+
+// A sub-project with two more diagrams, so the project PDF has several pages and a nested project.
+for (const [id, name, labels] of EXTRA) {
+  const els = []
+  const bs = labels.map((label, i) => {
+    const box = base('rectangle', i * (W + GAP), 0, W, H, {
+      backgroundColor: fills[i % fills.length],
+      roundness: { type: 3 }
+    })
+    const t = text(label, box.x + (W - label.length * 22 * 0.55) / 2, box.y + (H - 27.5) / 2, 22, {
+      containerId: box.id
+    })
+    box.boundElements.push({ id: t.id, type: 'text' })
+    return { box, t }
+  })
+  const arrs = bs.slice(0, -1).map(({ box: from }, i) => {
+    const to = bs[i + 1].box
+    const arrow = base('arrow', from.x + W, from.y + H / 2, GAP, 0, {
+      points: [
+        [0, 0],
+        [GAP, 0]
+      ],
+      lastCommittedPoint: null,
+      startBinding: { elementId: from.id, focus: 0, gap: 1, fixedPoint: [1, 0.5] },
+      endBinding: { elementId: to.id, focus: 0, gap: 1, fixedPoint: [0, 0.5] },
+      startArrowhead: null,
+      endArrowhead: 'arrow',
+      elbowed: false,
+      roundness: { type: 2 }
+    })
+    from.boundElements.push({ id: arrow.id, type: 'arrow' })
+    to.boundElements.push({ id: arrow.id, type: 'arrow' })
+    return arrow
+  })
+  for (const { box, t } of bs) els.push(box, t)
+  els.push(...arrs)
+  write(
+    `diagrams/${id}/main.excalidraw`,
+    JSON.stringify(
+      {
+        type: 'excalidraw',
+        version: 2,
+        source: 'central-brain',
+        elements: els,
+        appState: { viewBackgroundColor: '#ffffff' },
+        files: {}
+      },
+      null,
+      2
+    ) + '\n'
+  )
+  write(
+    `diagrams/${id}/metadata.json`,
+    JSON.stringify({ name, isDeleted: false, deletedDate: null, projectId: CHILD }, null, 2) + '\n'
+  )
+}
+write(
+  `projects/${CHILD}/metadata.json`,
+  JSON.stringify(
+    {
+      name: 'Sketches',
+      description: 'A project inside a project.',
+      parent: PROJECT,
+      isDeleted: false,
+      deletedDate: null
+    },
+    null,
+    2
+  ) + '\n'
+)
 
 write('bookmarks.json', JSON.stringify({ ids: [WELCOME] }, null, 2) + '\n')
 
