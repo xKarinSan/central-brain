@@ -130,7 +130,7 @@ function Section({
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold text-neutral-800">{title}</h2>
         {aside && <span className="text-xs text-neutral-500">{aside}</span>}
-        {action}
+        {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
       </div>
       {children}
     </section>
@@ -155,7 +155,7 @@ export function HomePage(): React.JSX.Element {
 
   return (
     <div className="mx-auto max-w-[1100px] px-6 py-10 min-[700px]:px-12 min-[900px]:px-24 min-[900px]:py-14">
-      <h1 className="text-3xl font-semibold tracking-tight">Home</h1>
+      <h1 className="font-display text-5xl">Home</h1>
       <p className="mt-1 text-neutral-500">All your notes and diagrams, in one local place.</p>
 
       <div className="mt-10 grid grid-cols-1 gap-4 min-[700px]:grid-cols-2">

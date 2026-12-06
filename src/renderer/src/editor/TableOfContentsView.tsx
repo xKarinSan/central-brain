@@ -21,7 +21,7 @@ export function TableOfContentsView({ editor, selected }: NodeViewProps): React.
       data-toc
       className={`rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 ${selected ? 'ring-2 ring-blue-300' : ''}`}
     >
-      <div className="mb-1 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+      <div className="mb-1 text-xs font-semibold text-neutral-500">
         Contents
       </div>
       {entries.length === 0 ? (

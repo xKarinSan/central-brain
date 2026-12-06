@@ -124,7 +124,7 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps): React.
         <div contentEditable={false} className="flex min-h-24 justify-center overflow-auto p-6">
           {!current && (
             <span data-mermaid-rendering className="text-sm text-neutral-400">
-              Rendering...
+              Rendering…
             </span>
           )}
           {current && 'error' in current && (

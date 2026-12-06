@@ -1,0 +1,220 @@
+/* Every colour and font in the app is declared here and nowhere else. Light is Loom's ecru; dark is
+   derived from it (same hues, paper steps lighter as they rise), never inverted. The `--cb-*` names
+   are the ones assets.css points Tailwind's colour utilities at, so a `bg-white` or a
+   `text-neutral-500` in a component picks up the theme with no class edited. */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-3xl: 2.074rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+
+  /* Loom, ecru: paper steps, warm near-black ink, one deep indigo. */
+  --color-paper: oklch(95.5% 0.014 85);
+  --color-paper-2: oklch(92% 0.022 84);
+  --color-paper-3: oklch(85% 0.032 80);
+  --color-ink: oklch(21% 0.012 60);
+  --color-ink-2: oklch(31% 0.012 60);
+  --color-muted: oklch(46% 0.014 62);
+  --color-rule: oklch(83% 0.022 84);
+  --color-rule-ink: oklch(21% 0.012 60);
+  --color-accent: oklch(34% 0.115 267);
+  --color-accent-2: oklch(43% 0.125 267);
+  --color-accent-ink: oklch(95.5% 0.014 85);
+  --color-focus: oklch(43% 0.15 267);
+  --color-error: oklch(48% 0.17 27);
+  --color-success: oklch(42% 0.09 160);
+
+  --font-display: 'Libre Caslon Display', 'Libre Caslon Text', ui-serif, Georgia, serif;
+  --font-body: 'Hanken Grotesk Variable', 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: 'DM Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --radius-card: 0;
+  --radius-pill: 0;
+  --rule-hair: 1px;
+  --rule-ink: 2px;
+  --shadow-card: none;
+  --tracking-display: -0.01em;
+  --display-weight: 400;
+
+  /* The logo's two colours; the same in both modes, it is a printed object. */
+  --color-logo-tile: oklch(34% 0.115 267);
+  --color-logo-mark: oklch(95.5% 0.014 85);
+
+  /* Tailwind's scales, re-pointed. White is the page, so 50 to 300 climb the paper steps. */
+  --cb-white: var(--color-paper);
+  --cb-neutral-50: oklch(92.5% 0.02 85);
+  --cb-neutral-100: oklch(90% 0.024 84);
+  --cb-neutral-200: oklch(85.5% 0.028 82);
+  --cb-neutral-300: oklch(77% 0.03 80);
+  --cb-neutral-400: oklch(58% 0.022 70);
+  --cb-neutral-500: var(--color-muted);
+  --cb-neutral-600: oklch(38% 0.013 61);
+  --cb-neutral-700: var(--color-ink-2);
+  --cb-neutral-800: oklch(26% 0.012 60);
+  --cb-neutral-900: var(--color-ink);
+  --cb-neutral-950: oklch(15% 0.01 60);
+
+  /* Blue and violet both carry the one accent: a line, a fill or a link, never a wash. The tints
+     are paper steps, so a selected row reads as a darker piece of paper. */
+  --cb-blue-50: oklch(92% 0.022 84);
+  --cb-blue-100: oklch(88.5% 0.028 83);
+  --cb-blue-200: oklch(72% 0.07 267);
+  --cb-blue-300: oklch(58% 0.12 267);
+  --cb-blue-400: oklch(50% 0.13 267);
+  --cb-blue-500: var(--color-accent-2);
+  --cb-blue-600: var(--color-accent);
+  --cb-blue-700: oklch(28% 0.1 267);
+  --cb-violet-50: oklch(92% 0.022 84);
+  --cb-violet-100: oklch(88.5% 0.028 83);
+  --cb-violet-400: oklch(58% 0.12 267);
+  --cb-violet-500: var(--color-accent-2);
+  --cb-violet-600: var(--color-accent);
+  --cb-violet-700: oklch(28% 0.1 267);
+  --cb-indigo-600: var(--color-accent);
+  --cb-indigo-700: var(--color-accent-2);
+
+  --cb-red-50: oklch(94% 0.03 25);
+  --cb-red-200: oklch(85% 0.06 25);
+  --cb-red-400: oklch(64% 0.15 27);
+  --cb-red-600: var(--color-error);
+  --cb-red-700: oklch(42% 0.16 27);
+  --cb-red-800: oklch(36% 0.13 27);
+  --cb-yellow-100: oklch(94% 0.06 95);
+  --cb-yellow-200: oklch(89% 0.09 95);
+  --cb-yellow-400: oklch(78% 0.13 90);
+  --cb-yellow-800: oklch(40% 0.08 80);
+  --cb-amber-50: oklch(92% 0.022 84);
+  --cb-amber-500: oklch(66% 0.12 85);
+  --cb-amber-700: oklch(42% 0.055 65);
+  --cb-emerald-50: oklch(93% 0.03 160);
+  --cb-emerald-700: var(--color-success);
+
+  /* Editor and code */
+  --cb-text: var(--color-ink);
+  --cb-placeholder: oklch(66% 0.016 75);
+  --cb-mark: oklch(89% 0.1 95);
+  --cb-code-bg: oklch(90.5% 0.022 84);
+  --cb-code-text: var(--color-ink-2);
+  --cb-code-block: oklch(93.3% 0.019 85);
+  --cb-table-border: var(--color-rule);
+  --cb-grip: oklch(62% 0.02 75);
+  --cb-grip-hover-bg: var(--color-paper-2);
+  --cb-grip-hover: var(--color-ink);
+  --cb-dots: oklch(80% 0.018 80);
+  --cb-comment-bg: color-mix(in oklab, var(--cb-yellow-400) 26%, transparent);
+  --cb-comment-bg-active: color-mix(in oklab, var(--cb-yellow-400) 50%, transparent);
+  --cb-comment-bg-draft: color-mix(in oklab, var(--cb-yellow-400) 36%, transparent);
+  --cb-comment-line: color-mix(in oklab, var(--cb-yellow-400) 80%, var(--color-ink));
+  --cb-select-bg: color-mix(in oklab, var(--color-accent) 11%, transparent);
+  --cb-select-bg-strong: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  --cb-select-line: var(--color-accent-2);
+  --cb-diagram-caret: var(--color-ink);
+  /* The fullscreen viewer is a dark room in both modes. */
+  --color-viewer: oklch(21% 0.008 60);
+  --color-viewer-ink: oklch(96% 0.01 85);
+  --color-viewer-chip: color-mix(in oklab, var(--color-viewer-ink) 10%, transparent);
+  --color-viewer-chip-hover: color-mix(in oklab, var(--color-viewer-ink) 20%, transparent);
+  --cb-hl-comment: oklch(56% 0.014 70);
+  --cb-hl-keyword: oklch(40% 0.12 267);
+  --cb-hl-string: oklch(42% 0.09 160);
+  --cb-hl-title: oklch(40% 0.1 235);
+  --cb-hl-number: oklch(46% 0.09 60);
+  --cb-hl-type: oklch(42% 0.08 200);
+  --cb-hl-deletion: oklch(42% 0.16 27);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --color-paper: oklch(17% 0.012 75);
+  --color-paper-2: oklch(20.5% 0.013 75);
+  --color-paper-3: oklch(25% 0.014 75);
+  --color-ink: oklch(93% 0.012 85);
+  --color-ink-2: oklch(86% 0.012 85);
+  --color-muted: oklch(70% 0.014 80);
+  --color-rule: oklch(29% 0.015 75);
+  --color-rule-ink: oklch(93% 0.012 85);
+  --color-accent: oklch(76% 0.11 267);
+  --color-accent-2: oklch(82% 0.09 267);
+  --color-accent-ink: oklch(17% 0.012 75);
+  --color-focus: oklch(80% 0.12 267);
+  --color-error: oklch(72% 0.15 27);
+  --color-success: oklch(76% 0.11 160);
+
+  --cb-neutral-50: oklch(20% 0.013 75);
+  --cb-neutral-100: oklch(23.5% 0.014 75);
+  --cb-neutral-200: oklch(28% 0.015 75);
+  --cb-neutral-300: oklch(37% 0.015 75);
+  --cb-neutral-400: oklch(55% 0.014 78);
+  --cb-neutral-600: oklch(77% 0.013 82);
+  --cb-neutral-800: oklch(89% 0.012 85);
+  --cb-neutral-950: oklch(96% 0.01 85);
+
+  --cb-blue-50: oklch(23% 0.03 267);
+  --cb-blue-100: oklch(27% 0.045 267);
+  --cb-blue-200: oklch(38% 0.08 267);
+  --cb-blue-300: oklch(52% 0.12 267);
+  --cb-blue-400: oklch(64% 0.12 267);
+  --cb-blue-700: oklch(86% 0.07 267);
+  --cb-violet-50: oklch(23% 0.03 267);
+  --cb-violet-100: oklch(27% 0.045 267);
+  --cb-violet-400: oklch(64% 0.12 267);
+  --cb-violet-700: oklch(86% 0.07 267);
+
+  --cb-red-50: oklch(25% 0.05 27);
+  --cb-red-200: oklch(36% 0.09 27);
+  --cb-red-400: oklch(62% 0.16 27);
+  --cb-red-700: oklch(78% 0.12 27);
+  --cb-red-800: oklch(84% 0.09 27);
+  --cb-yellow-100: oklch(27% 0.05 90);
+  --cb-yellow-200: oklch(34% 0.07 90);
+  --cb-yellow-400: oklch(72% 0.13 90);
+  --cb-yellow-800: oklch(86% 0.11 92);
+  --cb-amber-50: oklch(22% 0.02 75);
+  --cb-amber-500: oklch(80% 0.12 85);
+  --cb-amber-700: oklch(76% 0.06 70);
+  --cb-emerald-50: oklch(25% 0.04 160);
+
+  --cb-placeholder: oklch(46% 0.014 75);
+  --cb-mark: oklch(40% 0.08 92);
+  --cb-code-bg: oklch(24% 0.014 75);
+  --cb-code-block: oklch(20.5% 0.013 75);
+  --cb-grip: oklch(50% 0.014 75);
+  --cb-dots: oklch(31% 0.014 75);
+  --cb-comment-line: color-mix(in oklab, var(--cb-yellow-400) 70%, var(--color-paper));
+  --cb-select-bg: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  --cb-select-bg-strong: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  --cb-hl-comment: oklch(62% 0.012 75);
+  --cb-hl-keyword: oklch(78% 0.1 290);
+  --cb-hl-string: oklch(78% 0.1 160);
+  --cb-hl-title: oklch(78% 0.09 235);
+  --cb-hl-number: oklch(80% 0.09 70);
+  --cb-hl-type: oklch(78% 0.08 200);
+  --cb-hl-deletion: oklch(74% 0.14 27);
+}

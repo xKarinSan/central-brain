@@ -90,10 +90,9 @@ export function ArchivedPage(): React.JSX.Element {
 
   return (
     <div className="mx-auto max-w-[900px] px-12 py-14">
-      <h1 className="text-3xl font-semibold tracking-tight">Archived</h1>
+      <h1 className="font-display text-5xl">Archived</h1>
       <p className="mt-1 text-neutral-500">
-        Pages and diagrams you moved to trash. Contents are hidden here — restore an item to open
-        it.
+        Pages and diagrams you moved to trash. Contents are hidden here. Restore an item to open it.
       </p>
 
       <div className="mt-6 flex gap-2" role="tablist" aria-label="Filter archived items">

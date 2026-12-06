@@ -276,7 +276,7 @@ function NoteView({
       className={`flex min-h-full flex-col ${enter ? 'page-enter' : ''}`}
       style={{ paddingRight: comments.open ? COMMENTS_PANEL_WIDTH : 0 }}
     >
-      <header className="sticky top-0 z-10 flex h-12 items-center justify-between gap-3 border-b border-neutral-100 bg-white/90 px-4 text-sm backdrop-blur min-[900px]:px-6">
+      <header className="sticky top-0 z-10 flex h-12 items-center justify-between gap-3 border-b border-neutral-100 bg-white px-4 text-sm min-[900px]:px-6">
         <nav className="flex min-w-0 items-center gap-2 text-neutral-500" aria-label="Breadcrumb">
           {crumbs.map((c) => (
             <span
@@ -366,7 +366,7 @@ function NoteView({
                     setExportOpen(true)
                   }}
                 >
-                  <DownloadIcon className="text-neutral-600" /> Export...
+                  <DownloadIcon className="text-neutral-600" /> Export…
                 </button>
                 <button
                   role="menuitem"
@@ -417,7 +417,7 @@ function NoteView({
               editor?.commands.focus('start')
             }
           }}
-          className="mb-4 w-full bg-transparent text-3xl font-bold min-[900px]:text-5xl tracking-tight outline-none placeholder:text-neutral-300"
+          className="mb-4 w-full bg-transparent font-display text-4xl min-[900px]:text-5xl outline-none placeholder:text-neutral-300"
         />
         {editor && <BubbleToolbar editor={editor} />}
         {editor && <LinkPopover editor={editor} />}

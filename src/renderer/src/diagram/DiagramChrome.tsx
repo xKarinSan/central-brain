@@ -184,7 +184,7 @@ function Swatches({
             className={`h-6 w-6 rounded-md border ${
               on ? 'ring-2 ring-violet-500 ring-offset-1' : ''
             } ${c === 'transparent' ? 'border-neutral-300' : 'border-black/10'}`}
-            style={{ backgroundColor: c === 'transparent' ? '#ffffff' : c }}
+            style={{ backgroundColor: c === 'transparent' ? 'var(--cb-white)' : c }}
           />
         )
       })}
@@ -423,7 +423,7 @@ export function PropertiesPanel({
         />
       </section>
       <section>
-        <div className={heading}>Text align — horizontal</div>
+        <div className={heading}>Text align: horizontal</div>
         <Segmented
           options={[...H_ALIGN]}
           value={style.textAlign}
@@ -431,7 +431,7 @@ export function PropertiesPanel({
         />
       </section>
       <section>
-        <div className={heading}>Text align — vertical</div>
+        <div className={heading}>Text align: vertical</div>
         <Segmented
           options={[...V_ALIGN]}
           value={style.verticalAlign}

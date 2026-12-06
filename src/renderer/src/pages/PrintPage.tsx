@@ -88,7 +88,7 @@ function PrintView({ note }: { note: NoteContent }): React.JSX.Element {
 
   return (
     <article className="print-root print-mode bg-white text-neutral-900">
-      <h1 className="mb-4 text-5xl font-bold tracking-tight">{note.title.trim() || 'Untitled'}</h1>
+      <h1 className="font-display mb-4 text-5xl">{note.title.trim() || 'Untitled'}</h1>
       <EditorContent editor={editor} />
     </article>
   )

@@ -1,4 +1,21 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Loom (deal 1/3, seed local-first-notebook-app-notes-2636·07b8e320·2026-12-06·r0) · redesign: restyle
+ * nav: kept · signature: kept · states: hover, active, selected, focus-visible, disabled, empty · loom: ecru
+ * axes: light/roman-serif/cool · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V, the sidebar rows and cards are still the old layout in new paper; the type and rules carry the change */
+/* Hallmark · dismissed 74 · every Tailwind palette name in the components (neutral, blue, violet, red, yellow) is re-pointed at a Loom token in the @theme block above, so no stock swatch reaches the screen */
+/* Hallmark · dismissed F24 · the menus and dialogs take a hard 3px paper-cut offset beside a 1px edge, not a wide soft shadow, and nothing else in the app casts one */
+/* Hallmark · dismissed 49 · the two upload-menu rows are a title with a format line under it, set to wrap inside a fixed-width menu */
+/* Hallmark · waive 24b · the editor pads its blocks 3px, 5px and 9px 14px (a table cell) · the block grip, the drop line and the marquee are placed against these paddings, and a restyle keeps the layout */
+/* Hallmark · waive 39b · the editor's icon buttons are 24px, 18px in a row of sub-pages · a desktop notes app drives them with a mouse and the toolbar must stay one line, and a restyle keeps the layout */
+/* Hallmark · waive 71 · the Home section heads sit 12px above their cards, the 81px counts the empty preview band of a note card · the head belongs to its cards, and a restyle keeps the layout */
+@import '@fontsource/libre-caslon-display/latin-400.css';
+@import '@fontsource/libre-caslon-display/latin-ext-400.css';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+@import '@fontsource/dm-mono/latin-400.css';
+@import '@fontsource/dm-mono/latin-500.css';
 @import 'tailwindcss';
+@import './tokens.css';
+@import './base.css';
 
 /* Scan this folder for classes whatever folder the build is rooted in: the web sandbox builds from
    src/sandbox, not src/renderer. */
@@ -7,11 +24,28 @@
 /* `dark:` utilities follow the `dark` class on <html> (set from the theme setting), not the OS. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Light and dark mode (design v2, docs/designs/v2/theme). The Tailwind colours the app uses point at
-   --cb-* variables, so every `bg-white`, `text-neutral-500`, `bg-red-50`… switches with the class
-   `dark` on <html>. In dark mode the neutral scale runs the other way: white is the darkest surface
-   and neutral-900 the lightest text, so `bg-neutral-900 text-white` buttons stay high-contrast. */
+/* The Tailwind colours the app uses point at --cb-* variables (tokens.css), so every `bg-white`,
+   `text-neutral-500`, `bg-red-50`… switches with the class `dark` on <html>. In dark mode the neutral
+   scale runs the other way: white is the darkest surface and neutral-900 the lightest text, so
+   `bg-neutral-900 text-white` buttons stay high-contrast. Loom is square and flat: no radius, and
+   the only lift is a hard paper-cut offset on menus and dialogs. */
 @theme {
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-outlier);
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: 2px 2px 0 0 var(--cb-neutral-200);
+  --shadow-lg: 3px 3px 0 0 var(--cb-neutral-300);
+  --shadow-xl: 3px 3px 0 0 var(--cb-neutral-300);
+  --shadow-2xl: 4px 4px 0 0 var(--cb-neutral-300);
   --color-white: var(--cb-white);
   --color-neutral-50: var(--cb-neutral-50);
   --color-neutral-100: var(--cb-neutral-100);
@@ -28,6 +62,7 @@
   --color-blue-100: var(--cb-blue-100);
   --color-blue-200: var(--cb-blue-200);
   --color-blue-300: var(--cb-blue-300);
+  --color-blue-400: var(--cb-blue-400);
   --color-blue-500: var(--cb-blue-500);
   --color-blue-600: var(--cb-blue-600);
   --color-blue-700: var(--cb-blue-700);
@@ -56,137 +91,6 @@
   --color-emerald-700: var(--cb-emerald-700);
 }
 
-:root {
-  color-scheme: light;
-  --cb-white: #ffffff;
-  --cb-neutral-50: #f7f7f5;
-  --cb-neutral-100: #f1f0ec;
-  --cb-neutral-200: #e6e4df;
-  --cb-neutral-300: #d3d1cb;
-  --cb-neutral-400: #a3a19b;
-  --cb-neutral-500: #6b6964;
-  --cb-neutral-600: #55534e;
-  --cb-neutral-700: #43413d;
-  --cb-neutral-800: #2b2a27;
-  --cb-neutral-900: #1f1e1c;
-  --cb-neutral-950: #141413;
-  --cb-blue-50: #eff6ff;
-  --cb-blue-100: #dbeafe;
-  --cb-blue-200: #bfdbfe;
-  --cb-blue-300: #93c5fd;
-  --cb-blue-500: #3b82f6;
-  --cb-blue-600: #2563eb;
-  --cb-blue-700: #1d4ed8;
-  --cb-violet-50: #f5f3ff;
-  --cb-violet-100: #ede9fe;
-  --cb-violet-400: #a78bfa;
-  --cb-violet-500: #8b5cf6;
-  --cb-violet-600: #7c3aed;
-  --cb-violet-700: #6d28d9;
-  --cb-indigo-600: #4a57d1;
-  --cb-indigo-700: #3c48ba;
-  --cb-red-50: #fef2f2;
-  --cb-red-200: #fecaca;
-  --cb-red-400: #f87171;
-  --cb-red-600: #dc2626;
-  --cb-red-700: #b91c1c;
-  --cb-red-800: #991b1b;
-  --cb-yellow-100: #fef9c3;
-  --cb-yellow-200: #fef08a;
-  --cb-yellow-400: #facc15;
-  --cb-yellow-800: #854d0e;
-  --cb-amber-50: #fffbeb;
-  --cb-amber-500: #f59e0b;
-  --cb-amber-700: #b45309;
-  --cb-emerald-50: #ecfdf5;
-  --cb-emerald-700: #047857;
-
-  /* Editor and code */
-  --cb-text: #1f1e1c;
-  --cb-placeholder: #b0aea8;
-  --cb-mark: #fff3a3;
-  --cb-code-bg: #f4f3f0;
-  --cb-code-text: #c0392b;
-  --cb-code-block: #f6f5f3;
-  --cb-table-border: #e3e1de;
-  --cb-grip: #a9a7a3;
-  --cb-grip-hover-bg: #efeeec;
-  --cb-grip-hover: #37352f;
-  --cb-dots: #d4d4d4;
-  --cb-hl-comment: #8a8f98;
-  --cb-hl-keyword: #7c3aed;
-  --cb-hl-string: #0f7b5f;
-  --cb-hl-title: #1d6fb8;
-  --cb-hl-number: #b45309;
-  --cb-hl-type: #0e7490;
-  --cb-hl-deletion: #b91c1c;
-}
-
-:root.dark {
-  color-scheme: dark;
-  --cb-white: #191918;
-  --cb-neutral-50: #1f1f1e;
-  --cb-neutral-100: #2a2a28;
-  --cb-neutral-200: #353533;
-  --cb-neutral-300: #4a4945;
-  --cb-neutral-400: #77756f;
-  --cb-neutral-500: #a09e97;
-  --cb-neutral-600: #b7b5ae;
-  --cb-neutral-700: #cfcdc6;
-  --cb-neutral-800: #e2e0da;
-  --cb-neutral-900: #ecebe7;
-  --cb-neutral-950: #f6f5f1;
-  --cb-blue-50: #1b2640;
-  --cb-blue-100: #223152;
-  --cb-blue-200: #2b3d66;
-  --cb-blue-300: #3d5a96;
-  --cb-blue-500: #6e9bff;
-  --cb-blue-600: #8ab0ff;
-  --cb-blue-700: #a8c4ff;
-  --cb-violet-50: #241f38;
-  --cb-violet-100: #2f2748;
-  --cb-violet-400: #8b6fdb;
-  --cb-violet-500: #a386f2;
-  --cb-violet-600: #b69cf6;
-  --cb-violet-700: #cab6fa;
-  --cb-indigo-600: #8f9bf3;
-  --cb-indigo-700: #a5aef6;
-  --cb-red-50: #3a1f1c;
-  --cb-red-200: #6b302b;
-  --cb-red-400: #e2675e;
-  --cb-red-600: #ff8a7f;
-  --cb-red-700: #ff9c93;
-  --cb-red-800: #ffb3ac;
-  --cb-yellow-100: #3f3510;
-  --cb-yellow-200: #574812;
-  --cb-yellow-400: #c9a227;
-  --cb-yellow-800: #f3d36b;
-  --cb-amber-50: #33281b;
-  --cb-amber-500: #f2c14e;
-  --cb-amber-700: #f2b27a;
-  --cb-emerald-50: #17302a;
-  --cb-emerald-700: #5fcb94;
-
-  --cb-text: #e6e5e1;
-  --cb-placeholder: #5f5d58;
-  --cb-mark: #5b4a12;
-  --cb-code-bg: #2a2a28;
-  --cb-code-text: #ff9b8f;
-  --cb-code-block: #232322;
-  --cb-table-border: #353533;
-  --cb-grip: #6f6d67;
-  --cb-grip-hover-bg: #2a2a28;
-  --cb-grip-hover: #ecebe7;
-  --cb-dots: #3a3936;
-  --cb-hl-comment: #8f949c;
-  --cb-hl-keyword: #c4a5fa;
-  --cb-hl-string: #6fd3a6;
-  --cb-hl-title: #7db6f0;
-  --cb-hl-number: #f2b27a;
-  --cb-hl-type: #5fc9dc;
-  --cb-hl-deletion: #ff8a7f;
-}
-
 html,
 body,
 #root {
@@ -197,8 +101,23 @@ body {
   color: var(--cb-neutral-900);
 }
 
+/* Caslon is the display voice: page titles and the note's own heads, 32px and up, where its
+   hairlines hold. Everything smaller stays in Hanken Grotesk. */
+.font-display {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+  font-synthesis: none;
+  text-wrap: balance;
+}
+.font-outlier {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Note editor typography (design 02) */
 .note-editor {
+  font-family: var(--font-body);
   font-size: 17px;
   line-height: 1.7;
   color: var(--cb-text);
@@ -215,15 +134,15 @@ body {
 /* Text that has comments (see Comments.ts). It is a highlight drawn over the text; the Markdown has
    no mark for it. */
 .note-editor .cb-comment {
-  background: rgba(250, 204, 21, 0.25);
-  border-bottom: 2px solid rgba(234, 179, 8, 0.55);
+  background: var(--cb-comment-bg);
+  border-bottom: 2px solid var(--cb-comment-line);
   cursor: pointer;
 }
 .note-editor .cb-comment--active {
-  background: rgba(250, 204, 21, 0.5);
+  background: var(--cb-comment-bg-active);
 }
 .note-editor .cb-comment--draft {
-  background: rgba(250, 204, 21, 0.35);
+  background: var(--cb-comment-bg-draft);
   border-bottom-style: dashed;
 }
 /* The children of a block (see BlockIndent.ts): one level in, with the same room around each block
@@ -277,7 +196,7 @@ body {
   margin-top: 0.3em;
 }
 .note-editor [data-type='detailsContent'] {
-  padding-top: 2px;
+  padding-top: var(--space-3xs);
 }
 /* Blocks that are boxes (image, code, card, table) get a little more room than lines of text. */
 .note-editor > .react-renderer,
@@ -285,22 +204,31 @@ body {
   padding-top: 5px;
   padding-bottom: 5px;
 }
+/* Caslon for the two big heads (39px and 32px at the 17px body), Hanken Grotesk for the small one:
+   Caslon Display breaks up below 32px. */
+.note-editor h1,
+.note-editor h2 {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+  font-synthesis: none;
+  text-wrap: balance;
+}
 .note-editor h1 {
-  font-size: 1.9em;
-  font-weight: 700;
-  line-height: 1.25;
-  margin-top: 1.2em;
+  font-size: 2.3em;
+  line-height: 1.1;
+  margin-top: 1.1em;
 }
 .note-editor h2 {
-  font-size: 1.5em;
-  font-weight: 650;
-  line-height: 1.3;
-  margin-top: 1.1em;
+  font-size: 1.9em;
+  line-height: 1.15;
+  margin-top: 1em;
 }
 .note-editor h3 {
   font-size: 1.2em;
   font-weight: 600;
-  margin-top: 1em;
+  line-height: 1.35;
+  margin-top: 1.2em;
 }
 /* Lists draw their own markers so the gap between a marker and its text can be set. A browser's
    outside marker has a fixed gap. The text keeps the same left edge as before (1.5em per level);
@@ -341,16 +269,15 @@ body {
 }
 .note-editor mark {
   background: var(--cb-mark);
-  border-radius: 2px;
-  padding: 0 2px;
+  color: inherit;
+  padding: 0 var(--space-3xs);
 }
 .note-editor code {
   background: var(--cb-code-bg);
   color: var(--cb-code-text);
-  border-radius: 4px;
   padding: 1px 5px;
   font-size: 0.88em;
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-family: var(--font-outlier);
 }
 .note-editor p.is-editor-empty:first-child::before,
 .note-editor .is-empty::before {
@@ -364,9 +291,9 @@ body {
 /* Code blocks (design 02) */
 .note-editor .code-pre {
   margin: 0;
-  padding: 0.75rem 1.25rem 1.25rem;
+  padding: var(--space-sm) 1.25rem 1.25rem;
   overflow-x: auto;
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-family: var(--font-outlier);
   font-size: 13.5px;
   line-height: 1.65;
   color: var(--cb-text);
@@ -455,11 +382,11 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(120, 160, 255, 0.18);
+  background: var(--cb-select-bg-strong);
   pointer-events: none;
 }
 .note-editor .active-cell {
-  outline: 2px solid #4f8df7;
+  outline: 2px solid var(--cb-select-line);
   outline-offset: -2px;
 }
 
@@ -474,7 +401,7 @@ body {
   display: none;
 }
 .print-mode .code-pre {
-  padding-top: 1rem;
+  padding-top: var(--space-md);
 }
 .print-mode .code-block,
 .print-mode [data-image],
@@ -519,7 +446,7 @@ body {
 /* The grip is placed against the block's left edge; this padding is the gap between them, the same
    for every block type. It is on the wrapper, so the pointer can cross the gap without losing the grip. */
 .drag-handle {
-  padding-right: 8px;
+  padding-right: var(--space-xs);
 }
 .block-handle {
   display: flex;
@@ -527,7 +454,6 @@ body {
   height: 26px;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
   color: var(--cb-grip);
   cursor: grab;
 }
@@ -539,26 +465,23 @@ body {
   cursor: grabbing;
 }
 .note-editor .ProseMirror-selectednode {
-  background: rgba(79, 141, 247, 0.12);
+  background: var(--cb-select-bg);
   /* extends the highlight a few pixels past the text so it reads as a block */
-  box-shadow: 0 0 0 4px rgba(79, 141, 247, 0.12);
-  border-radius: 4px;
+  box-shadow: 0 0 0 4px var(--cb-select-bg);
   outline: none;
 }
 
 /* Blocks selected by dragging a rectangle over them (BlockSelection.ts, BlockMarquee.tsx) */
 .note-editor .block-selected {
-  background: rgba(79, 141, 247, 0.16);
-  box-shadow: 0 0 0 4px rgba(79, 141, 247, 0.16);
-  border-radius: 4px;
+  background: var(--cb-select-bg-strong);
+  box-shadow: 0 0 0 4px var(--cb-select-bg-strong);
 }
 .block-marquee {
   position: fixed;
   z-index: 40;
   pointer-events: none;
-  border: 1px solid rgba(79, 141, 247, 0.9);
-  background: rgba(79, 141, 247, 0.14);
-  border-radius: 2px;
+  border: 1px solid var(--cb-select-line);
+  background: var(--cb-select-bg);
 }
 /* No text cursor while whole blocks are selected */
 .note-editor:has(.block-selected) {
@@ -574,15 +497,14 @@ body.block-marquee-active {
   position: fixed;
   z-index: 60;
   height: 2px;
-  border-radius: 1px;
-  background: #4f8df7;
+  background: var(--cb-select-line);
   pointer-events: none;
 }
 
 /* A run of child page rows reads as a list, so neighbours sit close together. */
 .note-editor > .react-renderer:has([data-child-page]) {
-  padding-top: 2px;
-  padding-bottom: 2px;
+  padding-top: var(--space-3xs);
+  padding-bottom: var(--space-3xs);
 }
 .note-editor > .react-renderer:has([data-child-page]) + .react-renderer:has([data-child-page]) {
   margin-top: 0;
@@ -607,9 +529,9 @@ body.block-marquee-active {
 /* The text box takes the stroke colour (and opacity), so the caret could vanish on the white
    canvas. Pin it dark, give an empty box some width, and outline it while editing. */
 .cb-diagram .excalidraw-wysiwyg {
-  caret-color: #1e1e1e !important;
+  caret-color: var(--cb-diagram-caret) !important;
   min-width: 2px;
-  outline: 1px dashed rgba(99, 102, 241, 0.45) !important;
+  outline: 1px dashed var(--cb-select-line) !important;
   outline-offset: 2px;
 }
 

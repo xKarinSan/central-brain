@@ -210,8 +210,8 @@ function Group({
   if (threads.length === 0) return null
   return (
     <section className="mt-4">
-      <h3 className="mb-2 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-        {label} · {threads.length}
+      <h3 className="mb-2 text-xs font-semibold text-neutral-500">
+        {label} ({threads.length})
       </h3>
       <ul className="space-y-3">
         {threads.map((t) => (

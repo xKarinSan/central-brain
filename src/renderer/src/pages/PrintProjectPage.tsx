@@ -150,9 +150,7 @@ export function PrintProjectPage(): React.JSX.Element {
           className={`project-print-page ${src ? `project-print-page-${i}` : 'project-print-portrait'}`}
         >
           <p className="mb-1 text-sm text-neutral-500">{page.projectPath.join(' / ')}</p>
-          <h1 className="mb-4 text-3xl font-bold tracking-tight">
-            {page.diagramName.trim() || 'Untitled'}
-          </h1>
+          <h1 className="font-display mb-4 text-4xl">{page.diagramName.trim() || 'Untitled'}</h1>
           {src ? (
             <img src={src} alt={page.diagramName} className="project-print-diagram" />
           ) : (

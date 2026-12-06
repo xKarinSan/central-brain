@@ -357,8 +357,11 @@ function VideoPoster({
               draggable={false}
               className="h-full w-full object-cover"
             />
-            <span className="absolute inset-0 flex items-center justify-center text-2xl text-white drop-shadow">
-              ▶
+            <span className="absolute inset-0 flex items-center justify-center text-white">
+              <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="14" cy="14" r="14" className="fill-neutral-900" />
+                <path d="M11 8.5v11l9-5.5z" fill="currentColor" />
+              </svg>
             </span>
           </span>
         )}

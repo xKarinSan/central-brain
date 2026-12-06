@@ -166,7 +166,7 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
               }
               void flush()
             }}
-            className="w-full bg-transparent text-3xl font-semibold tracking-tight outline-none placeholder:text-neutral-300"
+            className="w-full bg-transparent font-display text-4xl outline-none placeholder:text-neutral-300"
           />
         </div>
         <button
