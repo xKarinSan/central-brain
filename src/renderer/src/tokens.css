@@ -218,3 +218,19 @@
   --cb-hl-type: oklch(78% 0.08 200);
   --cb-hl-deletion: oklch(74% 0.14 27);
 }
+
+/* Pages printed to PDF: the same light theme on white paper. The PDF's margins are white, so a tinted
+   page would show as a coloured box on a white sheet; every surface steps up from white instead. */
+:root.print {
+  --color-paper: oklch(100% 0 0);
+  --color-paper-2: oklch(97.5% 0.006 85);
+  --color-paper-3: oklch(94% 0.01 85);
+  --color-rule: oklch(88% 0.01 85);
+  --cb-neutral-50: oklch(97.5% 0.006 85);
+  --cb-neutral-100: oklch(96% 0.008 85);
+  --cb-neutral-200: oklch(91% 0.01 85);
+  --cb-neutral-300: oklch(83% 0.012 85);
+  --cb-code-bg: oklch(95.5% 0.008 85);
+  --cb-code-block: oklch(97.5% 0.006 85);
+  --cb-grip-hover-bg: oklch(97.5% 0.006 85);
+}

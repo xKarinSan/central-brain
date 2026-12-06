@@ -102,6 +102,19 @@ describe('theme', () => {
     applyTheme('light', false, root)
     expect(classes.has('dark')).toBe(false)
   })
+
+  it('puts white-paper tokens on the PDF print route only', () => {
+    const classes = new Set<string>()
+    const root = {
+      classList: {
+        toggle: (name: string, on: boolean) => void (on ? classes.add(name) : classes.delete(name))
+      }
+    } as unknown as HTMLElement
+    applyTheme('dark', true, root)
+    expect(classes.has('print')).toBe(true)
+    applyTheme('dark', false, root)
+    expect(classes.has('print')).toBe(false)
+  })
 })
 
 describe('isSidebarShortcut', () => {

@@ -87,7 +87,10 @@ export function saveTheme(theme: Theme, storage?: WritableStorage): void {
  * light: an exported page should look like paper, whatever the screen shows.
  */
 export function applyTheme(theme: Theme, isPrint: boolean, root?: HTMLElement): void {
-  ;(root ?? document.documentElement).classList.toggle('dark', theme === 'dark' && !isPrint)
+  const el = root ?? document.documentElement
+  el.classList.toggle('dark', theme === 'dark' && !isPrint)
+  // A printed page is white paper (tokens.css), because the PDF's own margins are white.
+  el.classList.toggle('print', isPrint)
 }
 
 interface LayoutState {
