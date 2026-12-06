@@ -546,6 +546,29 @@ body {
   outline: none;
 }
 
+/* Blocks selected by dragging a rectangle over them (BlockSelection.ts, BlockMarquee.tsx) */
+.note-editor .block-selected {
+  background: rgba(79, 141, 247, 0.16);
+  box-shadow: 0 0 0 4px rgba(79, 141, 247, 0.16);
+  border-radius: 4px;
+}
+.block-marquee {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  border: 1px solid rgba(79, 141, 247, 0.9);
+  background: rgba(79, 141, 247, 0.14);
+  border-radius: 2px;
+}
+/* No text cursor while whole blocks are selected */
+.note-editor:has(.block-selected) {
+  caret-color: transparent;
+}
+body.block-marquee-active {
+  user-select: none;
+  cursor: default;
+}
+
 /* The line that shows where a dragged block will land */
 .block-drop-line {
   position: fixed;

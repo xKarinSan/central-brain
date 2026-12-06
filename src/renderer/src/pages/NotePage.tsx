@@ -7,6 +7,7 @@ import { ExportDialog, NOTE_EXPORT_OPTIONS, PDF_ZIP_OPTION } from '../components
 import { CheckIcon, CommentIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
 import { isSandbox } from '../lib/sandbox'
 import { BookmarkButton } from '../components/BookmarkButton'
+import { BlockMarquee } from '../editor/BlockMarquee'
 import { BlockMenu } from '../editor/BlockMenu'
 import { BubbleToolbar } from '../editor/BubbleToolbar'
 import { COMMENTS_PANEL_WIDTH, CommentsPanel } from '../editor/CommentsPanel'
@@ -92,6 +93,7 @@ function NoteView({
   const { duplicate } = useItemActions()
   const [title, setTitle] = useState(note.title)
   const [status, setStatus] = useState<SaveStatus>('saved')
+  const [pageEl, setPageEl] = useState<HTMLDivElement | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
@@ -270,6 +272,7 @@ function NoteView({
 
   return (
     <div
+      ref={setPageEl}
       className={`flex min-h-full flex-col ${enter ? 'page-enter' : ''}`}
       style={{ paddingRight: comments.open ? COMMENTS_PANEL_WIDTH : 0 }}
     >
@@ -419,6 +422,7 @@ function NoteView({
         {editor && <BubbleToolbar editor={editor} />}
         {editor && <LinkPopover editor={editor} />}
         {editor && <BlockMenu editor={editor} />}
+        {editor && <BlockMarquee editor={editor} root={pageEl} />}
         <EditorContent editor={editor} />
       </article>
       {comments.open && <CommentsPanel api={comments} />}
