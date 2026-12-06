@@ -15,6 +15,9 @@ import { NoteImage } from './Image'
 import { LinkPreview } from './LinkPreview'
 import { LinkPreviewNode } from './LinkPreviewNode'
 import { ImageNode } from './ImageNode'
+import { Video } from './Video'
+import { VideoSeek } from './VideoSeek'
+import { VideoNode } from './VideoNode'
 import { PasteLinkCard } from './PasteLinkCard'
 import { SlashCommand } from './SlashCommand'
 import { BlockTypeKeys } from './BlockTypeKeys'
@@ -32,6 +35,7 @@ export function baseExtensions(
     image?: AnyExtension
     codeBlock?: AnyExtension
     linkPreview?: AnyExtension
+    video?: AnyExtension
     toc?: AnyExtension
   } = {}
 ): AnyExtension[] {
@@ -40,6 +44,7 @@ export function baseExtensions(
     views.image ?? ImageNode,
     views.codeBlock ?? CodeBlockNode,
     views.linkPreview ?? LinkPreviewNode,
+    views.video ?? VideoNode,
     views.toc ?? TableOfContentsNode,
     StarterKit.configure({
       codeBlock: false,
@@ -73,6 +78,7 @@ export function editorExtensions(noteId: string, { editable = true } = {}): AnyE
       image: NoteImage.configure({ noteId }),
       codeBlock: CodeBlock,
       linkPreview: LinkPreview,
+      video: Video.configure({ noteId }),
       toc: TableOfContents
     }),
     Placeholder.configure({
@@ -80,6 +86,6 @@ export function editorExtensions(noteId: string, { editable = true } = {}): AnyE
     }),
     SlashCommand,
     PasteLinkCard,
-    ...(editable ? [BlockDrop, blockHandle(), Comments] : [])
+    ...(editable ? [BlockDrop, blockHandle(), Comments, VideoSeek] : [])
   ]
 }

@@ -168,6 +168,23 @@ export interface NoteComments {
   threads: CommentThread[]
 }
 
+/** The query parameter that tells one embedded player from another. */
+export const VIDEO_FRAME_PARAM = 'cbframe'
+
+/** A frame of a video: PNG bytes at the video's own size, and its time in seconds. */
+export interface VideoFrame {
+  png: Uint8Array
+  seconds: number
+}
+
+/** A region of the window, in CSS pixels. */
+export interface VideoRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 /** What a link's page says about itself (Open Graph), for the preview card. */
 export interface LinkPreview {
   /** The link, without its #fragment. */
@@ -287,6 +304,8 @@ export const IpcChannels = {
   noteSave: 'note:save',
   noteAddImage: 'note:addImage',
   linkPreview: 'link:preview',
+  videoCapture: 'video:capture',
+  videoFrame: 'video:frame',
   noteExport: 'note:export',
   noteCommentsRead: 'note:comments:read',
   noteCommentsSave: 'note:comments:save',
@@ -377,6 +396,20 @@ export interface Api {
      * are dropped.
      */
     set(ids: string[]): Promise<string[]>
+  }
+  video: {
+    /**
+     * The picture of the video in a player on the page, with none of YouTube's own controls over it,
+     * and the time it is from. `key` is the one the player's address carries (`VIDEO_FRAME_PARAM`).
+     * Null when the player has no frame yet. Rejects in the web sandbox.
+     */
+    frame(key: string): Promise<VideoFrame | null>
+    /**
+     * Captures the pixels of a region of the app window (CSS pixels, inside the window) as a PNG.
+     * It is how a video snapshot is taken, since a cross-origin player cannot be drawn to a canvas.
+     * Rejects in the web sandbox, which captures the tab in the page instead.
+     */
+    capture(rect: VideoRect): Promise<Uint8Array>
   }
   link: {
     /** Open Graph data for a web link, cached. Null when there is nothing to show or no connection. */

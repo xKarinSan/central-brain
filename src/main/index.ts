@@ -5,6 +5,7 @@ import icon from '../../resources/icon.png?asset'
 import { registerAppIpc } from './ipc/app'
 import { registerAssetProtocol, registerAssetScheme } from './ipc/assets'
 import { registerExportIpc } from './ipc/export'
+import { registerVideoIpc } from './ipc/video'
 import { closeVault, getNoteService, getOpenVault, initVault, registerVaultIpc } from './ipc/vault'
 import { appWebPreferences, loadRenderer } from './window'
 
@@ -63,6 +64,7 @@ app.whenReady().then(async () => {
   registerVaultIpc()
   registerAssetProtocol(getNoteService)
   registerExportIpc(getOpenVault)
+  registerVideoIpc()
   await initVault()
   createWindow()
 

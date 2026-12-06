@@ -50,6 +50,14 @@ const greet = (name: string): string => `Hello, ${name}!`
 
 ![The Central Brain mark](files/d4f2c6a5-8eab-4f4d-a051-3e9cbc7d4001.svg)
 
+## Take notes from a video
+
+Paste a YouTube link on an empty line and it becomes a player. Press **Snapshot** to save the frame you are on as an image, or **Note** to write a note at that moment. Both land below the video with a timestamp link:
+
+https://youtu.be/dQw4w9WgXcQ
+
+[0:43](https://youtu.be/dQw4w9WgXcQ?t=43) A note written at 0:43. Snapshots in the web version need Chrome or Edge.
+
 ## Tell us what you think
 
 Use **Send feedback** at the top of the page or in the sidebar. It opens a short form on GitHub, and only your browser and the kind of page you were on are filled in, never what you wrote. **Reset sandbox** starts over with these samples.

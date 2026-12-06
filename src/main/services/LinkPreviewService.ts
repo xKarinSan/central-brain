@@ -1,6 +1,7 @@
 import { lookup } from 'dns/promises'
 import { readFile } from 'fs/promises'
 import type { LinkPreview } from '../../shared/api'
+import { parseYouTube } from '../../shared/youtube'
 import { atomicWrite } from './atomicWrite'
 import {
   detectCharset,
@@ -94,7 +95,38 @@ export class LinkPreviewService {
 
   // ---- fetching ----
 
+  /**
+   * YouTube puts its Open Graph tags about 870 KB into a 1.5 MB page, past the page limit, so a
+   * video is asked of its oEmbed endpoint instead: a few hundred bytes with the title and channel.
+   */
+  private async fetchYouTube(url: string, id: string): Promise<LinkPreview | null> {
+    const watch = `https://www.youtube.com/watch?v=${id}`
+    const res = await this.get(
+      `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watch)}`,
+      'application/json',
+      64 * 1024,
+      (type) => /json/i.test(type)
+    )
+    if (!res || res.truncated) return null
+    const data = JSON.parse(new TextDecoder('utf-8').decode(res.bytes)) as {
+      title?: unknown
+      author_name?: unknown
+    }
+    const title = typeof data.title === 'string' ? data.title.trim().slice(0, 200) : ''
+    if (!title) return null
+    return {
+      url,
+      title,
+      description:
+        typeof data.author_name === 'string' ? data.author_name.trim().slice(0, 300) : '',
+      host: 'youtube.com',
+      image: await this.fetchImage(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`)
+    }
+  }
+
   private async fetchPreview(url: string): Promise<LinkPreview | null> {
+    const video = parseYouTube(url)
+    if (video) return this.fetchYouTube(url, video.id)
     const page = await this.get(url, 'text/html,application/xhtml+xml', MAX_PAGE_BYTES, (type) =>
       /html/i.test(type)
     )

@@ -65,6 +65,23 @@ function service(
 }
 
 describe('preview', () => {
+  it('asks YouTube for a video through oEmbed, since its page is too big to read', async () => {
+    const oembed = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    )}`
+    const { svc, calls } = service({
+      [oembed]: {
+        type: 'application/json',
+        body: JSON.stringify({ title: 'A song', author_name: 'A band' })
+      },
+      'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg': { type: 'image/jpeg', body: PNG }
+    })
+    const p = await svc.preview('https://youtu.be/dQw4w9WgXcQ?t=5')
+    expect(p).toMatchObject({ title: 'A song', description: 'A band', host: 'youtube.com' })
+    expect(p?.image).toMatch(/^data:image\/jpeg;base64,/)
+    expect(calls.some((c) => c.includes('youtu.be'))).toBe(false)
+  })
+
   it('returns title, description, host and the image as a data URI', async () => {
     const { svc } = service({
       'https://www.electronjs.org/': { body: PAGE },

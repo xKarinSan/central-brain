@@ -74,6 +74,12 @@ const cases: Record<string, string> = {
   'a link whose text is not its url stays a link': '[Electron](https://electronjs.org)',
   'a url in a list item stays text': '- https://a.com/x\n- https://b.com/y',
   'a url in a table cell stays text': '| A |\n| --- |\n| https://a.com/x |',
+  video: 'https://youtu.be/dQw4w9WgXcQ',
+  'video with a start time': 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=754',
+  'video between paragraphs': 'Before.\n\nhttps://youtu.be/dQw4w9WgXcQ\n\nAfter.',
+  'video with its notes and a snapshot':
+    'https://youtu.be/dQw4w9WgXcQ\n\n[0:05](https://youtu.be/dQw4w9WgXcQ?t=5)\n\n![Video snapshot 0:05](files/a.png)\n\n[1:02](https://youtu.be/dQw4w9WgXcQ?t=62) a note',
+  'a youtube url in a list item stays text': '- https://youtu.be/dQw4w9WgXcQ',
   'table of contents': '[TOC]',
   'table of contents between blocks': '# One\n\n[TOC]\n\n## Two',
   'table of contents inside a toggle': '<details><summary>Title</summary>\n\n[TOC]\n\n</details>',

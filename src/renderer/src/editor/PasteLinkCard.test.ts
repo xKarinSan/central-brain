@@ -23,6 +23,16 @@ describe('pasteUrlAsCard', () => {
     editor.destroy()
   })
 
+  it('makes a video block of a YouTube address', () => {
+    const editor = make('')
+    expect(pasteUrlAsCard(editor, 'https://youtu.be/dQw4w9WgXcQ?t=5')).toBe(true)
+    expect(editor.getJSON().content?.[0]).toMatchObject({
+      type: 'video',
+      attrs: { url: 'https://youtu.be/dQw4w9WgXcQ?t=5' }
+    })
+    editor.destroy()
+  })
+
   it('leaves a paragraph that already has text', () => {
     const editor = make('hello')
     expect(pasteUrlAsCard(editor, 'https://example.com')).toBe(false)

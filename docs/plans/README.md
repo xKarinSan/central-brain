@@ -12,6 +12,8 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 6. [06-web-sandbox.md](06-web-sandbox.md): a browser version on GitHub Pages for end-user feedback: the real services on an IndexedDB filesystem shim, a seeded demo vault, feedback through a GitHub issue form (built; first deploy pending)
 7. [07-feedback-5-12.md](executing/07-feedback-5-12.md): built, not yet committed, from the 5/12/2026 feedback: multi-file and folder diagram import, resizable sidebar, smoother new-page transition, project PDF export, code block key commands, marker spacing for all blocks, indenting any block
 
+8. [08-video-block.md](08-video-block.md): built, not committed: a YouTube video block with snapshots (saved as images) and timestamped notes, also shown in the read-only preview and exports
+
 ## Stack (decided)
 
 Electron + electron-vite, React 18, TypeScript (strict), Tailwind, Zustand, TipTap (notes), `@excalidraw/excalidraw` (diagrams).

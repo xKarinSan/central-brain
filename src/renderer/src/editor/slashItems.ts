@@ -86,6 +86,15 @@ export const slashItems: SlashItem[] = [
     }
   },
   {
+    title: 'Video',
+    icon: '▶',
+    keywords: ['youtube', 'embed', 'player', 'snapshot'],
+    run: (e, r) =>
+      start(e, r)
+        .insertContent({ type: 'video', attrs: { url: '' } })
+        .run()
+  },
+  {
     title: 'Code',
     icon: '{ }',
     keywords: ['snippet', 'mermaid', 'diagram', 'pre'],

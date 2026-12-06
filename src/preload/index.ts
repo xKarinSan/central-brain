@@ -35,6 +35,10 @@ const api: Api = {
     list: () => ipcRenderer.invoke(IpcChannels.bookmarksList),
     set: (ids) => ipcRenderer.invoke(IpcChannels.bookmarksSet, ids)
   },
+  video: {
+    capture: (rect) => ipcRenderer.invoke(IpcChannels.videoCapture, rect),
+    frame: (key) => ipcRenderer.invoke(IpcChannels.videoFrame, key)
+  },
   link: {
     preview: (url) => ipcRenderer.invoke(IpcChannels.linkPreview, url)
   },

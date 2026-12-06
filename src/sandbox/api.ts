@@ -208,6 +208,15 @@ export async function createSandbox(options: SandboxOptions): Promise<Sandbox> {
         return bookmarks.set(ids)
       }
     },
+    video: {
+      // The page captures its own tab instead (editor/videoSnapshot.ts).
+      capture: async () => {
+        throw new Error('Window capture is not available in the browser')
+      },
+      frame: async () => {
+        throw new Error('Reading a video frame is not available in the browser')
+      }
+    },
     link: {
       // Browsers do not let a page read another site's HTML (CORS), so there is no preview card.
       // The link stays a plain link.

@@ -1,18 +1,19 @@
 import { Extension } from '@tiptap/core'
 import type { Editor } from '@tiptap/core'
 import { Plugin } from '@tiptap/pm/state'
+import { parseYouTube } from './videoUrl'
 
 const WEB_URL = /^https?:\/\/\S+$/i
 
 /**
- * Turns a pasted web address into a link preview card when it lands in an empty top-level
+ * Turns a pasted web address into a link preview card (a YouTube address into a video block) when it lands in an empty top-level
  * paragraph. Returns false (so the normal paste runs) for anything else: selected text, a
  * paragraph that already has text, list items, table cells, or text that is not a single address.
  * Making a link on selected text never creates a card; this paste is how a card is made.
  */
 export function pasteUrlAsCard(editor: Editor, text: string): boolean {
   const url = text.trim()
-  const type = editor.schema.nodes.linkPreview
+  const type = parseYouTube(url) ? editor.schema.nodes.video : editor.schema.nodes.linkPreview
   if (!type || !WEB_URL.test(url)) return false
   const { selection } = editor.state
   const { $from } = selection
