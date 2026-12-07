@@ -7,8 +7,10 @@ import { DiagramIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon } from '..
 import { MAX_DESCRIPTION, NewProjectDialog } from '../components/NewProjectDialog'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
 import { useItemActions } from '../hooks/useItemActions'
+import { useNewTabLinkProps } from '../hooks/useTabs'
 import { isSandbox } from '../lib/sandbox'
 import { findProject } from '../lib/tree'
+import { useTabsStore } from '../store/tabsStore'
 import { useVaultStore } from '../store/vaultStore'
 
 type ProjectExport = 'all' | 'own'
@@ -59,6 +61,7 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
   const refresh = useVaultStore((s) => s.refresh)
   const createAndOpen = useCreateAndOpen()
   const { duplicate } = useItemActions()
+  const linkProps = useNewTabLinkProps()
   const node = tree ? findProject(tree.projects, id) : null
 
   const [name, setName] = useState(project.name)
@@ -109,6 +112,7 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
     pending.current = {}
     await window.api.vault.trash(id)
     await refresh()
+    useTabsStore.getState().closeFor(`/project/${id}`)
     navigate('/')
   }
 
@@ -240,7 +244,11 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
         <ul className="space-y-2">
           {children.map((child) => (
             <li key={child.id}>
-              <Link to={`/project/${child.id}`} className={row}>
+              <Link
+                to={`/project/${child.id}`}
+                className={row}
+                {...linkProps(`/project/${child.id}`)}
+              >
                 <FolderIcon className="text-neutral-500" />
                 <span className="truncate">{child.title}</span>
               </Link>
@@ -248,7 +256,7 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
           ))}
           {diagrams.map((d) => (
             <li key={d.id}>
-              <Link to={`/diagram/${d.id}`} className={row}>
+              <Link to={`/diagram/${d.id}`} className={row} {...linkProps(`/diagram/${d.id}`)}>
                 <DiagramIcon className="text-neutral-500" />
                 <span className="truncate">{d.title}</span>
               </Link>

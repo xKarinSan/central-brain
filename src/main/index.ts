@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, shell, BrowserWindow, Menu } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -19,6 +19,23 @@ app.setPath(
 )
 
 registerAssetScheme() // before the app is ready
+
+/**
+ * The app menu, without the default "Close window" item: its Ctrl/Cmd+W would close the window,
+ * and that shortcut closes a tab (handled by the page). The roles keep copy and paste, undo,
+ * zoom and the Mac app menu working.
+ */
+function installMenu(): void {
+  const isMac = process.platform === 'darwin'
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      ...(isMac ? [{ role: 'appMenu' as const }] : []),
+      { role: 'editMenu' as const },
+      { role: 'viewMenu' as const },
+      { label: 'Window', submenu: [{ role: 'minimize' as const }, { role: 'zoom' as const }] }
+    ])
+  )
+}
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -60,6 +77,7 @@ app.whenReady().then(async () => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  installMenu()
   registerAppIpc()
   registerVaultIpc()
   registerAssetProtocol(getNoteService)

@@ -4,9 +4,11 @@ import { isSidebarShortcut, useLayoutStore } from '../store/layoutStore'
 import { useVaultStore } from '../store/vaultStore'
 import { isSearchShortcut } from '../lib/search'
 import { isSandbox } from '../lib/sandbox'
+import { SCROLL_ID, useTabShortcuts, useTabSync } from '../hooks/useTabs'
 import { SandboxBanner } from './SandboxBanner'
 import { SearchDialog } from './SearchDialog'
 import { Sidebar } from './Sidebar'
+import { TabBar } from './TabBar'
 
 export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Element {
   const refresh = useVaultStore((s) => s.refresh)
@@ -14,6 +16,9 @@ export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Elemen
   useEffect(() => {
     refresh()
   }, [refresh])
+
+  useTabSync(vaultPath)
+  useTabShortcuts()
 
   // Ctrl+\ (Cmd+\) folds the sidebar away and back, wherever the focus is.
   const toggleSidebar = useLayoutStore((s) => s.toggleSidebar)
@@ -56,9 +61,12 @@ export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Elemen
       {isSandbox && <SandboxBanner />}
       <div className="flex min-h-0 flex-1">
         <Sidebar vaultPath={vaultPath} />
-        <main className="min-w-0 flex-1 overflow-y-auto">
-          <Outlet />
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TabBar />
+          <main id={SCROLL_ID} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+            <Outlet />
+          </main>
+        </div>
       </div>
       <SearchDialog />
     </div>

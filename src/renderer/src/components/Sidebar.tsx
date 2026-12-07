@@ -6,6 +6,7 @@ import { NewProjectDialog } from './NewProjectDialog'
 import { RowMenu } from './RowMenu'
 import { dragProps, useDropTarget } from '../hooks/useDragMove'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
+import { useNewTabLinkProps } from '../hooks/useTabs'
 import { ImportDiagramMenu } from './ImportDiagramMenu'
 import { moveBookmark, resolveBookmarks } from '../lib/bookmarks'
 import type { DropTarget } from '../lib/move'
@@ -111,6 +112,7 @@ function DiagramRow({
   diagram: DiagramItem
   depth: number
 }): React.JSX.Element {
+  const linkProps = useNewTabLinkProps()
   return (
     <li>
       <div
@@ -123,6 +125,7 @@ function DiagramRow({
           className={rowClass}
           title={diagram.title}
           draggable={false}
+          {...linkProps(`/diagram/${diagram.id}`)}
         >
           <DiagramIcon className="shrink-0 text-neutral-500" />
           <span className="truncate">{diagram.title}</span>
@@ -150,6 +153,7 @@ function ProjectRow({
   const toggle = useVaultStore((s) => s.toggleExpanded)
   const hasChildren = node.children.length > 0 || node.diagrams.length > 0
   const drop = useDropTarget({ kind: 'project', id: node.id })
+  const linkProps = useNewTabLinkProps()
   return (
     <li>
       <div
@@ -175,6 +179,7 @@ function ProjectRow({
           className={rowClass}
           title={node.title}
           draggable={false}
+          {...linkProps(`/project/${node.id}`)}
         >
           <FolderIcon className="shrink-0 text-neutral-500" />
           <span className="truncate">{node.title}</span>
@@ -216,6 +221,7 @@ function NoteRow({ node, depth }: { node: NoteNode; depth: number }): React.JSX.
   const hasChildren = node.children.length > 0
   const drop = useDropTarget({ kind: 'note', id: node.id })
   const fresh = useVaultStore((s) => s.justCreated === node.id)
+  const linkProps = useNewTabLinkProps()
   return (
     <li>
       <div
@@ -236,7 +242,13 @@ function NoteRow({ node, depth }: { node: NoteNode; depth: number }): React.JSX.
         >
           <ChevronIcon open={expanded} />
         </button>
-        <NavLink to={`/note/${node.id}`} className={rowClass} title={node.title} draggable={false}>
+        <NavLink
+          to={`/note/${node.id}`}
+          className={rowClass}
+          title={node.title}
+          draggable={false}
+          {...linkProps(`/note/${node.id}`)}
+        >
           <FileIcon className="shrink-0 text-neutral-500" />
           <span className="truncate">{node.title}</span>
         </NavLink>
@@ -264,6 +276,7 @@ function BookmarksSection(): React.JSX.Element | null {
   const toggle = useVaultStore((s) => s.toggleBookmark)
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
+  const linkProps = useNewTabLinkProps()
   const rows = resolveBookmarks(tree, ids)
   if (rows.length === 0) return null
 
@@ -310,6 +323,7 @@ function BookmarksSection(): React.JSX.Element | null {
               className={rowClass}
               title={row.title}
               draggable={false}
+              {...linkProps(`/${row.type === 'note' ? 'note' : 'diagram'}/${row.id}`)}
             >
               {row.type === 'note' ? (
                 <FileIcon className="shrink-0 text-neutral-500" />
@@ -365,6 +379,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   const toggleSidebar = useLayoutStore((s) => s.toggleSidebar)
   const setSearchOpen = useLayoutStore((s) => s.setSearchOpen)
   const sidebarWidth = useLayoutStore((s) => s.sidebarWidth)
+  const linkProps = useNewTabLinkProps()
 
   // Keep the open note visible: expand its ancestors when the route or the tree changes.
   useEffect(() => {
@@ -450,7 +465,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
             <kbd className="font-sans text-[11px]">Ctrl K</kbd>
           </button>
 
-          <NavLink to="/" end className={rowClass}>
+          <NavLink to="/" end className={rowClass} {...linkProps('/')}>
             <HomeIcon className="shrink-0 text-neutral-500" />
             Home
           </NavLink>
@@ -498,7 +513,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
             </ul>
           </div>
 
-          <NavLink to="/archived" className={rowClass}>
+          <NavLink to="/archived" className={rowClass} {...linkProps('/archived')}>
             <TrashIcon className="shrink-0 text-neutral-500" />
             <span className="flex-1">Archived</span>
             {!!tree?.archivedCount && (

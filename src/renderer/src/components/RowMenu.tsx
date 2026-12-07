@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useItemActions } from '../hooks/useItemActions'
+import { useTabActions } from '../hooks/useTabs'
 import type { DragItem } from '../lib/move'
 import { MoreIcon } from './Icons'
 import { useMoveDialog } from './MoveDialog'
@@ -22,6 +23,7 @@ export function RowMenu({
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const { duplicate } = useItemActions()
+  const { openInNewTab } = useTabActions()
   const openMove = useMoveDialog()
 
   useEffect(() => {
@@ -62,7 +64,7 @@ export function RowMenu({
             e.stopPropagation()
             if (at) return setAt(null)
             const rect = e.currentTarget.getBoundingClientRect()
-            setAt({ x: Math.min(rect.left, window.innerWidth - 170), y: rect.bottom + 2 })
+            setAt({ x: Math.min(rect.left, window.innerWidth - 186), y: rect.bottom + 2 })
           }}
           className="shrink-0 rounded p-0.5 text-neutral-500 hover:bg-neutral-300 hover:text-neutral-900"
         >
@@ -73,8 +75,18 @@ export function RowMenu({
             ref={menu}
             role="menu"
             style={{ left: at.x, top: at.y }}
-            className="fixed z-50 w-40 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg"
+            className="fixed z-50 w-44 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg"
           >
+            <button
+              role="menuitem"
+              className={itemClass}
+              onClick={() => {
+                setAt(null)
+                openInNewTab(`/${item.kind}/${item.id}`)
+              }}
+            >
+              Open in new tab
+            </button>
             <button
               role="menuitem"
               className={itemClass}

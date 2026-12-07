@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { HomeData, RecentDiagram, RecentNote } from '@shared/api'
 import { DiagramIcon, FileIcon, UploadIcon } from '../components/Icons'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
+import { useNewTabLinkProps } from '../hooks/useTabs'
 import { ImportDiagramMenu } from '../components/ImportDiagramMenu'
 import { relativeTime } from '../lib/relativeTime'
 import { useVaultStore } from '../store/vaultStore'
@@ -50,8 +51,13 @@ function noteMeta(note: RecentNote): string {
 }
 
 function NoteCard({ note }: { note: RecentNote }): React.JSX.Element {
+  const linkProps = useNewTabLinkProps()
   return (
-    <Link to={`/note/${note.id}`} className={`${cardBase} block`}>
+    <Link
+      to={`/note/${note.id}`}
+      className={`${cardBase} block`}
+      {...linkProps(`/note/${note.id}`)}
+    >
       <div className="h-14 bg-neutral-100" />
       <div className="px-4 py-3">
         <div className="truncate text-sm font-semibold text-neutral-900" title={note.title}>
@@ -73,6 +79,7 @@ const dots = {
 
 function DiagramCard({ diagram }: { diagram: RecentDiagram }): React.JSX.Element {
   const [thumbnail, setThumbnail] = useState<string | null>(null)
+  const linkProps = useNewTabLinkProps()
   useEffect(() => {
     let live = true
     window.api.diagram
@@ -85,7 +92,11 @@ function DiagramCard({ diagram }: { diagram: RecentDiagram }): React.JSX.Element
   }, [diagram.id, diagram.lastUpdatedAt])
 
   return (
-    <Link to={`/diagram/${diagram.id}`} className={`${cardBase} block`}>
+    <Link
+      to={`/diagram/${diagram.id}`}
+      className={`${cardBase} block`}
+      {...linkProps(`/diagram/${diagram.id}`)}
+    >
       <div
         className="flex h-30 items-center justify-center bg-neutral-50 text-neutral-300"
         style={dots}

@@ -49,6 +49,7 @@ import {
   type ToolId
 } from '../diagram/scene'
 import { useItemActions } from '../hooks/useItemActions'
+import { useTabsStore } from '../store/tabsStore'
 import { useVaultStore } from '../store/vaultStore'
 
 /** Quiet time after the last change before the diagram is written to disk. */
@@ -569,6 +570,7 @@ function Canvas({
     await flush()
     await window.api.vault.trash(id)
     await refresh()
+    useTabsStore.getState().closeFor(`/diagram/${id}`)
     navigate('/')
   }
 

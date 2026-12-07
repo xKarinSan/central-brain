@@ -16,6 +16,8 @@ import { LinkPopover } from '../editor/LinkPopover'
 import { editorExtensions } from '../editor/extensions'
 import { findNote, findNoteAncestors } from '../lib/tree'
 import { useItemActions } from '../hooks/useItemActions'
+import { useNewTabLinkProps } from '../hooks/useTabs'
+import { useTabsStore } from '../store/tabsStore'
 import { useVaultStore } from '../store/vaultStore'
 
 /** Quiet time after the last change before the note is written to disk. */
@@ -207,6 +209,7 @@ function NoteView({
   }, [flush])
 
   const comments = useComments(editor, note.id)
+  const linkProps = useNewTabLinkProps()
 
   const ancestors = tree ? (findNoteAncestors(tree.notes, note.id) ?? []) : []
   const crumbs = ancestors.map((a) => ({
@@ -220,6 +223,7 @@ function NoteView({
     await flush()
     await window.api.vault.trash(note.id)
     await refresh()
+    useTabsStore.getState().closeFor(`/note/${note.id}`)
     navigate(parentId ? `/note/${parentId}` : '/')
   }
 
@@ -283,7 +287,11 @@ function NoteView({
               key={c.id}
               className="hidden items-center gap-2 whitespace-nowrap min-[700px]:flex"
             >
-              <Link to={`/note/${c.id}`} className="hover:text-neutral-900">
+              <Link
+                to={`/note/${c.id}`}
+                className="hover:text-neutral-900"
+                {...linkProps(`/note/${c.id}`)}
+              >
                 {c.title}
               </Link>
               <span>/</span>

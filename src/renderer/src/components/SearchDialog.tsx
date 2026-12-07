@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import type { SearchHit, SearchResults } from '@shared/api'
 import { MAX_SEARCH_QUERY } from '@shared/api'
+import { useTabActions } from '../hooks/useTabs'
 import { relativeTime } from '../lib/relativeTime'
 import { flatHits, highlight, hitRoute, searchTerms } from '../lib/search'
 import { useLayoutStore } from '../store/layoutStore'
@@ -44,7 +45,7 @@ function HitRow({
   terms: string[]
   active: boolean
   onHover: () => void
-  onOpen: () => void
+  onOpen: (newTab: boolean) => void
 }): React.JSX.Element {
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -58,7 +59,7 @@ function HitRow({
       role="option"
       aria-selected={active}
       onMouseMove={onHover}
-      onClick={onOpen}
+      onClick={(e) => onOpen(e.ctrlKey || e.metaKey)}
       className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left ${active ? 'bg-neutral-100' : ''}`}
     >
       <span className="mt-0.5">{TYPE_ICON[hit.type]}</span>
@@ -96,7 +97,7 @@ function Group({
   terms: string[]
   activeIndex: number
   setActive: (i: number) => void
-  open: (hit: SearchHit) => void
+  open: (hit: SearchHit, newTab: boolean) => void
 }): React.JSX.Element | null {
   if (hits.length === 0) return null
   return (
@@ -111,7 +112,7 @@ function Group({
           terms={row.terms}
           active={row.activeIndex === offset + i}
           onHover={() => row.setActive(offset + i)}
-          onOpen={() => row.open(hit)}
+          onOpen={(newTab) => row.open(hit, newTab)}
         />
       ))}
     </section>
@@ -131,6 +132,7 @@ export function SearchDialog(): React.JSX.Element | null {
 
 function SearchPanel({ onClose }: { onClose: () => void }): React.JSX.Element {
   const navigate = useNavigate()
+  const { openInNewTab } = useTabActions()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResults | null>(null)
   const [failed, setFailed] = useState(false)
@@ -161,9 +163,10 @@ function SearchPanel({ onClose }: { onClose: () => void }): React.JSX.Element {
   const hits = flatHits(results)
   const terms = searchTerms(results?.query ?? '')
 
-  const openHit = (hit: SearchHit): void => {
+  const openHit = (hit: SearchHit, newTab = false): void => {
     onClose()
-    navigate(hitRoute(hit))
+    if (newTab) openInNewTab(hitRoute(hit))
+    else navigate(hitRoute(hit))
   }
 
   // Esc closes from anywhere in the dialog; captured first so the page under it does not act.
@@ -187,7 +190,7 @@ function SearchPanel({ onClose }: { onClose: () => void }): React.JSX.Element {
     } else if (e.key === 'Enter') {
       e.preventDefault()
       const hit = hits[active]
-      if (hit) openHit(hit)
+      if (hit) openHit(hit, e.ctrlKey || e.metaKey)
     }
   }
 
@@ -261,6 +264,7 @@ function SearchPanel({ onClose }: { onClose: () => void }): React.JSX.Element {
         <div className="flex items-center gap-4 border-t border-neutral-200 px-4 py-2 text-[11px] text-neutral-500">
           <span>↑ ↓ to move</span>
           <span>Enter to open</span>
+          <span>Ctrl Enter in a new tab</span>
           <span className="ml-auto">Each group sorted by last modified</span>
         </div>
       </div>

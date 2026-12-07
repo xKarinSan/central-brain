@@ -1,6 +1,7 @@
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { useNavigate } from 'react-router-dom'
 import { FileIcon } from '../components/Icons'
+import { useNewTabLinkProps } from '../hooks/useTabs'
 import { findNote } from '../lib/tree'
 import { useVaultStore } from '../store/vaultStore'
 
@@ -11,6 +12,7 @@ import { useVaultStore } from '../store/vaultStore'
  */
 export function ChildPageRow({ node, selected }: NodeViewProps): React.JSX.Element {
   const navigate = useNavigate()
+  const linkProps = useNewTabLinkProps()
   const tree = useVaultStore((s) => s.tree)
   const id = node.attrs.id as string
   const live = tree ? findNote(tree.notes, id) : null
@@ -28,9 +30,11 @@ export function ChildPageRow({ node, selected }: NodeViewProps): React.JSX.Eleme
       <a
         href={`#/note/${id}`}
         className="underline decoration-neutral-300 underline-offset-4"
+        {...linkProps(`/note/${id}`)}
         onClick={(e) => {
           e.preventDefault()
-          navigate(`/note/${id}`)
+          if (e.ctrlKey || e.metaKey) linkProps(`/note/${id}`).onClick(e)
+          else navigate(`/note/${id}`)
         }}
       >
         {title}

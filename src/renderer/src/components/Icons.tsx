@@ -131,6 +131,12 @@ export const PlusIcon = ({ className }: IconProps): React.JSX.Element => (
   </svg>
 )
 
+export const CloseIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} aria-hidden="true" className={className}>
+    <path d="M4 4l8 8M12 4l-8 8" />
+  </svg>
+)
+
 export const ChevronIcon = ({
   className,
   open
