@@ -2,15 +2,17 @@
 
 Central Brain is a single Electron app: a **modular monolith** split across two processes (renderer and main). The services in the main process are plain TypeScript classes that call each other directly. They are not separate deployable services, and IPC is only the boundary between the renderer and main.
 
-Everything below is **built**. The plans it came from are [01-foundations](plans/complete/01-foundations.md) and [02-notes](plans/complete/02-notes.md) and [03-diagrams](plans/complete/03-diagrams.md), and the later changes from [04-ui-feedback](plans/complete/04-ui-feedback.md).
+Everything below is **built**. The plans it came from are [01-foundations](plans/complete/01-foundations.md) and [02-notes](plans/complete/02-notes.md) and [03-diagrams](plans/complete/03-diagrams.md), and the later changes from [04-ui-feedback](plans/complete/04-ui-feedback.md), [05-diagram-gaps](plans/complete/05-diagram-gaps.md), [06-web-sandbox](plans/complete/06-web-sandbox.md), [07-feedback-5-12](plans/complete/07-feedback-5-12.md), [08-video-block](plans/complete/08-video-block.md) and [09-tabs](plans/complete/09-tabs.md).
+
+For the main flows step by step (startup, tabs, autosave, search, export, video snapshot and more), see [key-processes.md](key-processes.md).
 
 ## Process overview
 
 ```mermaid
 flowchart LR
   subgraph R["Renderer process (React 18, Tailwind, Zustand, React Router)"]
-    UI["Pages and components<br/>AppShell, Sidebar, Home, Archived, ConfirmDialog,<br/>NotePage + TipTap editor, comments panel,<br/>DiagramPage + Excalidraw canvas, bookmarks, PrintPage (built)"]
-    Store["Zustand store<br/>(built)"]
+    UI["Pages and components<br/>AppShell, TabBar, Sidebar, Home, Archived, ConfirmDialog,<br/>NotePage + TipTap editor, comments panel,<br/>DiagramPage + Excalidraw canvas, bookmarks, PrintPage (built)"]
+    Store["Zustand stores<br/>vault, layout, tabs (built)"]
     UI --> Store
   end
 
@@ -59,22 +61,49 @@ flowchart LR
 
 ## Layers
 
-| Layer                | Responsibility                                                                                                                                                                                          | Talks to                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Renderer             | UI and view state only. It never sees file paths, only item ids.                                                                                                                                        | `window.api`                  |
-| Preload              | Exposes a typed `window.api` through `contextBridge`. No logic.                                                                                                                                         | Main via `ipcRenderer`        |
-| IPC handlers         | Validate input and forward to a service.                                                                                                                                                                | Services                      |
-| `NamingService`      | `untitled`, `untitled (1)`, ... unique among non-deleted items of the same type.                                                                                                                        | `VaultService`                |
-| `TrashService`       | Soft delete and restore cascade to descendants. Purge is a recursive `fs.rm`.                                                                                                                           | `VaultService`                |
-| `NoteService`        | Reads and saves a note (frontmatter and body), stores images in `files/`, resolves image paths for the `cb-asset://` protocol, reads and saves the note's `comments.json` (validated in `comments.ts`). | `VaultService`                |
-| `BookmarkService`    | The ordered list of bookmarked notes and diagrams in `.central-brain/bookmarks.json`. Trashed items are hidden but keep their place; purged ones are dropped on the next save.                          | `VaultService`                |
-| `DiagramService`     | Reads and saves a diagram's `.excalidraw` scene, its name (in `metadata.json`) and its Home thumbnail, and copies the scene out for `.excalidraw` export.                                               | `VaultService`                |
-| `ProjectService`     | Reads and edits a diagram project's name and description (in its `metadata.json`).                                                                                                                      | `VaultService`                |
-| `VaultOperations`    | Moves and duplicates notes, diagrams and projects (new uuids, child links kept in step).                                                                                                                | `VaultService`                |
-| `LinkPreviewService` | Fetches Open Graph data and the page image for a link (a YouTube video through oEmbed, D42), public web addresses only, cached in memory and in `.central-brain/link-previews.json`.                                                          | The network                   |
-| `ExportService`      | Writes a note out as standalone Markdown with its images beside it. PDF is made by a hidden window printing the `/print/<id>` route.                                                                    | `NoteService`, `VaultService` |
-| `VaultService`       | The only code that touches the vault on disk. Scan, load and save the index, resolve paths, atomic writes.                                                                                              | Disk                          |
-| Watcher              | Picks up outside edits and refreshes the index and tree.                                                                                                                                                | `VaultService`                |
+| Layer                      | Responsibility                                                                                                                                                                                          | Talks to                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Renderer                   | UI and view state only. It never sees file paths, only item ids.                                                                                                                                        | `window.api`                     |
+| Preload                    | Exposes a typed `window.api` through `contextBridge`. No logic.                                                                                                                                         | Main via `ipcRenderer`           |
+| IPC handlers               | Validate input and forward to a service.                                                                                                                                                                | Services                         |
+| `NamingService`            | `untitled`, `untitled (1)`, ... unique among non-deleted items of the same type.                                                                                                                        | `VaultService`                   |
+| `TrashService`             | Soft delete and restore cascade to descendants. Purge is a recursive `fs.rm`.                                                                                                                           | `VaultService`                   |
+| `NoteService`              | Reads and saves a note (frontmatter and body), stores images in `files/`, resolves image paths for the `cb-asset://` protocol, reads and saves the note's `comments.json` (validated in `comments.ts`). | `VaultService`                   |
+| `BookmarkService`          | The ordered list of bookmarked notes and diagrams in `.central-brain/bookmarks.json`. Trashed items are hidden but keep their place; purged ones are dropped on the next save.                          | `VaultService`                   |
+| `DiagramService`           | Reads and saves a diagram's `.excalidraw` scene, its name (in `metadata.json`) and its Home thumbnail, and copies the scene out for `.excalidraw` export.                                               | `VaultService`                   |
+| `ProjectService`           | Reads and edits a diagram project's name and description (in its `metadata.json`).                                                                                                                      | `VaultService`                   |
+| `VaultOperations`          | Moves and duplicates notes, diagrams and projects (new uuids, child links kept in step).                                                                                                                | `VaultService`                   |
+| `LinkPreviewService`       | Fetches Open Graph data and the page image for a link (a YouTube video through oEmbed, D42), public web addresses only, cached in memory and in `.central-brain/link-previews.json`.                    | The network                      |
+| `SearchService`            | Searches live notes, diagrams and projects: every word must match, in the title and path first, then in the file text (read lazily, cached by modified time and size). Newest first, 50 per group.      | `VaultService`                   |
+| `ImportService`            | Imports `.excalidraw` files and folders (up to 200): each file is validated, a folder becomes a project, a bad file is reported and the rest still import.                                              | `DiagramService`, `VaultService` |
+| Video IPC (`ipc/video.ts`) | Reads the current frame of a YouTube player by running one fixed script inside the player's frame (the key is validated, the result size-capped), or captures a validated rectangle of the window.      | The window (`webContents`)       |
+| `ExportService`            | Writes a note out as standalone Markdown with its images beside it. PDF is made by a hidden window printing the `/print/<id>` route.                                                                    | `NoteService`, `VaultService`    |
+| `VaultService`             | The only code that touches the vault on disk. Scan, load and save the index, resolve paths, atomic writes.                                                                                              | Disk                             |
+| Watcher                    | Picks up outside edits and refreshes the index and tree.                                                                                                                                                | `VaultService`                   |
+
+## Renderer: navigation and tabs
+
+The route decides what is shown (`/`, `/note/:id`, `/diagram/:id`, `/project/:id`, `/archived`). There is no active-item field in any store.
+
+Tabs (plan 09) sit on top of that. A tab is only `{ id, path }`, and **the active tab's path is always the current route**, so only the shown page is mounted. The note, diagram and project pages are unchanged: they read `useParams()` and save on unmount, which already covers a tab switch. Keeping hidden pages mounted was rejected because they assume one instance (the diagram page's window key listener, the video player registry, one shared scroll area).
+
+```mermaid
+flowchart LR
+  Pages["Links, sidebar, search,<br/>breadcrumbs, redirects"] -->|"navigate(path)"| Router["React Router<br/>(HashRouter)"]
+  Router -->|"useTabSync"| Tabs["tabsStore (Zustand)<br/>pure helpers + persistence"]
+  Bar["TabBar, tab shortcuts,<br/>new-tab link props"] -->|"useTabActions"| Tabs
+  Tabs -->|"then navigate(active path)"| Router
+  Tabs -->|"save"| LS[("localStorage<br/>central-brain.tabs")]
+```
+
+| Part                            | Role                                                                                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `store/tabsStore.ts`            | The tab state and its pure functions (open, close, move, cycle, jump, close for a path), the shortcut predicate, route parsing and titles, save and load. Never navigates       |
+| `hooks/useTabs.ts`              | `useTabActions` (update the store, then navigate, and keep each tab's scroll), `useTabSync` (route to store, and the one-time restore), `useTabShortcuts`, `useNewTabLinkProps` |
+| `components/TabBar.tsx`         | The strip above the page: switch, close, reorder by dragging, the "+" button                                                                                                    |
+| `main/index.ts` (`installMenu`) | An application menu without "Close window", so Ctrl/Cmd+W reaches the page                                                                                                      |
+
+Saved tabs are stored with the vault path, so another vault starts fresh, and every saved tab is checked on load (print routes and damaged data are dropped). Other renderer state: `vaultStore` (the tree, bookmarks, expanded rows) and `layoutStore` (sidebar, theme, search dialog), which keep their choices in `localStorage` with the same load and save pattern.
 
 ## Shared contract
 
@@ -151,15 +180,15 @@ flowchart LR
   Shim -.->|"BroadcastChannel (tabs.ts)"| Other["Other tabs reload and refresh"]
 ```
 
-| Part                     | Role                                                                                                                                           |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vite.sandbox.config.ts` | Builds `out/sandbox`, aliases the three modules, sets `__SANDBOX__` (false in the Electron build).                                             |
-| `fs.ts`, `idb.ts`        | The `fs/promises` subset the services use. Temp files from `atomicWrite` are never stored; only the rename is. Modified times always increase. |
-| `api.ts`                 | Builds the services on `/vault` and implements `Api`. Browser-only parts (download, print) are passed in, so it runs in plain tests.           |
-| `seed/`                  | A demo vault in the real vault format, copied in on the first visit (`scripts/make-seed.mjs`).                                                 |
-| `images.ts`              | Note images as `blob:` URLs, in place of the `cb-asset://` protocol.                                                                           |
-| `printNote.ts`           | PDF: a hidden frame loads `/print/<id>`, waits for `data-print-ready`, then opens the print dialog.                                            |
-| `tabs.ts`                | Tells other tabs after a write, so they re-read storage.                                                                                       |
+| Part                     | Role                                                                                                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vite.sandbox.config.ts` | Builds `out/sandbox`, aliases the three modules, sets `__SANDBOX__` (false in the Electron build).                                                                                                                        |
+| `fs.ts`, `idb.ts`        | The `fs/promises` subset the services use. Temp files from `atomicWrite` are never stored; only the rename is. Modified times always increase.                                                                            |
+| `api.ts`                 | Builds the services on `/vault` and implements `Api`. Browser-only parts (download, print) are passed in, so it runs in plain tests.                                                                                      |
+| `seed/`                  | A demo vault in the real vault format, copied in on the first visit (`scripts/make-seed.mjs`).                                                                                                                            |
+| `images.ts`              | Note images as `blob:` URLs, in place of the `cb-asset://` protocol.                                                                                                                                                      |
+| `printNote.ts`           | PDF: a hidden frame loads `/print/<id>`, waits for `data-print-ready`, then opens the print dialog.                                                                                                                       |
+| `tabs.ts`                | Tells other **browser** tabs after a write, so they re-read storage. (Not the in-app tabs; those save their list in `localStorage`, which browser tabs of the same site share, so the last one to change wins on reload.) |
 
 ## Future boundary
 
