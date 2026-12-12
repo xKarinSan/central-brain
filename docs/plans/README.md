@@ -14,6 +14,10 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 
 8. [08-video-block.md](08-video-block.md): built, not committed: a YouTube video block with snapshots (saved as images) and timestamped notes, also shown in the read-only preview and exports
 
+9. [09-tabs.md](complete/09-tabs.md): tabs so several notes, diagrams and projects stay open
+
+10. [10-website-capture.md](backlog/10-website-capture.md): backlog, not started: a mini browser tab where the user drags a rectangle over a website and copies it, or writes it into a new page, as note blocks with images and videos kept; a paste-in capture pad in the web sandbox
+
 ## Stack (decided)
 
 Electron + electron-vite, React 18, TypeScript (strict), Tailwind, Zustand, TipTap (notes), `@excalidraw/excalidraw` (diagrams).
