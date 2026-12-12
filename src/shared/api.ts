@@ -286,6 +286,89 @@ export type VaultStatus =
 /** What a vault change event means: files changed on disk, or the vault folder went away. */
 export type VaultChange = 'changed' | 'unavailable'
 
+/**
+ * The one clip kept at a time (plan 10): content copied from a website, held in the vault's
+ * `.central-brain/clip/` until the next capture replaces it. Its images are in that folder's
+ * `files/`, and the Markdown names them as `files/<name>`.
+ */
+export interface Clip {
+  id: string
+  title: string
+  sourceUrl: string
+  /** ISO time of the capture. */
+  capturedAt: string
+  markdown: string
+}
+
+/** What the renderer hands over to keep as the clip. */
+export interface ClipInput {
+  markdown: string
+  title: string
+  sourceUrl: string
+}
+
+export const MAX_CLIP_MARKDOWN = 5 * 1024 * 1024
+export const MAX_CLIP_TITLE = 500
+/** Attribute on the clipboard HTML of a copied clip, holding the clip's id. */
+export const CLIP_MARKER_ATTR = 'data-cb-clip'
+
+/**
+ * A step of picking elements in a web page, like the browser's inspect-element tool. Positions are
+ * fractions (0 to 1) of the page's visible area, so the app's zoom and the page's size never matter.
+ */
+export type BrowserPickOp =
+  /** Outlines the element under the point, without selecting it. */
+  | { op: 'hover'; fx: number; fy: number }
+  /** Selects the element under the point (`add`: keeps what is selected). */
+  | { op: 'point'; fx: number; fy: number; add: boolean }
+  /** Selects what lies inside a rectangle. */
+  | { op: 'rect'; fx0: number; fy0: number; fx1: number; fy1: number }
+  /** Widens the last selected element to its parent, or narrows it to its first child. */
+  | { op: 'relation'; to: 'parent' | 'child' }
+  /** Scrolls the page. */
+  | { op: 'scroll'; dx: number; dy: number }
+  /** Where the selection is now (after a scroll). */
+  | { op: 'boxes' }
+  | { op: 'clear' }
+
+export interface PickBox {
+  fx: number
+  fy: number
+  fw: number
+  fh: number
+}
+
+export interface PickResult {
+  /** The hovered element's box for `hover`, otherwise the box of every selected element. */
+  boxes: PickBox[]
+  /** Tag of the last picked or hovered element, e.g. "p" or "div.article". */
+  label: string
+  /** How many elements are selected. */
+  count: number
+}
+
+/** A key pressed while a browser tab's page had the focus, passed on for the app's shortcuts. */
+export interface BrowserShortcut {
+  key: string
+  ctrlKey: boolean
+  metaKey: boolean
+  shiftKey: boolean
+  altKey: boolean
+}
+
+/** What a capture reads out of a page: its HTML and the images already stored in the clip. */
+export interface BrowserCapture {
+  title: string
+  url: string
+  /** The selected elements as simple HTML. Images carry `cbclip:<key>` in place of their address. */
+  html: string
+  /**
+   * For each `cbclip:<key>`: the clip's `files/<name>` path (null when the image could not be kept)
+   * and the address it came from, for a link in its place.
+   */
+  images: Record<string, { path: string | null; url: string }>
+}
+
 export const IpcChannels = {
   appGetInfo: 'app:getInfo',
   vaultGetStatus: 'vault:getStatus',
@@ -306,6 +389,16 @@ export const IpcChannels = {
   linkPreview: 'link:preview',
   videoCapture: 'video:capture',
   videoFrame: 'video:frame',
+  browserPick: 'browser:pick',
+  browserCapture: 'browser:capture',
+  /** Sent from main to the renderer with a BrowserShortcut. */
+  browserShortcut: 'browser:shortcut',
+  clipBegin: 'clip:begin',
+  clipAddImage: 'clip:addImage',
+  clipSave: 'clip:save',
+  clipRead: 'clip:read',
+  clipPasteInto: 'clip:pasteInto',
+  clipCreateNote: 'clip:createNote',
   noteExport: 'note:export',
   noteCommentsRead: 'note:comments:read',
   noteCommentsSave: 'note:comments:save',
@@ -410,6 +503,41 @@ export interface Api {
      * Rejects in the web sandbox, which captures the tab in the page instead.
      */
     capture(rect: VideoRect): Promise<Uint8Array>
+  }
+  browser: {
+    /**
+     * One step of picking elements in the web page of a browser tab (`guestId` is the tab's
+     * webContents id). Rejects when the page is not one of this window's browser tabs, and in the
+     * web sandbox.
+     */
+    pick(guestId: number, op: BrowserPickOp): Promise<PickResult>
+    /**
+     * Reads the selected elements, stores their images in a new clip, and resolves with the HTML.
+     * Rejects when nothing is selected, and in the web sandbox.
+     */
+    capture(guestId: number): Promise<BrowserCapture>
+    /**
+     * Called for the app's shortcuts (tabs, search) pressed while a web page has the focus, since a
+     * page swallows its keys. Returns an unsubscribe function.
+     */
+    onShortcut(listener: (shortcut: BrowserShortcut) => void): () => void
+  }
+  clip: {
+    /** Starts a new clip, deleting the old one. Resolves with the new clip's id. */
+    begin(): Promise<string>
+    /** Stores an image in the clip's `files/` folder. Resolves with `files/<name>`. */
+    addImage(bytes: Uint8Array, fileName: string): Promise<string>
+    /** Keeps the clip's text. Resolves with the saved clip. */
+    save(input: ClipInput): Promise<Clip>
+    /** The clip, or null when there is none. */
+    read(): Promise<Clip | null>
+    /**
+     * Copies the clip's images into the note and resolves with the Markdown that uses them. The
+     * caller inserts it at the cursor.
+     */
+    pasteInto(noteId: string): Promise<string>
+    /** Creates a note holding the clip, titled after it. Resolves with the note's id. */
+    createNote(parentId?: string): Promise<string>
   }
   link: {
     /** Open Graph data for a web link, cached. Null when there is nothing to show or no connection. */

@@ -64,6 +64,13 @@ export const SearchIcon = ({ className }: IconProps): React.JSX.Element => (
   </svg>
 )
 
+export const GlobeIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} aria-hidden="true" className={className}>
+    <circle cx="8" cy="8" r="6" />
+    <path d="M2 8h12M8 2c2 1.8 3 3.8 3 6s-1 4.2-3 6c-2-1.8-3-3.8-3-6s1-4.2 3-6Z" />
+  </svg>
+)
+
 export const HomeIcon = ({ className }: IconProps): React.JSX.Element => (
   <svg {...base} aria-hidden="true" className={className}>
     <path d="M2.5 7.5 8 2.5l5.5 5M4 6.5v7h8v-7" />

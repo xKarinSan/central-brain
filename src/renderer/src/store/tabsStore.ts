@@ -117,14 +117,29 @@ export function tabShortcut(e: KeyEventLike): TabShortcut | null {
 export type TabTarget =
   | { kind: 'home' }
   | { kind: 'archived' }
-  | { kind: 'note' | 'diagram' | 'project'; id: string }
+  | { kind: 'note' | 'diagram' | 'project' | 'browser'; id: string }
   | { kind: 'other' }
+
+/** A browser tab (plan 10). Its page lives only while the app runs, so it is never saved. */
+export const isBrowserPath = (path: string): boolean => /^\/browser\/[^/]+\/?$/.test(path)
+
+/** A route that is not remembered between runs: print pages and browser tabs. */
+const isUnsavedPath = (path: string): boolean => isPrintPath(path) || isBrowserPath(path)
+
+let browserCounter = 0
+/** The route of a new browser tab. The id is random and never holds an address. */
+export const newBrowserPath = (): string =>
+  `/browser/b${Date.now().toString(36)}${(browserCounter++).toString(36)}`
 
 export function parseTabPath(path: string): TabTarget {
   if (path === '/' || path === '') return { kind: 'home' }
   if (path === '/archived') return { kind: 'archived' }
-  const m = /^\/(note|diagram|project)\/([^/]+)\/?$/.exec(path)
-  if (m) return { kind: m[1] as 'note' | 'diagram' | 'project', id: decodeURIComponent(m[2]) }
+  const m = /^\/(note|diagram|project|browser)\/([^/]+)\/?$/.exec(path)
+  if (m)
+    return {
+      kind: m[1] as 'note' | 'diagram' | 'project' | 'browser',
+      id: decodeURIComponent(m[2])
+    }
   return { kind: 'other' }
 }
 
@@ -138,6 +153,8 @@ export function tabTitle(path: string, tree: VaultTree | null): string {
       return 'Archived'
     case 'other':
       return 'Page'
+    case 'browser':
+      return 'Browser'
     default: {
       if (!tree) return ''
       const found =
@@ -158,7 +175,7 @@ type WritableStorage = Pick<Storage, 'setItem'>
 
 /** Remembers the tabs, with the vault they belong to. Print routes are never kept. */
 export function saveTabs(vaultPath: string, state: TabsState, storage?: WritableStorage): void {
-  const tabs = state.tabs.filter((t) => !isPrintPath(t.path))
+  const tabs = state.tabs.filter((t) => !isUnsavedPath(t.path))
   if (tabs.length === 0) return
   const activeId = tabs.some((t) => t.id === state.activeId) ? state.activeId : tabs[0].id
   try {
@@ -185,7 +202,7 @@ export function loadTabs(vaultPath: string, storage?: ReadableStorage): TabsStat
         typeof t.id === 'string' &&
         typeof t.path === 'string' &&
         t.path.startsWith('/') &&
-        !isPrintPath(t.path)
+        !isUnsavedPath(t.path)
     )
     if (tabs.length === 0) return null
     const activeId = tabs.some((t) => t.id === data.activeId)
@@ -229,7 +246,8 @@ export const useTabsStore = create<TabsStore>()((set, get) => {
     vaultPath: null,
     restore: (vaultPath, currentPath) => {
       let next = loadTabs(vaultPath) ?? initialTabs(currentPath)
-      if (currentPath !== '/' && !isPrintPath(currentPath)) next = setActivePath(next, currentPath)
+      if (currentPath !== '/' && !isUnsavedPath(currentPath))
+        next = setActivePath(next, currentPath)
       set({ vaultPath, tabs: next.tabs, activeId: next.activeId })
       saveTabs(vaultPath, next)
     },

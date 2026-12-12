@@ -46,7 +46,11 @@ export function browserName(userAgent: string): string {
 /** Which kind of page the visitor is on, from the router path. Never anything they wrote. */
 export function pageKind(pathname: string): string {
   const first = pathname.split('/').filter(Boolean)[0]
-  return first === 'note' || first === 'diagram' || first === 'project' || first === 'archived'
+  return first === 'note' ||
+    first === 'diagram' ||
+    first === 'project' ||
+    first === 'archived' ||
+    first === 'browser'
     ? first
     : 'home'
 }

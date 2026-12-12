@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTabActions } from '../hooks/useTabs'
+import { useBrowserStore } from '../store/browserStore'
 import { parseTabPath, tabTitle, useTabsStore } from '../store/tabsStore'
 import { useVaultStore } from '../store/vaultStore'
 import {
@@ -7,6 +8,7 @@ import {
   DiagramIcon,
   FileIcon,
   FolderIcon,
+  GlobeIcon,
   HomeIcon,
   PlusIcon,
   TrashIcon
@@ -18,6 +20,7 @@ const ICONS = {
   note: FileIcon,
   diagram: DiagramIcon,
   project: FolderIcon,
+  browser: GlobeIcon,
   other: FileIcon
 } as const
 
@@ -30,6 +33,7 @@ export function TabBar(): React.JSX.Element {
   const activeId = useTabsStore((s) => s.activeId)
   const move = useTabsStore((s) => s.move)
   const tree = useVaultStore((s) => s.tree)
+  const browserTabs = useBrowserStore((s) => s.tabs)
   const { activate, close, openInNewTab } = useTabActions()
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [over, setOver] = useState<number | null>(null)
@@ -54,8 +58,12 @@ export function TabBar(): React.JSX.Element {
       >
         {tabs.map((tab, i) => {
           const active = tab.id === activeId
-          const Icon = ICONS[parseTabPath(tab.path).kind]
-          const title = tabTitle(tab.path, tree)
+          const target = parseTabPath(tab.path)
+          const Icon = ICONS[target.kind]
+          const title =
+            target.kind === 'browser'
+              ? browserTabs[target.id]?.title || browserTabs[target.id]?.url || 'New browser tab'
+              : tabTitle(tab.path, tree)
           return (
             <div
               key={tab.id}

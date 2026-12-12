@@ -14,6 +14,7 @@ import {
 } from '../../shared/api'
 import { loadSettings, saveSettings } from '../services/settings'
 import { BookmarkService, MAX_BOOKMARKS } from '../services/BookmarkService'
+import { ClipService } from '../services/ClipService'
 import { DiagramService } from '../services/DiagramService'
 import { LinkPreviewService } from '../services/LinkPreviewService'
 import { NoteService } from '../services/NoteService'
@@ -34,6 +35,9 @@ let links: LinkPreviewService | null = null
 let bookmarks: BookmarkService | null = null
 let searcher: SearchService | null = null
 let watcher: VaultWatcher | null = null
+let clips: ClipService | null = null
+/** The open vault's clip service (plan 10), for the browser and clip IPC. */
+export const getClipService = (): ClipService | null => clips
 /** The open vault's note service, for the image protocol. */
 export const getNoteService = (): NoteService | null => notes
 
@@ -68,6 +72,7 @@ export async function closeVault(): Promise<void> {
   operations = null
   bookmarks = null
   searcher = null
+  clips = null
   await links?.flush()
   links = null
   await old?.stop()
@@ -95,6 +100,7 @@ async function open(path: string): Promise<VaultStatus> {
   operations = new VaultOperations(next)
   bookmarks = new BookmarkService(next)
   searcher = new SearchService(next)
+  clips = new ClipService(next, notes)
   links = new LinkPreviewService({
     cacheFile: join(path, '.central-brain', 'link-previews.json')
   })

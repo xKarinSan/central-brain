@@ -4,6 +4,7 @@ import { isSidebarShortcut, useLayoutStore } from '../store/layoutStore'
 import { useVaultStore } from '../store/vaultStore'
 import { isSearchShortcut } from '../lib/search'
 import { isSandbox } from '../lib/sandbox'
+import { BrowserHost } from '../browser/BrowserHost'
 import { SCROLL_ID, useTabShortcuts, useTabSync } from '../hooks/useTabs'
 import { SandboxBanner } from './SandboxBanner'
 import { SearchDialog } from './SearchDialog'
@@ -46,6 +47,18 @@ export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Elemen
     return () => window.removeEventListener('keydown', onKey)
   }, [setSearchOpen])
 
+  // A web page in a browser tab swallows keys, so the app's shortcuts come back from main and are
+  // replayed here, where the tab and search shortcuts listen.
+  useEffect(
+    () =>
+      window.api.browser.onShortcut((shortcut) => {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { ...shortcut, bubbles: true, cancelable: true })
+        )
+      }),
+    []
+  )
+
   // Files changed outside the app: reload the tree. (When the vault itself goes away, VaultGate
   // takes over, so 'unavailable' is not handled here.)
   useEffect(
@@ -63,9 +76,13 @@ export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Elemen
         <Sidebar vaultPath={vaultPath} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TabBar />
-          <main id={SCROLL_ID} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-            <Outlet />
-          </main>
+          <div className="relative min-h-0 min-w-0 flex-1">
+            <main id={SCROLL_ID} className="absolute inset-0 overflow-y-auto">
+              <Outlet />
+            </main>
+            {/* the browser tabs' pages stay mounted here while another tab is shown (plan 10) */}
+            {!isSandbox && <BrowserHost />}
+          </div>
         </div>
       </div>
       <SearchDialog />

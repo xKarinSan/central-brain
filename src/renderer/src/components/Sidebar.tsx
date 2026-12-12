@@ -6,7 +6,7 @@ import { NewProjectDialog } from './NewProjectDialog'
 import { RowMenu } from './RowMenu'
 import { dragProps, useDropTarget } from '../hooks/useDragMove'
 import { useCreateAndOpen } from '../hooks/useCreateAndOpen'
-import { useNewTabLinkProps } from '../hooks/useTabs'
+import { useNewTabLinkProps, useTabActions } from '../hooks/useTabs'
 import { ImportDiagramMenu } from './ImportDiagramMenu'
 import { moveBookmark, resolveBookmarks } from '../lib/bookmarks'
 import type { DropTarget } from '../lib/move'
@@ -14,6 +14,7 @@ import { isSandbox } from '../lib/sandbox'
 import { SidebarFeedbackButton } from './SandboxBanner'
 import { SidebarResizeHandle } from './SidebarResizeHandle'
 import { clampSidebarWidth, useLayoutStore } from '../store/layoutStore'
+import { newBrowserPath } from '../store/tabsStore'
 import { useVaultStore } from '../store/vaultStore'
 import {
   AppLogo,
@@ -22,6 +23,7 @@ import {
   FileIcon,
   FolderIcon,
   FolderPlusIcon,
+  GlobeIcon,
   HomeIcon,
   MoonIcon,
   PlusIcon,
@@ -380,6 +382,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   const setSearchOpen = useLayoutStore((s) => s.setSearchOpen)
   const sidebarWidth = useLayoutStore((s) => s.sidebarWidth)
   const linkProps = useNewTabLinkProps()
+  const { openInNewTab } = useTabActions()
 
   // Keep the open note visible: expand its ancestors when the route or the tree changes.
   useEffect(() => {
@@ -417,6 +420,15 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
           className="mt-1 rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
         >
           <SearchIcon />
+        </button>
+        <button
+          type="button"
+          onClick={() => openInNewTab(newBrowserPath())}
+          aria-label="Browser"
+          title="Open a browser tab to capture from a website"
+          className="mt-1 rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+        >
+          <GlobeIcon />
         </button>
         <ThemeToggle className="mt-1rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900" />
       </aside>
@@ -469,6 +481,16 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
             <HomeIcon className="shrink-0 text-neutral-500" />
             Home
           </NavLink>
+
+          <button
+            type="button"
+            onClick={() => openInNewTab(newBrowserPath())}
+            title="Open a browser tab to capture content from a website"
+            className={`${rowBase} text-neutral-700`}
+          >
+            <GlobeIcon className="shrink-0 text-neutral-500" />
+            Browser
+          </button>
 
           <BookmarksSection />
 

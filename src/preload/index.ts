@@ -39,6 +39,33 @@ const api: Api = {
     capture: (rect) => ipcRenderer.invoke(IpcChannels.videoCapture, rect),
     frame: (key) => ipcRenderer.invoke(IpcChannels.videoFrame, key)
   },
+  browser: {
+    pick: (guestId, op) => ipcRenderer.invoke(IpcChannels.browserPick, guestId, op),
+    capture: (guestId) => ipcRenderer.invoke(IpcChannels.browserCapture, guestId),
+    onShortcut: (listener) => {
+      const handler = (_event: unknown, shortcut: unknown): void => {
+        if (typeof shortcut !== 'object' || shortcut === null) return
+        const s = shortcut as Record<string, unknown>
+        listener({
+          key: String(s.key ?? ''),
+          ctrlKey: s.ctrlKey === true,
+          metaKey: s.metaKey === true,
+          shiftKey: s.shiftKey === true,
+          altKey: s.altKey === true
+        })
+      }
+      ipcRenderer.on(IpcChannels.browserShortcut, handler)
+      return () => ipcRenderer.removeListener(IpcChannels.browserShortcut, handler)
+    }
+  },
+  clip: {
+    begin: () => ipcRenderer.invoke(IpcChannels.clipBegin),
+    addImage: (bytes, fileName) => ipcRenderer.invoke(IpcChannels.clipAddImage, bytes, fileName),
+    save: (input) => ipcRenderer.invoke(IpcChannels.clipSave, input),
+    read: () => ipcRenderer.invoke(IpcChannels.clipRead),
+    pasteInto: (noteId) => ipcRenderer.invoke(IpcChannels.clipPasteInto, noteId),
+    createNote: (parentId) => ipcRenderer.invoke(IpcChannels.clipCreateNote, parentId)
+  },
   link: {
     preview: (url) => ipcRenderer.invoke(IpcChannels.linkPreview, url)
   },

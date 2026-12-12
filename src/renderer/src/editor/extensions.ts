@@ -19,6 +19,7 @@ import { ImageNode } from './ImageNode'
 import { Video } from './Video'
 import { VideoSeek } from './VideoSeek'
 import { VideoNode } from './VideoNode'
+import { PasteClip } from './PasteClip'
 import { PasteLinkCard } from './PasteLinkCard'
 import { SlashCommand } from './SlashCommand'
 import { BlockTypeKeys } from './BlockTypeKeys'
@@ -86,6 +87,7 @@ export function editorExtensions(noteId: string, { editable = true } = {}): AnyE
       placeholder: ({ node }) => (node.type.name === 'paragraph' ? 'Type / for blocks' : '')
     }),
     SlashCommand,
+    PasteClip.configure({ noteId }),
     PasteLinkCard,
     ...(editable ? [BlockDrop, blockHandle(), Comments, VideoSeek, BlockSelection] : [])
   ]

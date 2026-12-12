@@ -4,9 +4,18 @@ import { electronApp, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAppIpc } from './ipc/app'
 import { registerAssetProtocol, registerAssetScheme } from './ipc/assets'
+import { installBrowserGuard, registerBrowserIpc } from './ipc/browser'
+import { registerClipIpc } from './ipc/clip'
 import { registerExportIpc } from './ipc/export'
 import { registerVideoIpc } from './ipc/video'
-import { closeVault, getNoteService, getOpenVault, initVault, registerVaultIpc } from './ipc/vault'
+import {
+  closeVault,
+  getClipService,
+  getNoteService,
+  getOpenVault,
+  initVault,
+  registerVaultIpc
+} from './ipc/vault'
 import { appWebPreferences, loadRenderer } from './window'
 
 // Pin the data folder name so dev and packaged builds share one vault:
@@ -19,6 +28,7 @@ app.setPath(
 )
 
 registerAssetScheme() // before the app is ready
+installBrowserGuard() // hardens the web pages of browser tabs (plan 10)
 
 /**
  * The app menu, without the default "Close window" item: its Ctrl/Cmd+W would close the window,
@@ -47,7 +57,8 @@ function createWindow(): void {
     autoHideMenuBar: true,
     // The window and taskbar icon on Windows and Linux. macOS takes it from the Dock (below).
     ...(process.platform === 'darwin' ? {} : { icon }),
-    webPreferences: appWebPreferences()
+    // The main window alone may hold <webview>s: the browser tabs' pages (plan 10).
+    webPreferences: { ...appWebPreferences(), webviewTag: true }
   })
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
@@ -83,6 +94,8 @@ app.whenReady().then(async () => {
   registerAssetProtocol(getNoteService)
   registerExportIpc(getOpenVault)
   registerVideoIpc()
+  registerClipIpc(getClipService)
+  registerBrowserIpc(getClipService)
   await initVault()
   createWindow()
 

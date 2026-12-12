@@ -16,6 +16,7 @@ import {
   type VaultChange
 } from '../shared/api'
 import { BookmarkService, MAX_BOOKMARKS } from '../main/services/BookmarkService'
+import { ClipService } from '../main/services/ClipService'
 import { DiagramService } from '../main/services/DiagramService'
 import { ExportService } from '../main/services/ExportService'
 import { ImportService } from '../main/services/ImportService'
@@ -96,6 +97,7 @@ export async function createSandbox(options: SandboxOptions): Promise<Sandbox> {
   const operations = new VaultOperations(vault)
   const bookmarks = new BookmarkService(vault)
   const searcher = new SearchService(vault)
+  const clips = new ClipService(vault, notes)
   const exporter = new ExportService(vault, notes)
 
   const listeners = new Set<(change: VaultChange) => void>()
@@ -216,6 +218,26 @@ export async function createSandbox(options: SandboxOptions): Promise<Sandbox> {
       frame: async () => {
         throw new Error('Reading a video frame is not available in the browser')
       }
+    },
+    browser: {
+      // A page cannot read or frame other sites, so the browser tab is a paste-in capture pad here
+      // (pages/BrowserPage.tsx) and never asks for a page.
+      pick: async () => {
+        throw new Error('Picking in a web page is not available in the browser')
+      },
+      capture: async () => {
+        throw new Error('Capturing a web page is not available in the browser')
+      },
+      onShortcut: () => () => {}
+    },
+    clip: {
+      begin: () => clips.begin(),
+      addImage: (bytes, fileName) => clips.addImage(bytes, fileName),
+      save: (input) => clips.save(input),
+      read: () => clips.read(),
+      pasteInto: (noteId) => clips.pasteInto(requireId(noteId)),
+      createNote: (parentId) =>
+        clips.createNote(parentId === undefined ? undefined : requireId(parentId))
     },
     link: {
       // Browsers do not let a page read another site's HTML (CORS), so there is no preview card.
