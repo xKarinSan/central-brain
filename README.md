@@ -18,14 +18,15 @@ A local-first desktop app that keeps your notes and diagrams in one place, with 
 
 Build the desktop UI first: a Notion-like notes editor plus a diagram canvas over a local vault.
 
-| Area | Choice |
-|---|---|
-| Shell | Electron (electron-vite) |
-| Renderer | React 18, TypeScript (strict), Tailwind, Zustand |
-| Notes | TipTap, stored as Markdown (`main.md`) |
+| Area     | Choice                                            |
+| -------- | ------------------------------------------------- |
+| Shell    | Electron (electron-vite)                          |
+| Renderer | React 18, TypeScript (strict), Tailwind, Zustand  |
+| Notes    | TipTap, stored as Markdown (`main.md`)            |
 | Diagrams | `@excalidraw/excalidraw`, stored as `.excalidraw` |
 
 Plans and design references:
+
 - [docs/plans/README.md](docs/plans/README.md): index of the plan docs (foundations, notes, diagrams)
 - [docs/designs/v1/](docs/designs/v1/): UI designs
 - [docs/designs/v2/](docs/designs/v2/): restyled UI with a standard theme (light and dark) and the app logo; not built yet
@@ -34,6 +35,7 @@ Plans and design references:
 ## Later: the agent harness (out of scope for now)
 
 Planned after the UI is in place:
+
 - A DIY AI agent harness (FlightLLM) that runs locally on the desktop.
 - Notes generation from URLs: YouTube, Medium, Notion, Hello Interview.
 - Searching notes, and starting new chats against them.
@@ -42,7 +44,7 @@ Planned after the UI is in place:
 
 ## Try it in your browser
 
-A web sandbox runs the real app in your browser with nothing to install: <https://xkarinsan.github.io/central-brain/>. It starts with a few sample notes and a diagram, and your work stays in that browser only (a Reset button starts over). Differences from the desktop app: no link preview cards, PDF export goes through your browser's print dialog, and there is no vault folder on disk. See [docs/plans/06-web-sandbox.md](docs/plans/06-web-sandbox.md). To work on it:
+A web sandbox runs the real app in your browser with nothing to install: <https://xkarinsan.github.io/central-brain/>. It starts with a few sample notes and a diagram, and your work stays in that browser only (a Reset button starts over). Differences from the desktop app: no link preview cards, no built-in browser (the Browser tab is a paste-in capture pad), PDF export goes through your browser's print dialog, and there is no vault folder on disk. See [docs/plans/complete/06-web-sandbox.md](docs/plans/06-web-sandbox.md). To work on it:
 
 ```bash
 npm run dev:sandbox      # run the sandbox with hot reload

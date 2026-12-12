@@ -16,7 +16,7 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 
 9. [09-tabs.md](complete/09-tabs.md): tabs so several notes, diagrams and projects stay open
 
-10. [10-website-capture.md](backlog/10-website-capture.md): backlog, not started: a mini browser tab where the user drags a rectangle over a website and copies it, or writes it into a new page, as note blocks with images and videos kept; a paste-in capture pad in the web sandbox
+10. [10-website-capture.md](complete/10-website-capture.md): built, not committed: a mini browser tab where the user drags a rectangle over a website and copies it, or writes it into a new page, as note blocks with images and videos kept; a paste-in capture pad in the web sandbox
 
 ## Stack (decided)
 

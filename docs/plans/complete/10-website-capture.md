@@ -1,6 +1,6 @@
 # 10. Website capture (mini browser)
 
-Status: backlog, not started. Source spec: Notion page "[12/12/2026] Note extraction from websites" (Experiments / Learnings / Central Brain), option 2 "Sandbox browser". Must work in the desktop app and in the web sandbox (plan 06). Every API change must also land in `src/sandbox/api.ts` (D41).
+Status: built and run in the real app (a local test site, driven over the debugging port) and the sandbox build compiles; the sandbox pad was not run in a browser by hand. Not committed. See "Found while building" at the end for where it differs from this plan. Source spec: Notion page "[12/12/2026] Note extraction from websites" (Experiments / Learnings / Central Brain), option 2 "Sandbox browser". Must work in the desktop app and in the web sandbox (plan 06). Every API change must also land in `src/sandbox/api.ts` (D41).
 
 ## Context
 
@@ -16,6 +16,7 @@ Today, keeping something from a website takes three steps: paste the URL (it bec
 ## Scope
 
 In:
+
 - a Browser entry in the sidebar that opens a browser tab (`/browser/<id>`) with back, forward, reload and an address field;
 - a Select mode for dragging a rectangle;
 - the right-click menu (Copy, Write into new page);
@@ -24,6 +25,7 @@ In:
 - the sandbox capture pad.
 
 Out:
+
 - saved history, saved logins, or browser tabs restored after a restart;
 - whole-page "reader" scraping (option 1 in the spec);
 - screenshot capture;
@@ -143,6 +145,7 @@ Files: `src/renderer/src/clip/clipHtml.ts` (new, a pure DOM pre-pass), `clipHtml
 ## Phase 3: Browser tab (desktop)
 
 Files:
+
 - `src/renderer/src/App.tsx` (lazy `browser/:id` route);
 - `pages/BrowserPage.tsx` (new);
 - `browser/BrowserToolbar.tsx` (new);
@@ -276,3 +279,14 @@ Files: `pages/BrowserPage.tsx` (sandbox branch), `browser/CapturePad.tsx` (new),
 ## Critical files
 
 `src/main/window.ts`, `src/main/index.ts`, `src/main/ipc/video.ts` (pattern and `checkRect`), `src/main/services/NoteService.ts`, `src/main/services/atomicWrite.ts`, `src/main/services/exportMarkdown.ts`, `src/shared/api.ts`, `src/preload/index.ts`, `src/sandbox/api.ts`, `src/renderer/src/App.tsx`, `components/AppShell.tsx` (hosts `BrowserHost`), `store/tabsStore.ts`, `hooks/useTabs.ts`, `components/Sidebar.tsx`, `components/TabBar.tsx`, `editor/extensions.ts`, `editor/PasteLinkCard.ts`, `editor/imageUpload.ts`, `editor/VideoNode.ts`, `src/shared/youtube.ts`, `editor/BlockMarquee.tsx`, `src/renderer/index.html`, `src/sandbox/index.html`.
+
+## Found while building
+
+- **Phase 0, spikes.** (1) `<webview>` loads with the existing CSP (`about:blank` and an http address both worked), and the app's overlays draw over it. (4) `insertContent(markdown)` under TipTap 3 and tiptap-markdown parses at the cursor (heading, image, table, video address), covered by `PasteClip.test.ts`. The Medium, login and Chrome-user-agent checks, and AVIF, were **not** tried; spike 5 (what each browser puts on the clipboard) was not tried either.
+- **Keep-alive.** Built as planned (`BrowserHost` in `AppShell`). Checked: scroll position and typed input survive switching to Home and back, and closing the tab removes the webview.
+- **Picker.** The hover outline, click, arrow keys (parent / child), rectangle drag, right-click menu and wheel scroll work. **Alt+drag was not built**: the page swallows the key, so only the Select button turns the picker on.
+- **Capture.** Copy and Write into new page were run: a heading, paragraph with links made absolute, image stored in `files/`, list, YouTube embed as a video block address, video as poster plus link. Pasting a marked clip into a note inserted the blocks, with the image and a working video block.
+- **Shortcuts.** Ctrl+T pressed while the page has the focus reaches the app (main forwards it, `AppShell` replays it).
+- **The sandbox pad shows the pasted clip as Markdown text**, not a read-only editor, to keep it small.
+- **The 8-tab warning was not built.**
+- **Not done:** automated tests for `BrowserPane` and `PickLayer` (the UI was checked by hand over the debugging port), the sandbox pad's paste handling in Chrome, Firefox and Safari, and Windows-only behaviour was the only platform tried.

@@ -218,7 +218,16 @@ flowchart TD
 4. **Timestamped note:** type in the Note panel and press Write. The first line becomes a paragraph with the timestamp link, further lines become paragraphs below it.
 5. **Clicking a timestamp link** seeks the matching player (by `postMessage`) and scrolls to it, using a registry of players by video id. With the same video twice, the nearest block above the link is used. Ctrl, Cmd and Shift clicks, and links to videos not on the page, behave as normal links.
 
-## 13. Pick up edits made outside the app
+## 13. Capture from a website
+
+1. The user opens a browser tab from the sidebar (`/browser/<id>`) and enters an address. The page loads in a `<webview>` in the in-memory `cb-browser` session. Switching tabs hides it; it is not reloaded.
+2. **Select** puts the picker over the page. Moving the pointer asks the page (`browser.pick` hover) for the element under it and outlines it. A click selects it, Shift-click adds, the arrow keys widen to the parent or narrow to a child, a drag selects what the rectangle covers.
+3. Right-click, then **Copy** or **Write into new page**. Main reads the selected elements as simple HTML, starts a new clip (deleting the old one), downloads each image through the tab's session and stores it in the clip.
+4. The renderer turns the HTML into Markdown with the notes' own schema (a YouTube embed becomes a video block address, other video a poster and a link) and saves the clip.
+5. Copy puts it on the clipboard (HTML marked with the clip id, and the Markdown). Pasting in a note then inserts the clip as blocks and copies its images into the note. Write into new page creates a top-level note and opens it in a new tab.
+6. In the web version the page is not browsed: the visitor copies from their own browser and pastes into the pad, and steps 4 and 5 are the same.
+
+## 14. Pick up edits made outside the app
 
 1. `VaultWatcher` (chokidar) watches the vault root. It ignores `*.tmp`, `.central-brain/` and `files/` folders, and waits for a file to stop changing for 150 ms.
 2. Events are debounced: **300 ms** of quiet, but never more than **2 s** after the first pending event.
