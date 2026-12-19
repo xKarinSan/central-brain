@@ -230,10 +230,11 @@ flowchart TD
 ## 14. Sign in to a site through Chrome
 
 1. In a browser tab, **Sign in via Chrome** asks main to start a handoff. Main takes the page address from the tab itself, starts a server on `127.0.0.1` (random port), opens the page in the user's Chrome, and returns a code such as `51234-ABCD-EFGH`. The tab shows it in large type and copies it; the extension fills it in from the clipboard.
-2. The user signs in in Chrome (Google accepts it there), then enters the code in the Central Brain extension and presses Send. The extension asks for permission to read that one site's cookies, reads them (HttpOnly included) and posts them to the server.
+2. The user signs in in Chrome (Google accepts it there; a login Chrome already has works too), then opens the Central Brain extension, which has the code filled in from the clipboard, and presses Send. The extension asks for permission to read cookies of that site's domain and its subdomains (`https://*.reddit.com/*`, not just `www.reddit.com`, because login cookies belong to the whole domain), reads them (HttpOnly included) and posts them to the server.
 3. The server checks the request (own address, extension origin, JSON, size cap), the code (constant time, once, 5 minutes, 5 wrong tries), and that the page is the tab's site. Cookies the site would not receive are dropped.
-4. Main sets the cookies in the `cb-browser` session, brings the app window in front of Chrome, and tells the tab, which reloads signed in. The server then closes. Cancel, a timeout, too many wrong codes and quitting the app also close it.
+4. Main sets the cookies in the `cb-browser` session, brings the app window in front of Chrome, and tells the tab, which reloads signed in. The server then closes. Cancel, a timeout, too many wrong codes and quitting the app also close it. The extension shows how many cookies Chrome had, how many the app loaded, and the names (never values) of any it dropped or refused, which is how a login that did not take is diagnosed.
 5. Nothing is saved: the login ends when the app quits (D44), so it is sent again after a restart.
+6. In the web version there is no such button: the tab is a paste-in pad and the visitor's own browser is already signed in.
 
 ## 15. Pick up edits made outside the app
 

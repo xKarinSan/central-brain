@@ -32,6 +32,7 @@ flowchart LR
     Links["LinkPreviewService<br/>Open Graph fetch, cached (built)"]
     Export["ExportService + PDF<br/>Markdown and printToPDF (built)"]
     Assets["cb-asset:// protocol<br/>note images (built)"]
+    Handoff["Chrome handoff server<br/>127.0.0.1, one login, short-lived (built)"]
     IPC --> Naming
     IPC --> Trash
     IPC --> Notes
@@ -39,6 +40,7 @@ flowchart LR
     IPC --> Diagrams
     IPC --> Links
     IPC --> Export
+    IPC --> Handoff
     Notes --> Vault
     Bookmarks --> Vault
     Diagrams --> Vault
@@ -55,6 +57,7 @@ flowchart LR
   Store -->|"calls"| Bridge
   Bridge <-->|"ipcRenderer.invoke / ipcMain.handle"| IPC
   Vault <--> Disk
+  Ext["Chrome extension<br/>extension/chrome (built)"] -.->|"POST /handoff: one site's cookies"| Handoff
   Disk -.->|"outside edits"| Watcher
   IPC -.->|"vault:changed (changed / unavailable)"| Bridge
 ```
@@ -109,7 +112,7 @@ Saved tabs are stored with the vault path, so another vault starts fresh, and ev
 
 ## Renderer: browser tabs
 
-A `/browser/<id>` tab (plan 10, D44) shows a website in a `<webview>`. The router mounts only the shown tab's page, which would reload the site on every switch, so `BrowserHost` (in `AppShell`, beside the page area) keeps one `BrowserPane` per open browser tab and only hides the inactive ones. Their state (address, title, history flags, page id) is in `browserStore`, in memory only. Select mode puts `PickLayer` over the page; it asks main for one step at a time (`browser.pick`) and draws the boxes that come back. Copy and Write into new page run `captureSelection` (capture, then `clipToMarkdown`, then `clip.save`). In the web sandbox the same route shows `CapturePad`, a paste-in pad, because a web page cannot read other sites.
+A `/browser/<id>` tab (plan 10, D44) shows a website in a `<webview>`. The router mounts only the shown tab's page, which would reload the site on every switch, so `BrowserHost` (in `AppShell`, beside the page area) keeps one `BrowserPane` per open browser tab and only hides the inactive ones. Their state (address, title, history flags, page id) is in `browserStore`, in memory only. Select mode puts `PickLayer` over the page; it asks main for one step at a time (`browser.pick`) and draws the boxes that come back. Copy and Write into new page run `captureSelection` (capture, then `clipToMarkdown`, then `clip.save`). **Sign in via Chrome** (plan 11, D47) is for sites that refuse an embedded browser, Google's sign-in above all: `BrowserPane` asks main (`browser.handoffStart`) to open the page in the user's Chrome, shows the one-time code in a band above the page and copies it, and waits for `browser.onHandoffDone`, then reloads the page. Main runs `browser/handoffServer.ts` for that, and only while a handoff waits: a `node:http` server on `127.0.0.1` that takes one login from the Chrome extension (`extension/chrome/`, not part of the app package) and sets the cookies in the tab's `cb-browser` session. `browser/handoff.ts` holds the pure rules (code, request checks, which cookies are kept, the Electron cookie form). In the web sandbox the same route shows `CapturePad`, a paste-in pad, because a web page cannot read other sites; the handoff is not needed there (the visitor's own browser is already signed in) and its three `Api` calls only exist as stubs that reject.
 
 ## Shared contract
 
