@@ -56,6 +56,22 @@ const api: Api = {
       }
       ipcRenderer.on(IpcChannels.browserShortcut, handler)
       return () => ipcRenderer.removeListener(IpcChannels.browserShortcut, handler)
+    },
+    handoffStart: (guestId) => ipcRenderer.invoke(IpcChannels.browserHandoffStart, guestId),
+    handoffCancel: () => ipcRenderer.invoke(IpcChannels.browserHandoffCancel),
+    onHandoffDone: (listener) => {
+      const handler = (_event: unknown, done: unknown): void => {
+        if (typeof done !== 'object' || done === null) return
+        const d = done as Record<string, unknown>
+        if (typeof d.guestId !== 'number') return
+        listener({
+          guestId: d.guestId,
+          count: typeof d.count === 'number' ? d.count : 0,
+          error: typeof d.error === 'string' ? d.error : ''
+        })
+      }
+      ipcRenderer.on(IpcChannels.browserHandoffDone, handler)
+      return () => ipcRenderer.removeListener(IpcChannels.browserHandoffDone, handler)
     }
   },
   clip: {

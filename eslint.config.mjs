@@ -7,7 +7,7 @@ import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
 export default defineConfig(
   // scripts/ are plain Node scripts (JavaScript), which the TypeScript rules do not suit
-  { ignores: ['**/node_modules', '**/dist', '**/out', 'scripts'] },
+  { ignores: ['**/node_modules', '**/dist', '**/out', 'scripts', 'extension'] },
   tseslint.configs.recommended,
   eslintPluginReact.configs.flat.recommended,
   eslintPluginReact.configs.flat['jsx-runtime'],

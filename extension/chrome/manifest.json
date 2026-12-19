@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Central Brain sign-in",
+  "version": "1.0.0",
+  "description": "Passes your login for a site from Chrome to the Central Brain app, where Google refuses to sign in.",
+  "action": { "default_title": "Send login to Central Brain", "default_popup": "popup.html" },
+  "permissions": ["cookies", "activeTab", "clipboardRead"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
+}

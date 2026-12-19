@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Central Brain sign-in</title>
+    <style>
+      body {
+        font:
+          13px system-ui,
+          sans-serif;
+        width: 300px;
+        margin: 12px;
+        color: #171717;
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0 0 8px;
+        color: #525252;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        font:
+          14px ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        border: 1px solid #a3a3a3;
+        border-radius: 6px;
+      }
+      button {
+        margin-top: 8px;
+        width: 100%;
+        padding: 7px;
+        border: 0;
+        border-radius: 6px;
+        background: #4f46e5;
+        color: #fff;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #result {
+        margin-top: 8px;
+        min-height: 1em;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      #result.error {
+        color: #b91c1c;
+      }
+      #result.ok {
+        color: #15803d;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Send login to Central Brain</h1>
+    <p>Sign in to the site in this tab first. Then enter the code the app shows.</p>
+    <input id="pairing" placeholder="51234-ABCD-EFGH" autocomplete="off" spellcheck="false" />
+    <button id="send">Send login to Central Brain</button>
+    <div id="result" role="status"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

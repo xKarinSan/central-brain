@@ -228,7 +228,12 @@ export async function createSandbox(options: SandboxOptions): Promise<Sandbox> {
       capture: async () => {
         throw new Error('Capturing a web page is not available in the browser')
       },
-      onShortcut: () => () => {}
+      onShortcut: () => () => {},
+      handoffStart: async () => {
+        throw new Error('Signing in through Chrome is not available in the browser')
+      },
+      handoffCancel: async () => {},
+      onHandoffDone: () => () => {}
     },
     clip: {
       begin: () => clips.begin(),

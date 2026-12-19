@@ -1,10 +1,22 @@
-import { app, ipcMain, session, webContents, type WebContents } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  session,
+  shell,
+  webContents,
+  type WebContents
+} from 'electron'
 import {
   IpcChannels,
   type BrowserCapture,
+  type BrowserHandoff,
+  type BrowserHandoffDone,
   type BrowserShortcut,
   type PickResult
 } from '../../shared/api'
+import { toElectronCookie } from '../browser/handoff'
+import { startHandoffServer, type HandoffServer } from '../browser/handoffServer'
 import { downloadImage, mapLimit } from '../browser/images'
 import { pageScriptSource, type PageOp } from '../browser/pageScript'
 import { checkExtract, checkPickOp, checkPickResult } from '../browser/validate'
@@ -125,8 +137,97 @@ export function installBrowserGuard(): void {
   })
 }
 
+/**
+ * Brings the app's window in front of Chrome once the login arrived, so the user does not have to
+ * switch back. Windows only lets the foreground process take focus, so the window is raised
+ * briefly as always-on-top.
+ */
+function bringToFront(host: WebContents): void {
+  const win = BrowserWindow.fromWebContents(host)
+  if (!win || win.isDestroyed()) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.setAlwaysOnTop(true)
+  win.focus()
+  win.setAlwaysOnTop(false)
+}
+
+/** The one sign-in through Chrome that is waiting for the extension (plan 11). */
+let handoff: HandoffServer | null = null
+
+function stopHandoff(): void {
+  const current = handoff
+  handoff = null
+  current?.close()
+}
+
 /** Picking and capturing in the web page of a browser tab (plan 10). */
 export function registerBrowserIpc(getClips: () => ClipService | null): void {
+  app.on('before-quit', stopHandoff)
+
+  ipcMain.handle(
+    IpcChannels.browserHandoffStart,
+    async (event, guestId: unknown): Promise<BrowserHandoff> => {
+      const guest = guestOf(event.sender, guestId)
+      const host = event.sender
+      const id = guestId as number
+      // The address comes from the page itself, never from the renderer or the extension.
+      let pageUrl: URL
+      try {
+        pageUrl = new URL(guest.getURL())
+      } catch {
+        throw new Error('Open a web page first')
+      }
+      if (!/^https?:$/.test(pageUrl.protocol)) throw new Error('Open a web page first')
+
+      stopHandoff()
+      const notify = (done: BrowserHandoffDone): void => {
+        if (!host.isDestroyed()) host.send(IpcChannels.browserHandoffDone, done)
+      }
+      const server = await startHandoffServer({
+        host: pageUrl.hostname,
+        onCookies: async (url, cookies) => {
+          const ses = session.fromPartition(BROWSER_PARTITION)
+          let count = 0
+          const failed: string[] = []
+          for (const cookie of cookies) {
+            try {
+              await ses.cookies.set(toElectronCookie(cookie, url))
+              count += 1
+            } catch {
+              // A cookie the session refuses is skipped; the rest still sign the user in.
+              failed.push(cookie.name.slice(0, 60))
+            }
+          }
+          notify({
+            guestId: id,
+            count,
+            error: count === 0 ? 'No cookies could be loaded for this site.' : ''
+          })
+          if (count > 0) bringToFront(host)
+          return { loaded: count, failed }
+        },
+        onEnd: (reason) => {
+          if (handoff === server) handoff = null
+          if (reason === 'expired' || reason === 'locked')
+            notify({
+              guestId: id,
+              count: 0,
+              error:
+                reason === 'expired'
+                  ? 'The code expired. Start again.'
+                  : 'Too many wrong codes. Start again.'
+            })
+        }
+      })
+      handoff = server
+      void shell.openExternal(pageUrl.href)
+      return { pairing: server.pairing, host: pageUrl.hostname, expiresAt: server.expiresAt }
+    }
+  )
+
+  ipcMain.handle(IpcChannels.browserHandoffCancel, (): void => stopHandoff())
+
   ipcMain.handle(
     IpcChannels.browserPick,
     async (event, guestId: unknown, op: unknown): Promise<PickResult> => {

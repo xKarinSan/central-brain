@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTabActions } from '../hooks/useTabs'
 import { captureSelection, copyClip, errorText, writeClipToNewPage } from '../clip/clipActions'
+import type { BrowserHandoff } from '@shared/api'
 import { useBrowserStore } from '../store/browserStore'
 import { normalizeAddress } from './address'
 import { PickLayer } from './PickLayer'
@@ -34,6 +35,7 @@ export function BrowserPane({ id, active }: { id: string; active: boolean }): Re
   const [selecting, setSelecting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [handoff, setHandoff] = useState<BrowserHandoff | null>(null)
   const addressRef = useRef<HTMLInputElement>(null)
 
   // The page itself. Made by hand (not in JSX) so React never re-sets its address attribute.
@@ -136,6 +138,40 @@ export function BrowserPane({ id, active }: { id: string; active: boolean }): Re
     [id, openInNewTab]
   )
 
+  const startHandoff = async (): Promise<void> => {
+    const guestId = useBrowserStore.getState().tabs[id]?.guestId
+    if (guestId == null) return
+    setNotice(null)
+    try {
+      const started = await window.api.browser.handoffStart(guestId)
+      setHandoff(started)
+      // The extension fills the code in from the clipboard, so there is nothing to type.
+      void navigator.clipboard.writeText(started.pairing).catch(() => {})
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorText(error, 'Could not start signing in.') })
+    }
+  }
+
+  const cancelHandoff = (): void => {
+    setHandoff(null)
+    void window.api.browser.handoffCancel()
+  }
+
+  // The extension sent the login (or the code ran out): drop the prompt and reload the page.
+  useEffect(() => {
+    if (!handoff) return
+    return window.api.browser.onHandoffDone((done) => {
+      if (done.guestId !== useBrowserStore.getState().tabs[id]?.guestId) return
+      setHandoff(null)
+      if (done.error) {
+        setNotice({ kind: 'error', text: done.error })
+        return
+      }
+      if (readyRef.current) viewRef.current?.reload()
+      setNotice({ kind: 'info', text: `Signed in with ${done.count} cookies from Chrome.` })
+    })
+  }, [handoff, id])
+
   const view = (): WebviewElement | null => (readyRef.current ? viewRef.current : null)
   const url = tab?.url ?? ''
   const shown = editing ? address : url
@@ -214,6 +250,15 @@ export function BrowserPane({ id, active }: { id: string; active: boolean }): Re
         </button>
         <button
           type="button"
+          disabled={!url || tab?.guestId == null || handoff !== null}
+          onClick={() => void startHandoff()}
+          title="Google blocks sign-in here. Sign in in Chrome and pass the login to this tab"
+          className="rounded-md px-2.5 py-1 text-sm text-neutral-700 hover:bg-neutral-200 disabled:opacity-40"
+        >
+          Sign in via Chrome
+        </button>
+        <button
+          type="button"
           disabled={!url}
           onClick={() => window.open(url, '_blank', 'noopener')}
           title="Open this page in your own browser"
@@ -222,6 +267,37 @@ export function BrowserPane({ id, active }: { id: string; active: boolean }): Re
           Open in browser
         </button>
       </form>
+      {handoff && (
+        <div
+          role="status"
+          className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-indigo-200 bg-indigo-50 px-4 py-3 text-indigo-900"
+        >
+          <div className="min-w-0 text-sm">
+            <p className="font-medium">Sign in to {handoff.host} in Chrome</p>
+            <p>Then open the Central Brain extension and press Send. This code is copied.</p>
+          </div>
+          <code
+            aria-label="Code for the extension"
+            className="select-all rounded-md border border-indigo-300 bg-white px-3 py-1.5 font-mono text-xl font-bold tracking-widest text-indigo-700"
+          >
+            {handoff.pairing}
+          </code>
+          <button
+            type="button"
+            onClick={() => void navigator.clipboard.writeText(handoff.pairing).catch(() => {})}
+            className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-700"
+          >
+            Copy code
+          </button>
+          <button
+            type="button"
+            onClick={cancelHandoff}
+            className="rounded-md px-3 py-1.5 text-sm hover:bg-indigo-100"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
       {notice && (
         <div
           role={notice.kind === 'error' ? 'alert' : 'status'}

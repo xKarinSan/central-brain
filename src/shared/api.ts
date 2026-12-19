@@ -369,6 +369,24 @@ export interface BrowserCapture {
   images: Record<string, { path: string | null; url: string }>
 }
 
+/** A started sign-in through Chrome (plan 11): what to show the user while they sign in there. */
+export interface BrowserHandoff {
+  /** The code to type into the Chrome extension, e.g. `51234-ABCD-EFGH`. */
+  pairing: string
+  /** The site being signed in to. */
+  host: string
+  /** When the code stops working, in ms since the epoch. */
+  expiresAt: number
+}
+
+/** How a sign-in through Chrome ended. `error` is empty when the cookies were loaded. */
+export interface BrowserHandoffDone {
+  guestId: number
+  /** How many cookies were loaded into the tab's session. */
+  count: number
+  error: string
+}
+
 export const IpcChannels = {
   appGetInfo: 'app:getInfo',
   vaultGetStatus: 'vault:getStatus',
@@ -393,6 +411,10 @@ export const IpcChannels = {
   browserCapture: 'browser:capture',
   /** Sent from main to the renderer with a BrowserShortcut. */
   browserShortcut: 'browser:shortcut',
+  browserHandoffStart: 'browser:handoffStart',
+  browserHandoffCancel: 'browser:handoffCancel',
+  /** Sent from main to the renderer with a BrowserHandoffDone. */
+  browserHandoffDone: 'browser:handoffDone',
   clipBegin: 'clip:begin',
   clipAddImage: 'clip:addImage',
   clipSave: 'clip:save',
@@ -521,6 +543,16 @@ export interface Api {
      * page swallows its keys. Returns an unsubscribe function.
      */
     onShortcut(listener: (shortcut: BrowserShortcut) => void): () => void
+    /**
+     * Opens the tab's page in the user's own Chrome and waits for the Central Brain extension to
+     * send that site's cookies (plan 11), since Google refuses to sign in inside the app. Rejects
+     * when the page is not one of this window's tabs, and in the web sandbox.
+     */
+    handoffStart(guestId: number): Promise<BrowserHandoff>
+    /** Stops waiting for the extension and closes its local address. */
+    handoffCancel(): Promise<void>
+    /** Called when a sign-in through Chrome ends. Returns an unsubscribe function. */
+    onHandoffDone(listener: (done: BrowserHandoffDone) => void): () => void
   }
   clip: {
     /** Starts a new clip, deleting the old one. Resolves with the new clip's id. */
