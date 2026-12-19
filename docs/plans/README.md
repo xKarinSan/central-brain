@@ -18,6 +18,8 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 
 10. [10-website-capture.md](complete/10-website-capture.md): built, not committed: a mini browser tab where the user drags a rectangle over a website and copies it, or writes it into a new page, as note blocks with images and videos kept; a paste-in capture pad in the web sandbox
 
+11. [11-chrome-sign-in.md](complete/11-chrome-sign-in.md): built, not yet checked end to end: a Chrome extension passes a site's login from the user's own Chrome to the browser tab, since Google refuses to sign in inside the app
+
 ## Stack (decided)
 
 Electron + electron-vite, React 18, TypeScript (strict), Tailwind, Zustand, TipTap (notes), `@excalidraw/excalidraw` (diagrams).

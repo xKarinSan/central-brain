@@ -227,7 +227,15 @@ flowchart TD
 5. Copy puts it on the clipboard (HTML marked with the clip id, and the Markdown). Pasting in a note then inserts the clip as blocks and copies its images into the note. Write into new page creates a top-level note and opens it in a new tab.
 6. In the web version the page is not browsed: the visitor copies from their own browser and pastes into the pad, and steps 4 and 5 are the same.
 
-## 14. Pick up edits made outside the app
+## 14. Sign in to a site through Chrome
+
+1. In a browser tab, **Sign in via Chrome** asks main to start a handoff. Main takes the page address from the tab itself, starts a server on `127.0.0.1` (random port), opens the page in the user's Chrome, and returns a code such as `51234-ABCD-EFGH`. The tab shows it in large type and copies it; the extension fills it in from the clipboard.
+2. The user signs in in Chrome (Google accepts it there), then enters the code in the Central Brain extension and presses Send. The extension asks for permission to read that one site's cookies, reads them (HttpOnly included) and posts them to the server.
+3. The server checks the request (own address, extension origin, JSON, size cap), the code (constant time, once, 5 minutes, 5 wrong tries), and that the page is the tab's site. Cookies the site would not receive are dropped.
+4. Main sets the cookies in the `cb-browser` session, brings the app window in front of Chrome, and tells the tab, which reloads signed in. The server then closes. Cancel, a timeout, too many wrong codes and quitting the app also close it.
+5. Nothing is saved: the login ends when the app quits (D44), so it is sent again after a restart.
+
+## 15. Pick up edits made outside the app
 
 1. `VaultWatcher` (chokidar) watches the vault root. It ignores `*.tmp`, `.central-brain/` and `files/` folders, and waits for a file to stop changing for 150 ms.
 2. Events are debounced: **300 ms** of quiet, but never more than **2 s** after the first pending event.
