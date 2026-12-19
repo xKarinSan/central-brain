@@ -20,7 +20,7 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 
 11. [11-chrome-sign-in.md](complete/11-chrome-sign-in.md): built, not yet checked end to end: a Chrome extension passes a site's login from the user's own Chrome to the browser tab, since Google refuses to sign in inside the app
 
-12. [12-note-diagram-bridge.md](12-note-diagram-bridge.md): planned: a diagram block inside a note (new, existing or a copy) that opens in its own tab; a new diagram made in a page goes in a project named after the page
+12. [12-note-diagram-bridge.md](12-note-diagram-bridge.md): built and checked: a diagram block inside a note (new, existing or a copy) that opens in its own tab; a new diagram made in a page goes in a project named after the page
 
 ## Stack (decided)
 

@@ -1,5 +1,6 @@
 import { copyFile, mkdir, stat } from 'fs/promises'
 import { basename, dirname, extname, isAbsolute, join } from 'path'
+import { diagramRefs } from '../../shared/diagramLink'
 import { atomicWrite } from './atomicWrite'
 import { prepareMarkdownExport, safeFileName } from './exportMarkdown'
 import type { NoteService } from './NoteService'
@@ -35,12 +36,23 @@ export class ExportService {
 
     const note = await this.notes.read(id) // throws for an unknown note
     const index = this.vault.getIndex()
+    // A diagram is exported as the picture cached for Home; one without a picture is named in text.
+    const thumbnails = new Set<string>()
+    for (const diagramId of diagramRefs(note.markdown)) {
+      if (await isFile(join(this.vault.diagramDir(diagramId), 'thumbnail.svg')))
+        thumbnails.add(diagramId)
+    }
     const prepared = prepareMarkdownExport(note.markdown, {
       title: note.title,
       assetsFolder,
       childTitle: (childId) => {
         const child = index[childId]
         return child && child.type === 'note' && !child.deleted ? child.title : undefined
+      },
+      diagram: (diagramId) => {
+        const item = index[diagramId]
+        if (!item || item.type !== 'diagram' || item.deleted) return undefined
+        return { title: item.title, hasImage: thumbnails.has(diagramId) }
       }
     })
 
@@ -52,6 +64,12 @@ export class ExportService {
       const destination = join(dirname(target), assetsFolder, name)
       await mkdir(dirname(destination), { recursive: true })
       await copyFile(source, destination)
+      imageCount++
+    }
+    for (const diagramId of prepared.diagrams) {
+      const destination = join(dirname(target), assetsFolder, `diagram-${diagramId}.svg`)
+      await mkdir(dirname(destination), { recursive: true })
+      await copyFile(join(this.vault.diagramDir(diagramId), 'thumbnail.svg'), destination)
       imageCount++
     }
     await atomicWrite(target, prepared.markdown)

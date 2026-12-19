@@ -22,6 +22,12 @@ flowchart LR
   Capture --> Organise --> Share
 ```
 
+## Show a diagram in a page
+
+Type `/` and choose **Diagram (existing)** to show a diagram here. It is a read-only view: click it to see it large, and press **Edit** to open it in its own tab.
+
+[Welcome flow](diagram:c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001)
+
 <details><summary>What else can I try?</summary>
 
 - Open **Welcome flow** under Diagrams: a diagram whose arrows stay on the same spot of each shape.

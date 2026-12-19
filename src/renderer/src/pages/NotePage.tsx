@@ -9,6 +9,7 @@ import { isSandbox } from '../lib/sandbox'
 import { BookmarkButton } from '../components/BookmarkButton'
 import { BlockMarquee } from '../editor/BlockMarquee'
 import { BlockMenu } from '../editor/BlockMenu'
+import { DiagramPicker } from '../editor/DiagramPicker'
 import { BubbleToolbar } from '../editor/BubbleToolbar'
 import { COMMENTS_PANEL_WIDTH, CommentsPanel } from '../editor/CommentsPanel'
 import { useComments } from '../editor/useComments'
@@ -430,6 +431,7 @@ function NoteView({
         {editor && <BubbleToolbar editor={editor} />}
         {editor && <LinkPopover editor={editor} />}
         {editor && <BlockMenu editor={editor} />}
+        {editor && <DiagramPicker editor={editor} />}
         {editor && <BlockMarquee editor={editor} root={pageEl} />}
         <EditorContent editor={editor} />
       </article>

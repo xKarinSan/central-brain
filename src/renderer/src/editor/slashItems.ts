@@ -2,6 +2,7 @@ import type { Editor, Range } from '@tiptap/core'
 import { openTablePicker } from './tablePicker'
 import { pickAndInsertImages } from './imageUpload'
 import { turnInto } from './blockTypes'
+import { newDiagramInPage, openDiagramPicker } from './diagramInPage'
 import { findNote } from '../lib/tree'
 import { useVaultStore } from '../store/vaultStore'
 
@@ -93,6 +94,24 @@ export const slashItems: SlashItem[] = [
       start(e, r)
         .insertContent({ type: 'video', attrs: { url: '' } })
         .run()
+  },
+  {
+    title: 'Diagram (new)',
+    icon: '◇',
+    keywords: ['excalidraw', 'draw', 'canvas', 'sketch', 'whiteboard', 'new'],
+    run: (e, r) => {
+      e.chain().focus().deleteRange(r).run()
+      void newDiagramInPage(e).catch(() => {})
+    }
+  },
+  {
+    title: 'Diagram (existing)',
+    icon: '◈',
+    keywords: ['excalidraw', 'draw', 'canvas', 'embed', 'insert', 'show'],
+    run: (e, r) => {
+      e.chain().focus().deleteRange(r).run()
+      openDiagramPicker()
+    }
   },
   {
     title: 'Code',

@@ -16,6 +16,8 @@ import { NoteImage } from './Image'
 import { LinkPreview } from './LinkPreview'
 import { LinkPreviewNode } from './LinkPreviewNode'
 import { ImageNode } from './ImageNode'
+import { Diagram } from './Diagram'
+import { DiagramNode } from './DiagramNode'
 import { Video } from './Video'
 import { VideoSeek } from './VideoSeek'
 import { VideoNode } from './VideoNode'
@@ -38,6 +40,7 @@ export function baseExtensions(
     codeBlock?: AnyExtension
     linkPreview?: AnyExtension
     video?: AnyExtension
+    diagram?: AnyExtension
     toc?: AnyExtension
   } = {}
 ): AnyExtension[] {
@@ -47,6 +50,7 @@ export function baseExtensions(
     views.codeBlock ?? CodeBlockNode,
     views.linkPreview ?? LinkPreviewNode,
     views.video ?? VideoNode,
+    views.diagram ?? DiagramNode,
     views.toc ?? TableOfContentsNode,
     StarterKit.configure({
       codeBlock: false,
@@ -81,6 +85,7 @@ export function editorExtensions(noteId: string, { editable = true } = {}): AnyE
       codeBlock: CodeBlock,
       linkPreview: LinkPreview,
       video: Video.configure({ noteId }),
+      diagram: Diagram.configure({ noteId }),
       toc: TableOfContents
     }),
     Placeholder.configure({

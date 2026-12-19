@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, readdir, rm } from 'fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -40,6 +40,21 @@ describe('exportMarkdown', () => {
     const name = rel.replace('files/', '')
     expect(text).toBe(`# My Plan\n\nIntro.\n\n![Shot](My%20Plan.assets/${name})\n`)
     expect(new Uint8Array(await readFile(join(out, 'My Plan.assets', name)))).toEqual(PNG)
+  })
+
+  it('copies the picture of a diagram and survives one that is gone', async () => {
+    const id = await vault.createItem('note')
+    const diagram = await vault.createItem('diagram')
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    await writeFile(join(vault.diagramDir(diagram), 'thumbnail.svg'), svg)
+    const gone = '0b2f3c1e-9a4d-4c6e-8f10-2d5b7a9c1e34'
+    await notes.save(id, `[Flow](diagram:${diagram})\n\n[Old](diagram:${gone})\n`, 'Doc')
+    const result = await exporter.exportMarkdown(id, join(out, 'Doc.md'))
+    expect(result.imageCount).toBe(1)
+    const text = await readFile(join(out, 'Doc.md'), 'utf8')
+    expect(text).toContain(`![untitled](Doc.assets/diagram-${diagram}.svg)`)
+    expect(text).toContain('_Diagram not available_')
+    expect(await readFile(join(out, 'Doc.assets', `diagram-${diagram}.svg`), 'utf8')).toBe(svg)
   })
 
   it('creates no assets folder for a note without images', async () => {

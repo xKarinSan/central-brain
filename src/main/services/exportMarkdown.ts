@@ -1,3 +1,4 @@
+import { DIAGRAM_LINE } from '../../shared/diagramLink'
 import { removeChildLink } from './childLinks'
 
 const FENCE = /^\s*(```|~~~)/
@@ -11,12 +12,16 @@ export interface ExportOptions {
   assetsFolder: string
   /** The title of a live child page, or undefined when it is trashed or gone. */
   childTitle: (id: string) => string | undefined
+  /** A live diagram's title and whether it has a picture to copy, or undefined when it is trashed or gone. */
+  diagram?: (id: string) => { title: string; hasImage: boolean } | undefined
 }
 
 export interface PreparedExport {
   markdown: string
   /** Names of the images in the note's files/ folder that the text refers to. */
   images: string[]
+  /** Ids of the diagrams whose picture the text refers to, as `diagram-<id>.svg` in the assets folder. */
+  diagrams: string[]
 }
 
 /** A file name that is safe on Windows, macOS and Linux, from a note title. */
@@ -55,6 +60,7 @@ export function prepareMarkdownExport(body: string, options: ExportOptions): Pre
   }
 
   const images = new Set<string>()
+  const diagrams = new Set<string>()
   const folder = encodeURIComponent(options.assetsFolder)
   const out: string[] = []
   let lastBullet = -1
@@ -63,6 +69,17 @@ export function prepareMarkdownExport(body: string, options: ExportOptions): Pre
     if (FENCE.test(line)) inFence = !inFence
     if (inFence || FENCE.test(line)) {
       out.push(line)
+      continue
+    }
+    const diagramId = DIAGRAM_LINE.exec(line)?.[1]
+    if (diagramId) {
+      const info = options.diagram?.(diagramId)
+      if (!info) out.push('_Diagram not available_')
+      else if (!info.hasImage) out.push(`_Diagram: ${escapeText(info.title)}_`)
+      else {
+        diagrams.add(diagramId)
+        out.push(`![${escapeText(info.title)}](${folder}/diagram-${diagramId}.svg)`)
+      }
       continue
     }
     const child = CHILD_LINE.exec(line)?.[1]
@@ -86,6 +103,7 @@ export function prepareMarkdownExport(body: string, options: ExportOptions): Pre
   const content = out.join('\n').replace(/^\n+/, '').replace(/\s+$/, '')
   return {
     markdown: content ? `${heading}\n\n${content}\n` : `${heading}\n`,
-    images: [...images]
+    images: [...images],
+    diagrams: [...diagrams]
   }
 }

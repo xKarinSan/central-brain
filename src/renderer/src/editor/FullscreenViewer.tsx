@@ -12,11 +12,14 @@ const MAX_SCALE = 10
 export function FullscreenViewer({
   title,
   onClose,
+  actions,
   children
 }: {
   /** What is being shown, for the caption, e.g. "Mermaid diagram". */
   title: string
   onClose: () => void
+  /** Extra buttons, shown left of the zoom percentage. */
+  actions?: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 })
@@ -96,6 +99,7 @@ export function FullscreenViewer({
         Esc to close
       </div>
       <div className="absolute right-4 top-4 flex items-center gap-3">
+        {actions}
         <span
           className="rounded-md bg-(--color-viewer-chip) px-2 py-1 text-sm text-(--color-viewer-ink)"
           aria-live="polite"

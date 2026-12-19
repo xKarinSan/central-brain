@@ -104,6 +104,38 @@ describe('prepareMarkdownExport', () => {
   })
 })
 
+describe('prepareMarkdownExport: diagrams', () => {
+  const D = 'c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001'
+  const line = `[Flow](diagram:${D})`
+  const withDiagram = (
+    info: { title: string; hasImage: boolean } | undefined
+  ): ReturnType<typeof opts> => ({
+    ...opts(),
+    diagram: () => info
+  })
+
+  it('writes a diagram with a picture as an image in the assets folder', () => {
+    const out = prepareMarkdownExport(line, withDiagram({ title: 'Flow', hasImage: true }))
+    expect(out.markdown).toBe(`# Architecture\n\n![Flow](Architecture.assets/diagram-${D}.svg)\n`)
+    expect(out.diagrams).toEqual([D])
+  })
+
+  it('names a diagram that has no picture, and one that is gone, without throwing', () => {
+    expect(
+      prepareMarkdownExport(line, withDiagram({ title: 'Flow', hasImage: false })).markdown
+    ).toContain('_Diagram: Flow_')
+    const gone = prepareMarkdownExport(line, withDiagram(undefined))
+    expect(gone.markdown).toContain('_Diagram not available_')
+    expect(gone.diagrams).toEqual([])
+    expect(prepareMarkdownExport(line, opts()).markdown).toContain('_Diagram not available_')
+  })
+
+  it('leaves a diagram link inside a code fence as it is', () => {
+    const body = '```\n' + line + '\n```'
+    expect(prepareMarkdownExport(body, withDiagram(undefined)).markdown).toContain(line)
+  })
+})
+
 describe('safeFileName', () => {
   it('removes characters that are not allowed in file names', () => {
     expect(safeFileName('Plan: v2 / "final"?')).toBe('Plan v2 final')

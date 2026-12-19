@@ -244,3 +244,12 @@ flowchart TD
 4. Main sends `vault:changed` (`changed` or `unavailable`). On `changed` the app refreshes the sidebar tree and the bookmarks.
 5. A 3 s health check covers the vault folder being deleted or its drive removed, which file events do not report reliably. `unavailable` closes the vault and `VaultGate` shows the re-pick screen.
 6. **Known gap:** an open note or diagram is not reloaded on `changed`. It keeps its in-memory text and can overwrite an outside edit on its next save.
+
+## 16. Show a diagram in a note
+
+1. In a note, `/` offers **Diagram (existing)** and **Diagram (new)**. _Existing_ opens a picker of live diagrams (`editor/DiagramPicker.tsx`); choosing one inserts a `diagramBlock` that refers to it, saved as `[Title](diagram:<uuid>)`. Nothing is moved or copied.
+2. _New_ (`editor/diagramInPage.ts`) uses the project of the diagram most recently added to the page if it is still live; otherwise it makes a project named after the page (an ordinary project) and then the diagram in it. The block is inserted and the diagram opens in a new tab.
+3. The block (`DiagramBlock.tsx`) is read-only. It shows the cached thumbnail, or draws the scene when there is none (`diagram/renderScene.ts`, Excalidraw loaded only then), and is read again when the window regains focus. A diagram in the trash shows "Diagram in trash" with Restore; one that is gone shows "Diagram not found".
+4. Clicking the picture or **View** opens `DiagramViewer` (the `FullscreenViewer` shell: pan, zoom). **Edit**, in the card or the viewer, opens `/diagram/<id>` in a new tab, or switches to the tab it is already in.
+5. **Duplicate** on the card calls `vault.duplicate` and points the block at the copy.
+6. Export: Markdown writes `![Title](<name>.assets/diagram-<id>.svg)` and copies the thumbnail; PDF and print show the card with the picture.

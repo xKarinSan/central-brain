@@ -74,6 +74,13 @@ const cases: Record<string, string> = {
   'a link whose text is not its url stays a link': '[Electron](https://electronjs.org)',
   'a url in a list item stays text': '- https://a.com/x\n- https://b.com/y',
   'a url in a table cell stays text': '| A |\n| --- |\n| https://a.com/x |',
+  diagram: '[Flow](diagram:c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001)',
+  'diagram between paragraphs':
+    'Before.\n\n[Flow](diagram:c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001)\n\nAfter.',
+  'diagram title with brackets':
+    '[A \\[draft\\] flow](diagram:c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001)',
+  'diagram link inside a code fence':
+    '```\n[Flow](diagram:c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001)\n```',
   video: 'https://youtu.be/dQw4w9WgXcQ',
   'video with a start time': 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=754',
   'video between paragraphs': 'Before.\n\nhttps://youtu.be/dQw4w9WgXcQ\n\nAfter.',
@@ -105,6 +112,27 @@ describe('markdown round trip', () => {
       expect(roundTrip(markdown)).toBe(markdown)
     })
   }
+
+  it('keeps a diagram link as one atom node holding the id and title', () => {
+    const editor = new Editor({
+      extensions: baseExtensions(),
+      content: '[Flow](diagram:c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001)'
+    })
+    const first = editor.getJSON().content?.[0]
+    editor.destroy()
+    expect(first?.type).toBe('diagramBlock')
+    expect(first?.attrs).toEqual({ id: 'c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001', title: 'Flow' })
+  })
+
+  it('a diagram link inside a list item stays text', () => {
+    const editor = new Editor({
+      extensions: baseExtensions(),
+      content: '- [Flow](diagram:c3e1b5f4-7d9a-4e3c-9f40-2d8bab6c3001)'
+    })
+    const json = JSON.stringify(editor.getJSON())
+    editor.destroy()
+    expect(json).not.toContain('diagramBlock')
+  })
 
   it('keeps a child page as one atom node, not a link', () => {
     const editor = new Editor({
