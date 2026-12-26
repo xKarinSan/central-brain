@@ -34,8 +34,18 @@ Transport is MCP **Streamable HTTP** (`@modelcontextprotocol/sdk`, a new depende
 - Bound to `127.0.0.1`; no CORS headers.
 - **Tool input is untrusted.** Every argument is validated (ids against the index, sizes capped) before a service is called. Paths never appear in tool input or output, only ids (same rule as the renderer).
 - **No purge.** Tools can trash and restore, never delete from disk. Trash is recoverable (D9).
+- **Delete and update need the user's confirmation inside Central Brain** (see Confirmation below). Claude's own tool-approval prompt is not relied on, because the user can set a tool to always allow.
 - Note and web text coming back through Claude can contain instructions; tools never act on text found inside notes.
 - Write tools stamp nothing special: a note changed by Claude is an ordinary edit.
+
+### Confirmation
+
+`trash_item` and `update_note` change nothing until the user approves in an app dialog.
+
+- The dialog names the item. For `trash_item` it lists what the cascade takes with it; for `update_note` it shows the text (and title) before and after.
+- Cancel is the default. Cancel, closing the dialog or no answer within a time limit refuses the call, and the tool says so to Claude. The limit must be shorter than the client's tool timeout (**to confirm**).
+- The vault lock is not held while the dialog is open. After approval the tool checks the item again and refuses if it changed in the meantime.
+- `append_to_note` and `insert_diagram_in_note` only add to a note, so they do not ask.
 
 ### Tools
 
@@ -48,7 +58,7 @@ CRUD over the vault, plus search. Names are `snake_case`; every tool takes and r
 | `list_recent` | Recently updated items. | `VaultService.getHome` |
 | `get_note` | `id` -> title, Markdown, parent, child ids, and the diagrams it refers to (`diagram:<uuid>` links). | `NoteService.read` |
 | `create_note` | `title`, `markdown`, optional `parent_id`. Returns the id. Title collisions follow the usual `untitled (n)` rule only when no title is given. | `VaultService.createItem`, `NoteService.save` |
-| `update_note` | `id`, `markdown`, optional `title`. Replaces the body. | `NoteService.save` |
+| `update_note` | `id`, `markdown`, optional `title`. Replaces the body, after confirmation. | `NoteService.save` |
 | `append_to_note` | `id`, `markdown`. Reads, appends, saves, under the vault lock so it never loses an open edit's autosave. | `NoteService.read` + `save` |
 | `get_diagram` | `id` -> name, project, and a **text summary** of the scene (shape types, labels, connections), not the raw JSON. | `DiagramService.read`, `SearchService.diagramText` as a starting point |
 | `preview_diagram` | `mermaid` -> converts it and returns OK (with counts of nodes and edges) or the parse error. Writes nothing. | the converter (below) |
@@ -56,11 +66,14 @@ CRUD over the vault, plus search. Names are `snake_case`; every tool takes and r
 | `insert_diagram_in_note` | `note_id`, `diagram_id`. Appends `[Title](diagram:<uuid>)` as its own paragraph (D48). | `NoteService.read` + `save` |
 | `move_item` | `id`, `parent_id` (or null for top level). | `VaultOperations.move` |
 | `duplicate_item` | `id`. | `VaultOperations.duplicate` |
-| `trash_item` | `id`. Soft delete with cascade. | `TrashService.trash` |
+| `trash_item` | `id`. Soft delete with cascade, after confirmation. | `TrashService.trash` |
 | `restore_item` | `id`. | `TrashService.restore` |
 | `list_archived` | Items in the trash. | `TrashService.listArchived` |
+| `export_item` | `id`, `format`. Notes: `md`, `pdf`, `pdf-zip` (with child pages). Diagrams: `excalidraw`, `png`, `jpeg`. Diagram projects: `pdf`. The user picks the place in the Save As dialog; returns the file name only, or that it was cancelled (D22). | the export code in `src/main/ipc/export.ts` |
 
-Deliberately not exposed in the first version: `purge`, export, the browser and clip features (they depend on Electron webviews), comments, bookmarks, direct editing of an existing diagram's shapes.
+No tool is needed to summarise: Claude reads with `get_note` and writes with `append_to_note` or `update_note`. Exporting to Notion is Claude's job, through the user's Notion connector (images and diagrams may not carry over; to test).
+
+Deliberately not exposed in the first version: `purge`, Mermaid export of diagrams, the browser and clip features (they depend on Electron webviews), comments, bookmarks, direct editing of an existing diagram's shapes.
 
 Tool descriptions are the product here: each states what the id refers to, what is returned and what is not changed. Plan to tune them by trying them in Claude.
 
@@ -78,22 +91,24 @@ Known limits: flowcharts convert well; some Mermaid diagram types come out as an
 
 - A write through a tool goes through the same services, so the index, the watcher and `vault:changed` behave as for any edit.
 - If the user has the note open while a tool saves it, the editor reloads from disk (the same path as an outside edit). Check what the editor does today when the file changes under an unsaved edit; if it can overwrite the tool's change, the tool must refuse or the editor must merge. **Open question 3.**
+- `export_item` needs work beyond wiring: PNG is drawn by the diagram page today, so a tool needs the hidden window to draw it, and JPEG is a new format.
 - The sandbox build does not get the server (no Node, no localhost).
 
 ## Files
 
-**New:** `src/main/mcp/server.ts` (HTTP, auth, Host/Origin checks, lifecycle), `src/main/mcp/tools.ts` (the table above, one function per tool, with input schemas), `src/main/mcp/mermaidScene.ts` (hidden-window conversion) with tests next to each, a small `McpSettings` section in Settings.
+**New:** `src/main/mcp/server.ts` (HTTP, auth, Host/Origin checks, lifecycle), `src/main/mcp/tools.ts` (the table above, one function per tool, with input schemas), `src/main/mcp/mermaidScene.ts` (hidden-window conversion), `src/main/mcp/confirm.ts` (ask the user and wait) with tests next to each, a confirmation dialog in the renderer, a small `McpSettings` section in Settings.
 
-**Changed:** `src/main/ipc/vault.ts` (the server needs the live service instances; restart it when the vault changes), `src/main/services/settings.ts` (enabled flag, port, token), `package.json` (`@modelcontextprotocol/sdk`, `@excalidraw/mermaid-to-excalidraw`), `docs/architecture.md` and `docs/key-processes.md` once built.
+**Changed:** `src/main/ipc/export.ts` and `src/shared/api.ts` (export callable by the server, JPEG format, the confirmation channel), `src/main/ipc/vault.ts` (the server needs the live service instances; restart it when the vault changes), `src/main/services/settings.ts` (enabled flag, port, token), `package.json` (`@modelcontextprotocol/sdk`, `@excalidraw/mermaid-to-excalidraw`), `docs/architecture.md` and `docs/key-processes.md` once built.
 
 ## Build order
 
 1. Server skeleton: off by default, token, Host/Origin checks, `list_items` and `get_note` only. Connect Claude Code to it and check the round trip.
 2. Read tools: `search`, `list_recent`, `list_archived`, `get_diagram` (text summary).
-3. Note writes: `create_note`, `update_note`, `append_to_note`, with the open-editor case settled.
+3. Note writes: `create_note`, `update_note`, `append_to_note`, with the confirmation dialog and the open-editor case settled.
 4. Diagrams: confirm the converter runs in a hidden window, then `preview_diagram`, `create_diagram`, `insert_diagram_in_note`.
-5. Structure: `move_item`, `duplicate_item`, `trash_item`, `restore_item`.
-6. Settings UI, docs, tests (tool input validation, auth failures, rebinding rejection, vault-lock behaviour).
+5. Structure: `move_item`, `duplicate_item`, `trash_item` (with confirmation), `restore_item`.
+6. Export: `export_item`, including JPEG.
+7. Settings UI, docs, tests (tool input validation, auth failures, rebinding rejection, vault-lock behaviour).
 
 ## Open questions
 
@@ -101,4 +116,3 @@ Known limits: flowcharts convert well; some Mermaid diagram types come out as an
 2. Should claude.ai (web) connectors be supported? They need a public HTTPS endpoint, which this local design does not give; Claude Code and Claude Desktop (local) are the targets.
 3. What the editor does when a note is saved by a tool while it holds unsaved edits.
 4. Does the converter run reliably in a hidden Electron window (fonts, sizing of text boxes), and which Mermaid types should be advertised in the tool description?
-5. Is `trash_item` safe to expose without a confirmation step, given Claude's own tool-approval prompts already ask the user?
