@@ -7,6 +7,13 @@ import { registerTools, type ToolDeps } from './tools'
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024
 
+/** Sent to the client when it connects, so Claude knows when to reach for the vault. */
+const INSTRUCTIONS =
+  "Central Brain is the user's own vault of notes and diagrams. When the user asks about " +
+  'something they may have written down or saved, or asks to find or look something up, call ' +
+  'search straight away, without asking first. Then read what matches with get_note or ' +
+  'get_diagram. If nothing matches, say so before using other sources.'
+
 export interface RunningServer {
   port: number
   close(): void
@@ -67,7 +74,10 @@ export async function startMcpServer(options: {
       return refuse(res, 400, 'Invalid JSON')
     }
 
-    const mcp = new McpServer({ name: 'central-brain', version: options.version })
+    const mcp = new McpServer(
+      { name: 'central-brain', version: options.version },
+      { instructions: INSTRUCTIONS }
+    )
     registerTools(mcp, options.deps)
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

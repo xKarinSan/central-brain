@@ -130,6 +130,10 @@ describe('who gets in', () => {
 })
 
 describe('tools', () => {
+  it('tells the client to search the vault when asked', () => {
+    expect(client.getInstructions()).toContain('call search straight away')
+  })
+
   it('lists every tool of the plan', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name)
     expect(names).toHaveLength(17)
