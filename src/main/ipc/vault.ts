@@ -12,7 +12,8 @@ import {
   type VaultStatus,
   type VaultTree
 } from '../../shared/api'
-import { loadSettings, saveSettings } from '../services/settings'
+import { loadSettings, updateSettings } from '../services/settings'
+import type { McpServices } from '../mcp/tools'
 import { BookmarkService, MAX_BOOKMARKS } from '../services/BookmarkService'
 import { ClipService } from '../services/ClipService'
 import { DiagramService } from '../services/DiagramService'
@@ -48,13 +49,19 @@ export const getOpenVault = (): {
   diagrams: DiagramService
 } | null => (vault && notes && diagrams ? { vault, notes, diagrams } : null)
 
+/** The open vault's services for the MCP server (plan 13), or null when no vault is open. */
+export const getMcpServices = (): McpServices | null =>
+  vault && notes && diagrams && projects && trash && operations && searcher
+    ? { vault, notes, diagrams, projects, trash, operations, searcher }
+    : null
+
 let status: VaultStatus = { state: 'unavailable', path: '' }
 
-const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
+export const settingsFile = (): string => join(app.getPath('userData'), 'settings.json')
 /** Default vault: <userData>/vault, e.g. C:\Users\<name>\AppData\Roaming\Central Brain\vault. */
 const defaultVaultPath = (): string => join(app.getPath('userData'), 'vault')
 
-function notifyRenderers(change: VaultChange): void {
+export function notifyRenderers(change: VaultChange): void {
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.isDestroyed()) window.webContents.send(IpcChannels.vaultChanged, change)
   }
@@ -176,7 +183,7 @@ export function registerVaultIpc(): void {
     if (result.canceled || result.filePaths.length === 0) return status
     const path = result.filePaths[0]
     status = await open(path)
-    if (status.state === 'ready') await saveSettings(settingsFile(), { vaultPath: path })
+    if (status.state === 'ready') await updateSettings(settingsFile(), { vaultPath: path })
     return status
   })
 

@@ -9,6 +9,8 @@ interface Props {
   /** Red confirm button and trash icon, for irreversible actions. */
   destructive?: boolean
   busy?: boolean
+  /** For content that needs room, such as two versions of a text. */
+  wide?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -24,6 +26,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   destructive = false,
   busy = false,
+  wide = false,
   onConfirm,
   onCancel
 }: Props): React.JSX.Element {
@@ -72,7 +75,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
-        className="w-[440px] max-w-[calc(100vw-2rem)] rounded-2xl bg-white p-6 shadow-2xl"
+        className={`${wide ? 'w-[820px]' : 'w-[440px]'} max-w-[calc(100vw-2rem)] rounded-2xl bg-white p-6 shadow-2xl`}
       >
         {destructive && (
           <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-red-600">

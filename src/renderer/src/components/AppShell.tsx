@@ -4,6 +4,7 @@ import { isSidebarShortcut, useLayoutStore } from '../store/layoutStore'
 import { useVaultStore } from '../store/vaultStore'
 import { isSearchShortcut } from '../lib/search'
 import { isSandbox } from '../lib/sandbox'
+import { McpHost } from '../mcp/McpHost'
 import { BrowserHost } from '../browser/BrowserHost'
 import { SCROLL_ID, useTabShortcuts, useTabSync } from '../hooks/useTabs'
 import { SandboxBanner } from './SandboxBanner'
@@ -86,6 +87,7 @@ export function AppShell({ vaultPath }: { vaultPath: string }): React.JSX.Elemen
         </div>
       </div>
       <SearchDialog />
+      {!isSandbox && <McpHost />}
     </div>
   )
 }

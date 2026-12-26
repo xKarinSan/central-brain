@@ -3,7 +3,6 @@ import {
   CaptureUpdateAction,
   Excalidraw,
   convertToExcalidrawElements,
-  exportToBlob,
   exportToSvg,
   getSceneVersion,
   serializeAsJSON
@@ -48,6 +47,7 @@ import {
   type StyleView,
   type ToolId
 } from '../diagram/scene'
+import { exportImage } from '../diagram/exportImage'
 import { useItemActions } from '../hooks/useItemActions'
 import { useTabsStore } from '../store/tabsStore'
 import { useVaultStore } from '../store/vaultStore'
@@ -588,23 +588,14 @@ function Canvas({
     try {
       let png: Uint8Array | undefined
       if (format === 'png') {
-        const blob = await exportToBlob({
-          elements: a.getSceneElements().filter((e) => !e.isDeleted) as never,
-          appState: {
-            ...a.getAppState(),
-            // The canvas background is see-through on screen (dot grid behind it), so the export
-            // paints white explicitly. A transparent PNG hides the dark default strokes in dark viewers.
-            exportBackground: true,
-            viewBackgroundColor: '#ffffff',
-            exportWithDarkMode: false,
-            exportScale: 2
+        const blob = await exportImage(
+          {
+            elements: a.getSceneElements().filter((e) => !e.isDeleted) as never,
+            appState: a.getAppState(),
+            files: a.getFiles()
           },
-          files: a.getFiles(),
-          mimeType: 'image/png',
-          exportPadding: 24,
-          // exportScale alone is ignored by exportToBlob, so ask for the 2x size directly.
-          getDimensions: (width, height) => ({ width: width * 2, height: height * 2, scale: 2 })
-        })
+          'image/png'
+        )
         png = new Uint8Array(await blob.arrayBuffer())
       }
       const result = await window.api.diagram.export(id, format, png)

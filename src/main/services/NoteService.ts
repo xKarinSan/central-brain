@@ -28,14 +28,27 @@ export class NoteService {
    * also updates the index, which is what the sidebar and breadcrumb read.
    */
   save(id: string, markdown: string, title?: string): Promise<string> {
+    return this.edit(id, () => ({ markdown, title }))
+  }
+
+  /**
+   * Like `save`, but the new content is worked out from the current one with nothing else writing
+   * in between. When `change` throws, the note is left as it is.
+   */
+  edit(
+    id: string,
+    change: (current: { title: string; markdown: string }) => { markdown: string; title?: string }
+  ): Promise<string> {
     return this.vault.runExclusive(async () => {
       const index = this.vault.getIndex()
       const item = index[id]
       if (!item || item.type !== 'note') throw new Error(`Unknown note: ${id}`)
       const file = this.vault.notePath(id)
-      const { meta } = parseNote(await readFile(file, 'utf8'))
+      const { meta, body } = parseNote(await readFile(file, 'utf8'))
       const now = new Date().toISOString()
-      const nextTitle = title === undefined ? meta.title || item.title : title
+      const current = meta.title || item.title
+      const { markdown, title } = change({ title: current, markdown: body })
+      const nextTitle = title === undefined ? current : title
       await atomicWrite(
         file,
         serializeNote({ ...meta, title: nextTitle, lastUpdatedAt: now }, markdown)

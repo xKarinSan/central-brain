@@ -17,6 +17,10 @@ const DiagramPage = lazy(() =>
   import('./pages/DiagramPage').then((m) => ({ default: m.DiagramPage }))
 )
 
+const McpRenderPage = lazy(() =>
+  import('./pages/McpRenderPage').then((m) => ({ default: m.McpRenderPage }))
+)
+
 export default function App(): React.JSX.Element {
   const theme = useLayoutStore((s) => s.theme)
   const isPrint = isPrintPath(useLocation().pathname)
@@ -26,6 +30,15 @@ export default function App(): React.JSX.Element {
     <VaultGate>
       {(vaultPath) => (
         <Routes>
+          {/* a hidden window draws diagrams here for the MCP server */}
+          <Route
+            path="mcp-render"
+            element={
+              <Suspense fallback={null}>
+                <McpRenderPage />
+              </Suspense>
+            }
+          />
           {/* the page a hidden window prints to PDF: no app chrome */}
           <Route path="print/:id" element={<PrintPage />} />
           <Route path="print-project/:id/:scope" element={<PrintProjectPage />} />

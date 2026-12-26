@@ -2,6 +2,18 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IpcChannels, type Api } from '../shared/api'
 
 const api: Api = {
+  mcp: {
+    status: () => ipcRenderer.invoke(IpcChannels.mcpStatus),
+    setEnabled: (enabled) => ipcRenderer.invoke(IpcChannels.mcpSetEnabled, enabled),
+    newToken: () => ipcRenderer.invoke(IpcChannels.mcpNewToken),
+    reply: (requestId, ok) => ipcRenderer.invoke(IpcChannels.mcpReply, requestId, ok),
+    onEvent: (listener) => {
+      const handler = (_event: unknown, message: unknown): void =>
+        listener(message as Parameters<typeof listener>[0])
+      ipcRenderer.on(IpcChannels.mcpEvent, handler)
+      return () => ipcRenderer.removeListener(IpcChannels.mcpEvent, handler)
+    }
+  },
   app: {
     getInfo: () => ipcRenderer.invoke(IpcChannels.appGetInfo)
   },

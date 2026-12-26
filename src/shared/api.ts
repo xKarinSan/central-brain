@@ -1,3 +1,4 @@
+import type { McpEvent, McpStatus } from './mcp'
 /** IPC contract shared by main, preload and renderer. Add new channels here first. */
 
 export interface AppInfo {
@@ -388,6 +389,13 @@ export interface BrowserHandoffDone {
 }
 
 export const IpcChannels = {
+  mcpStatus: 'mcp:status',
+  mcpSetEnabled: 'mcp:setEnabled',
+  mcpNewToken: 'mcp:newToken',
+  /** The page's answer to an McpEvent that has a requestId. */
+  mcpReply: 'mcp:reply',
+  /** Sent from main to the page with an McpEvent. */
+  mcpEvent: 'mcp:event',
   appGetInfo: 'app:getInfo',
   vaultGetStatus: 'vault:getStatus',
   vaultPickFolder: 'vault:pickFolder',
@@ -443,6 +451,15 @@ export const IpcChannels = {
 
 /** Shape of `window.api`, implemented in preload and handled in main. */
 export interface Api {
+  /** The MCP server that lets the user's own Claude work with the vault (plan 13). */
+  mcp: {
+    status(): Promise<McpStatus>
+    setEnabled(enabled: boolean): Promise<McpStatus>
+    /** Replaces the token; clients set up with the old one stop working. */
+    newToken(): Promise<McpStatus>
+    reply(requestId: string, ok: boolean): Promise<void>
+    onEvent(listener: (event: McpEvent) => void): () => void
+  }
   app: {
     getInfo(): Promise<AppInfo>
   }

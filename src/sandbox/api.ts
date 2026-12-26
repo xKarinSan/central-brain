@@ -159,6 +159,14 @@ export async function createSandbox(options: SandboxOptions): Promise<Sandbox> {
   }
 
   const api: Api = {
+    // The web sandbox has no Node, so there is no MCP server to talk to.
+    mcp: {
+      status: async () => ({ enabled: false, running: false, url: '', token: '', error: '' }),
+      setEnabled: () => Promise.reject(new Error('Not available in the browser')),
+      newToken: () => Promise.reject(new Error('Not available in the browser')),
+      reply: async () => {},
+      onEvent: () => () => {}
+    },
     app: { getInfo: async () => options.hooks.info },
     note: {
       read: (id) => notes.read(requireId(id)),

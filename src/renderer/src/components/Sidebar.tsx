@@ -1,3 +1,4 @@
+import { McpSettingsDialog } from './McpSettingsDialog'
 import { useEffect, useState } from 'react'
 import { NavLink, useMatch } from 'react-router-dom'
 import type { DiagramItem, NoteNode, ProjectNode } from '@shared/api'
@@ -377,6 +378,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
   const diagramId = useMatch('/diagram/:id')?.params.id
   const projectId = useMatch('/project/:id')?.params.id
   const [newProject, setNewProject] = useState(false)
+  const [claude, setClaude] = useState(false)
   const open = useLayoutStore((s) => s.sidebarOpen)
   const toggleSidebar = useLayoutStore((s) => s.toggleSidebar)
   const setSearchOpen = useLayoutStore((s) => s.setSearchOpen)
@@ -437,6 +439,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
 
   return (
     <MoveDialogProvider>
+      {claude && <McpSettingsDialog onClose={() => setClaude(false)} />}
       <aside
         style={{ width: clampSidebarWidth(sidebarWidth, window.innerWidth) }}
         className="relative flex h-full shrink-0 flex-col border-r border-neutral-200 bg-neutral-50"
@@ -450,6 +453,18 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
               {isSandbox ? 'Saved in your browser' : `Local vault · ${vaultPath}`}
             </div>
           </div>
+          {!isSandbox && (
+            <button
+              type="button"
+              onClick={() => setClaude(true)}
+              aria-label="Claude connection"
+              aria-haspopup="dialog"
+              title="Claude connection (MCP server)"
+              className="shrink-0 rounded-md px-1 text-xs font-semibold text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+            >
+              MCP
+            </button>
+          )}
           <ThemeToggle className="shrink-0 rounded-md p-1 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900" />
           <button
             type="button"

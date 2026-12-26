@@ -6,6 +6,7 @@ import type { ExportFormat, NoteContent } from '@shared/api'
 import { ExportDialog, NOTE_EXPORT_OPTIONS, PDF_ZIP_OPTION } from '../components/ExportDialog'
 import { CheckIcon, CommentIcon, DownloadIcon, FileIcon, TrashIcon } from '../components/Icons'
 import { isSandbox } from '../lib/sandbox'
+import { onNoteChanged, registerNote } from '../mcp/holds'
 import { BookmarkButton } from '../components/BookmarkButton'
 import { BlockMarquee } from '../editor/BlockMarquee'
 import { BlockMenu } from '../editor/BlockMenu'
@@ -42,7 +43,11 @@ export function NotePage(): React.JSX.Element {
   const navigate = useNavigate()
   const tree = useVaultStore((s) => s.tree)
   // Tagged with the id it was loaded for, so navigating shows nothing stale and needs no reset.
-  const [loaded, setLoaded] = useState<{ id: string; note: NoteContent | null } | null>(null)
+  const [loaded, setLoaded] = useState<{
+    id: string
+    note: NoteContent | null
+    version: number
+  } | null>(null)
 
   // A note that was just created is known to be empty, so its page shows at once (title focused)
   // instead of going blank while the file is read. The flag is only in the navigation that made
@@ -56,16 +61,20 @@ export function NotePage(): React.JSX.Element {
   }, [arrivedFresh, location.pathname, navigate])
   const fresh = arrivedFresh || freshId === id
 
+  // Goes up when an MCP tool changed the note, so it is read again and the page starts afresh.
+  const [version, setVersion] = useState(0)
+  useEffect(() => onNoteChanged(id, () => setVersion((v) => v + 1)), [id])
+
   useEffect(() => {
     let live = true
     window.api.note
       .read(id)
-      .then((note) => live && setLoaded({ id, note }))
-      .catch(() => live && setLoaded({ id, note: null }))
+      .then((note) => live && setLoaded({ id, note, version }))
+      .catch(() => live && setLoaded({ id, note: null, version }))
     return () => {
       live = false
     }
-  }, [id])
+  }, [id, version])
 
   if (loaded?.id !== id) {
     const entry = fresh && tree ? findNote(tree.notes, id) : null
@@ -78,8 +87,10 @@ export function NotePage(): React.JSX.Element {
     return <div className="px-24 py-14 text-neutral-500">This note could not be found.</div>
   // The page shown from what a new note is known to be stays as it is when the file agrees (it is
   // empty). If it does not, the page starts again from the file, so nothing is ever hidden.
-  const same = fresh && loaded.note.markdown === ''
-  return <NoteView key={same ? id : `${id}:read`} note={loaded.note} fresh={same} />
+  const same = fresh && loaded.note.markdown === '' && loaded.version === 0
+  return (
+    <NoteView key={same ? id : `${id}:read:${loaded.version}`} note={loaded.note} fresh={same} />
+  )
 }
 
 function NoteView({
@@ -208,6 +219,23 @@ function NoteView({
       void flush()
     }
   }, [flush])
+
+  const [locked, setLocked] = useState(false)
+  useEffect(
+    () =>
+      registerNote(note.id, {
+        flush: async () => {
+          await flush()
+          return !dirty.current
+        },
+        setLocked
+      }),
+    [note.id, flush]
+  )
+  // Without an update event: locking is not an edit.
+  useEffect(() => {
+    editor?.setEditable(!locked, false)
+  }, [editor, locked])
 
   const comments = useComments(editor, note.id)
   const linkProps = useNewTabLinkProps()
@@ -412,6 +440,7 @@ function NoteView({
         <input
           ref={titleRef}
           value={title}
+          readOnly={locked}
           placeholder="Untitled"
           aria-label="Title"
           onChange={(e) => {

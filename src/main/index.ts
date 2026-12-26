@@ -8,6 +8,7 @@ import { installBrowserGuard, registerBrowserIpc } from './ipc/browser'
 import { registerClipIpc } from './ipc/clip'
 import { registerExportIpc } from './ipc/export'
 import { registerVideoIpc } from './ipc/video'
+import { registerMcp, setMcpWindow } from './mcp'
 import {
   closeVault,
   getClipService,
@@ -61,6 +62,7 @@ function createWindow(): void {
     webPreferences: { ...appWebPreferences(), webviewTag: true }
   })
 
+  setMcpWindow(mainWindow)
   mainWindow.on('ready-to-show', () => mainWindow.show())
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -98,6 +100,7 @@ app.whenReady().then(async () => {
   registerBrowserIpc(getClipService)
   await initVault()
   createWindow()
+  await registerMcp()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

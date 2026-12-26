@@ -66,6 +66,52 @@ npm run lint && npm run typecheck
 
 The vault lives in the app's data folder (`%APPDATA%\Central Brain\vault` on Windows, `~/Library/Application Support/Central Brain/vault` on macOS).
 
+## Connect your Claude (MCP server)
+
+Central Brain has an MCP server, so your own Claude can search, read and write your vault. It is part of the app: there is nothing extra to start. It is off until you turn it on, and it answers only while the app is open.
+
+1. Start the app with `npm run dev`.
+2. Click **MCP** at the top of the sidebar and tick **Run the MCP server**. It stays on for later starts.
+3. Press **Copy command** and run it in a terminal. It looks like this, with your own token:
+
+   ```bash
+   claude mcp add --transport http central-brain http://127.0.0.1:41714/mcp --header "Authorization: Bearer <token>"
+   ```
+
+   This adds the server for the folder you run it in. Add `--scope user` after `add` to have it in every folder.
+
+4. In Claude Code, run `/mcp` to check that `central-brain` is connected, then ask for something like "list my notes".
+
+Replacing a note or moving something to the trash opens a dialog in Central Brain. You have 50 seconds to approve it. The token lets a program read and write your vault, so do not share or commit it. What Claude reads is sent to Anthropic.
+
+### Claude Desktop
+
+This route has not been tried yet. Claude Desktop's config file starts local commands rather than connecting to an address, so it needs the third-party [mcp-remote](https://github.com/geelen/mcp-remote) bridge, which is given your token. Press **Copy token**, add this to `claude_desktop_config.json` (on Windows in `%APPDATA%\Claude`, on macOS in `~/Library/Application Support/Claude`), and restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "central-brain": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "http://127.0.0.1:41714/mcp",
+        "--no-oauth",
+        "--header",
+        "Authorization:${AUTH_HEADER}"
+      ],
+      "env": { "AUTH_HEADER": "Bearer <token>" }
+    }
+  }
+}
+```
+
+### If it does not connect
+
+- Check that the app is open and the box is still ticked.
+- "Missing or wrong token" or a 401: after **New token**, remove the old entry with `claude mcp remove central-brain` and add it again.
+- "Port 41714 is in use": close the other program, or another copy of Central Brain. To use another port, close the app and change `mcp.port` in `settings.json` in the app's data folder.
+
 ## Status
 
 Foundations are built: app shell, local vault, sidebar, Home, Archived, and a watcher for outside edits. The note editor and the diagram canvas are next. Packaging as an installer is deferred ([decisions](docs/decisions.md), D19).

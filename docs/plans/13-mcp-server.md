@@ -1,6 +1,15 @@
 # Plan 13: an MCP server so the user's own Claude can work with Central Brain
 
-**Status: designed, not built.** Nothing here is decided in `decisions.md` yet; record it as D49 once the open questions are answered.
+**Status: built (D49).** Checked in the running app with an MCP client; not yet tried from Claude Code or Claude Desktop, and `export_item` not through its Save As dialog.
+
+As built, differing from the design below:
+
+- `confirm.ts` became `bridge.ts`, which also **holds** open notes (saved and locked) while a tool writes them. This answers open question 3: the editor did not reload on outside changes and would have overwritten the tool.
+- `mermaidScene.ts` became `render.ts` plus the `/mcp-render` page, which also draws PNG and JPEG.
+- The converter is version 3.x. The 2.x bundled with Excalidraw failed on subgraphs.
+- The server reads the open vault on each call, so it needs no restart when the vault changes.
+- Open questions 1 and 2: the app has to be open, and only local clients are supported.
+- A confirmation waits 50 s; the 60 s client limit it stays under comes from user reports, not documentation.
 
 ## Context
 
@@ -51,25 +60,25 @@ Transport is MCP **Streamable HTTP** (`@modelcontextprotocol/sdk`, a new depende
 
 CRUD over the vault, plus search. Names are `snake_case`; every tool takes and returns ids, titles and Markdown, never file paths.
 
-| Tool | Does | Backed by |
-| --- | --- | --- |
-| `search` | `query`, optional `limit`. Notes, diagrams and projects with a snippet and the location. | `SearchService.search` |
-| `list_items` | The tree: notes (with child ids), projects and their diagrams, or one `parent_id`'s children. Optional `type`. | `VaultService.getTree` |
-| `list_recent` | Recently updated items. | `VaultService.getHome` |
-| `get_note` | `id` -> title, Markdown, parent, child ids, and the diagrams it refers to (`diagram:<uuid>` links). | `NoteService.read` |
-| `create_note` | `title`, `markdown`, optional `parent_id`. Returns the id. Title collisions follow the usual `untitled (n)` rule only when no title is given. | `VaultService.createItem`, `NoteService.save` |
-| `update_note` | `id`, `markdown`, optional `title`. Replaces the body, after confirmation. | `NoteService.save` |
-| `append_to_note` | `id`, `markdown`. Reads, appends, saves, under the vault lock so it never loses an open edit's autosave. | `NoteService.read` + `save` |
-| `get_diagram` | `id` -> name, project, and a **text summary** of the scene (shape types, labels, connections), not the raw JSON. | `DiagramService.read`, `SearchService.diagramText` as a starting point |
-| `preview_diagram` | `mermaid` -> converts it and returns OK (with counts of nodes and edges) or the parse error. Writes nothing. | the converter (below) |
-| `create_diagram` | `name`, `mermaid`, optional `project_id`. Converts and writes a new diagram. Returns the id. A diagram with no project gets one named after it (D33). | the converter + `DiagramService.importScene` |
-| `insert_diagram_in_note` | `note_id`, `diagram_id`. Appends `[Title](diagram:<uuid>)` as its own paragraph (D48). | `NoteService.read` + `save` |
-| `move_item` | `id`, `parent_id` (or null for top level). | `VaultOperations.move` |
-| `duplicate_item` | `id`. | `VaultOperations.duplicate` |
-| `trash_item` | `id`. Soft delete with cascade, after confirmation. | `TrashService.trash` |
-| `restore_item` | `id`. | `TrashService.restore` |
-| `list_archived` | Items in the trash. | `TrashService.listArchived` |
-| `export_item` | `id`, `format`. Notes: `md`, `pdf`, `pdf-zip` (with child pages). Diagrams: `excalidraw`, `png`, `jpeg`. Diagram projects: `pdf`. The user picks the place in the Save As dialog; returns the file name only, or that it was cancelled (D22). | the export code in `src/main/ipc/export.ts` |
+| Tool                     | Does                                                                                                                                                                                                                                          | Backed by                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `search`                 | `query`, optional `limit`. Notes, diagrams and projects with a snippet and the location.                                                                                                                                                      | `SearchService.search`                                                 |
+| `list_items`             | The tree: notes (with child ids), projects and their diagrams, or one `parent_id`'s children. Optional `type`.                                                                                                                                | `VaultService.getTree`                                                 |
+| `list_recent`            | Recently updated items.                                                                                                                                                                                                                       | `VaultService.getHome`                                                 |
+| `get_note`               | `id` -> title, Markdown, parent, child ids, and the diagrams it refers to (`diagram:<uuid>` links).                                                                                                                                           | `NoteService.read`                                                     |
+| `create_note`            | `title`, `markdown`, optional `parent_id`. Returns the id. Title collisions follow the usual `untitled (n)` rule only when no title is given.                                                                                                 | `VaultService.createItem`, `NoteService.save`                          |
+| `update_note`            | `id`, `markdown`, optional `title`. Replaces the body, after confirmation.                                                                                                                                                                    | `NoteService.save`                                                     |
+| `append_to_note`         | `id`, `markdown`. Reads, appends, saves, under the vault lock so it never loses an open edit's autosave.                                                                                                                                      | `NoteService.read` + `save`                                            |
+| `get_diagram`            | `id` -> name, project, and a **text summary** of the scene (shape types, labels, connections), not the raw JSON.                                                                                                                              | `DiagramService.read`, `SearchService.diagramText` as a starting point |
+| `preview_diagram`        | `mermaid` -> converts it and returns OK (with counts of nodes and edges) or the parse error. Writes nothing.                                                                                                                                  | the converter (below)                                                  |
+| `create_diagram`         | `name`, `mermaid`, optional `project_id`. Converts and writes a new diagram. Returns the id. A diagram with no project gets one named after it (D33).                                                                                         | the converter + `DiagramService.importScene`                           |
+| `insert_diagram_in_note` | `note_id`, `diagram_id`. Appends `[Title](diagram:<uuid>)` as its own paragraph (D48).                                                                                                                                                        | `NoteService.read` + `save`                                            |
+| `move_item`              | `id`, `parent_id` (or null for top level).                                                                                                                                                                                                    | `VaultOperations.move`                                                 |
+| `duplicate_item`         | `id`.                                                                                                                                                                                                                                         | `VaultOperations.duplicate`                                            |
+| `trash_item`             | `id`. Soft delete with cascade, after confirmation.                                                                                                                                                                                           | `TrashService.trash`                                                   |
+| `restore_item`           | `id`.                                                                                                                                                                                                                                         | `TrashService.restore`                                                 |
+| `list_archived`          | Items in the trash.                                                                                                                                                                                                                           | `TrashService.listArchived`                                            |
+| `export_item`            | `id`, `format`. Notes: `md`, `pdf`, `pdf-zip` (with child pages). Diagrams: `excalidraw`, `png`, `jpeg`. Diagram projects: `pdf`. The user picks the place in the Save As dialog; returns the file name only, or that it was cancelled (D22). | the export code in `src/main/ipc/export.ts`                            |
 
 No tool is needed to summarise: Claude reads with `get_note` and writes with `append_to_note` or `update_note`. Exporting to Notion is Claude's job, through the user's Notion connector (images and diagrams may not carry over; to test).
 
@@ -85,7 +94,7 @@ Claude writes the Mermaid itself (no generator tool). One call, `create_diagram`
 2. The result is wrapped as a normal `.excalidraw` scene and written with `DiagramService.importScene(json, name, projectId)`, which makes a new uuid and keeps the scene valid for any Excalidraw (D6, D13).
 3. `preview_diagram` runs steps 1 only, so Claude can see a Mermaid syntax error and fix it before anything is written. A failed `create_diagram` writes nothing.
 
-Known limits: flowcharts convert well; some Mermaid diagram types come out as an image or do not convert, and the tool returns that as an error. A simpler path that needs no tool: Claude writes a ```mermaid``` block inside a note, which `mermaidRender.ts` already draws.
+Known limits: flowcharts convert well; some Mermaid diagram types come out as an image or do not convert, and the tool returns that as an error. A simpler path that needs no tool: Claude writes a `mermaid` block inside a note, which `mermaidRender.ts` already draws.
 
 ### Keeping the UI honest
 

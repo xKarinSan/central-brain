@@ -2,7 +2,7 @@
 
 Central Brain is a single Electron app: a **modular monolith** split across two processes (renderer and main). The services in the main process are plain TypeScript classes that call each other directly. They are not separate deployable services, and IPC is only the boundary between the renderer and main.
 
-Everything below is **built**. The plans it came from are [01-foundations](plans/complete/01-foundations.md) and [02-notes](plans/complete/02-notes.md) and [03-diagrams](plans/complete/03-diagrams.md), and the later changes from [04-ui-feedback](plans/complete/04-ui-feedback.md), [05-diagram-gaps](plans/complete/05-diagram-gaps.md), [06-web-sandbox](plans/complete/06-web-sandbox.md), [07-feedback-5-12](plans/complete/07-feedback-5-12.md), [08-video-block](plans/complete/08-video-block.md), [09-tabs](plans/complete/09-tabs.md) and [10-website-capture](plans/complete/10-website-capture.md).
+Everything below is **built**. The plans it came from are [01-foundations](plans/complete/01-foundations.md) and [02-notes](plans/complete/02-notes.md) and [03-diagrams](plans/complete/03-diagrams.md), and the later changes from [04-ui-feedback](plans/complete/04-ui-feedback.md), [05-diagram-gaps](plans/complete/05-diagram-gaps.md), [06-web-sandbox](plans/complete/06-web-sandbox.md), [07-feedback-5-12](plans/complete/07-feedback-5-12.md), [08-video-block](plans/complete/08-video-block.md), [09-tabs](plans/complete/09-tabs.md), [10-website-capture](plans/complete/10-website-capture.md), [11-chrome-sign-in](plans/complete/11-chrome-sign-in.md), [12-note-diagram-bridge](plans/12-note-diagram-bridge.md) and [13-mcp-server](plans/13-mcp-server.md).
 
 For the main flows step by step (startup, tabs, autosave, search, export, video snapshot and more), see [key-processes.md](key-processes.md).
 
@@ -14,6 +14,7 @@ flowchart LR
     UI["Pages and components<br/>AppShell, TabBar, Sidebar, Home, Archived, ConfirmDialog,<br/>NotePage + TipTap editor, comments panel,<br/>DiagramPage + Excalidraw canvas, bookmarks, PrintPage (built)"]
     Store["Zustand stores<br/>vault, layout, tabs (built)"]
     UI --> Store
+    McpUi["McpHost: confirmations, note holds<br/>/mcp-render in a hidden window (built)"]
   end
 
   subgraph P["Preload (contextIsolation: true, sandbox: true)"]
@@ -40,7 +41,9 @@ flowchart LR
     IPC --> Diagrams
     IPC --> Links
     IPC --> Export
+    Mcp["MCP server and tools<br/>127.0.0.1, token, off by default (built)"]
     IPC --> Handoff
+    IPC --> Mcp
     Notes --> Vault
     Bookmarks --> Vault
     Diagrams --> Vault
@@ -50,6 +53,11 @@ flowchart LR
     Naming --> Vault
     Trash --> Vault
     Watcher --> Vault
+    Mcp --> Notes
+    Mcp --> Diagrams
+    Mcp --> Trash
+    Mcp --> Export
+    Mcp --> Vault
   end
 
   Disk[("Vault folder on disk<br/>notes/, diagrams/, .central-brain/index.json")]
@@ -60,6 +68,8 @@ flowchart LR
   Ext["Chrome extension<br/>extension/chrome (built)"] -.->|"POST /handoff: one site's cookies"| Handoff
   Disk -.->|"outside edits"| Watcher
   IPC -.->|"vault:changed (changed / unavailable)"| Bridge
+  Claude["The user's Claude<br/>Code or Desktop"] -->|"tool calls over HTTP"| Mcp
+  Mcp <-.->|"mcp:event / mcp:reply"| Bridge
 ```
 
 ## Layers
@@ -137,6 +147,8 @@ A `/browser/<id>` tab (plan 10, D44) shows a website in a `<webview>`. The route
   projects/<uuid>/metadata.json   name, description, parent project, isDeleted, lastModified, deletedDate
 ```
 
+App settings are outside the vault, in `settings.json` in the app's data folder: the chosen vault path, and whether the MCP server is on, its port and its token (stored as plain text).
+
 Files on disk are the source of truth. If `index.json` is missing or stale it is rebuilt from the folder tree, note frontmatter, diagram and project `metadata.json`. Diagrams from before projects existed get a project when the vault is opened.
 
 ## How notes are stored
@@ -200,6 +212,30 @@ flowchart LR
 | `images.ts`              | Note images as `blob:` URLs, in place of the `cb-asset://` protocol.                                                                                                                                                      |
 | `printNote.ts`           | PDF: a hidden frame loads `/print/<id>`, waits for `data-print-ready`, then opens the print dialog.                                                                                                                       |
 | `tabs.ts`                | Tells other **browser** tabs after a write, so they re-read storage. (Not the in-app tabs; those save their list in `localStorage`, which browser tabs of the same site share, so the last one to change wins on reload.) |
+
+## MCP server (plan 13)
+
+The user's own Claude reaches the vault through an MCP server in the main process. Claude is the harness; the app only offers tools.
+
+```mermaid
+flowchart LR
+  Claude["Claude Code / Desktop"] -->|"Streamable HTTP, token"| Server["mcp/server.ts<br/>127.0.0.1"]
+  Server --> Tools["mcp/tools.ts"]
+  Tools --> Services["the same services the UI uses"]
+  Tools <-->|"confirm, hold, release"| Page["main window<br/>McpHost"]
+  Tools -->|"mcp/render.ts"| Hidden["hidden window<br/>/mcp-render"]
+```
+
+| Part                | Role                                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| `mcp/index.ts`      | Settings (on/off, port, token), lifecycle, IPC.                                                    |
+| `mcp/server.ts`     | HTTP without sessions. Refuses a wrong `Host`, any `Origin`, or a missing token.                   |
+| `mcp/tools.ts`      | The 17 tools and their input checks. Takes and returns ids, never paths.                           |
+| `mcp/bridge.ts`     | Asks the page something and waits: approval, or saving and locking open notes.                     |
+| `mcp/render.ts`     | Converts Mermaid and draws PNG/JPEG in a hidden window, which has the DOM and fonts main does not. |
+| `renderer/src/mcp/` | The confirmation dialog, and the holds that stop an open note overwriting a tool's write.          |
+
+The server runs only while the app is open. It reads the open vault on each call, so switching vaults needs no restart. The web sandbox has no server: its `mcp` calls are stubs.
 
 ## Future boundary
 

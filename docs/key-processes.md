@@ -18,7 +18,11 @@ Paths are relative to `src/`. "Renderer" is `renderer/src/`, "main" is `main/`. 
 | 10  | [Trash, restore and delete for good](#10-trash-restore-and-delete-for-good)                   | Page menus, Archived            |
 | 11  | [Export](#11-export)                                                                          | Page menus                      |
 | 12  | [Video block: snapshot and timestamped notes](#12-video-block-snapshot-and-timestamped-notes) | Note editor                     |
-| 13  | [Pick up edits made outside the app](#13-pick-up-edits-made-outside-the-app)                  | `VaultWatcher`                  |
+| 13  | [Capture from a website](#13-capture-from-a-website)                                          | Browser tab                     |
+| 14  | [Sign in to a site through Chrome](#14-sign-in-to-a-site-through-chrome)                      | Browser tab                     |
+| 15  | [Pick up edits made outside the app](#15-pick-up-edits-made-outside-the-app)                  | `VaultWatcher`                  |
+| 16  | [Show a diagram in a note](#16-show-a-diagram-in-a-note)                                      | Note editor, `/`                |
+| 17  | [Claude changes the vault (MCP)](#17-claude-changes-the-vault-mcp)                            | The user's Claude               |
 
 ## 1. Start the app and open the vault
 
@@ -47,6 +51,7 @@ flowchart TD
 5. **`index.json` is never trusted.** `init()` rebuilds the index from note frontmatter and the diagram and project `metadata.json` files, repairs parents, gives each diagram that has no project a project of its own (only at open), then overwrites `index.json`. A missing or damaged index never matters.
 6. In the renderer, `VaultGate` asks `vault.getStatus()`. `ready` renders the app. Anything else shows the re-pick screen. A folder picked there is saved to `settings.json` only if it opens as `ready`.
 7. `AppShell` mounts, calls `refresh()` once, and restores the saved tabs (process 2).
+8. After creating the window, main starts the MCP server if it was left on (process 17).
 
 ## 2. Open an item, and work in tabs
 
@@ -196,6 +201,8 @@ stateDiagram-v2
 4. A project page draws each diagram with `exportToBlob` at 2x, capped at 2400 px on the longest side, and gives each its own `@page` size. One diagram that fails shows "could not be drawn" and the others still print. Ready is set after the images load, or after 60 s.
 5. The hidden window is always destroyed. The renderer only gets `{ status, fileName, skipped? }`, never a path.
 
+Claude can start the same exports with `export_item` (process 17), which also offers JPEG for a diagram. The app's own Export menu does not.
+
 ## 12. Video block: snapshot and timestamped notes
 
 A video is a paragraph holding only a YouTube URL, so the file stays plain Markdown. Pasting or loading such a link makes the player block.
@@ -253,3 +260,38 @@ flowchart TD
 4. Clicking the picture or **View** opens `DiagramViewer` (the `FullscreenViewer` shell: pan, zoom). **Edit**, in the card or the viewer, opens `/diagram/<id>` in a new tab, or switches to the tab it is already in.
 5. **Duplicate** on the card calls `vault.duplicate` and points the block at the copy.
 6. Export: Markdown writes `![Title](<name>.assets/diagram-<id>.svg)` and copies the thumbnail; PDF and print show the card with the picture.
+
+## 17. Claude changes the vault (MCP)
+
+A call that replaces a note (`update_note`):
+
+```mermaid
+sequenceDiagram
+  participant C as Claude
+  participant T as MCP tools (main)
+  participant P as App window
+  participant V as Vault
+
+  C->>T: update_note(id, markdown)
+  T->>P: hold the note
+  P->>V: save unsaved typing
+  P-->>T: held
+  T->>P: release
+  T->>P: confirm (before and after)
+  alt approved within 50 s
+    P-->>T: yes
+    T->>P: hold the note
+    P-->>T: held
+    T->>V: write, only if unchanged since the dialog
+    T->>P: release, reload, vault changed
+    T-->>C: updated
+  else cancelled, timed out or client gone
+    T-->>C: refused, nothing changed
+  end
+```
+
+1. The user turns the server on under **MCP** in the sidebar and adds it to Claude with the copied command. It only answers while the app is open.
+2. Before writing a note, the tool asks the page to **hold** it: unsaved typing is saved and the editor is locked. After the write the page is told to release it, and reads it again.
+3. `update_note` and `trash_item` first show a dialog in the app (before and after, or what goes to the trash). No answer in 50 s, Cancel, or a client that hangs up refuses the call. The note is checked again after approval, and nothing is written if it changed.
+4. The tool then tells the page the vault changed, so the sidebar refreshes. Tabs of trashed items close.
+5. `export_item` opens the Save As dialog; Claude gets the file name only.
