@@ -1,6 +1,6 @@
 # Plan 06: Central Brain web sandbox
 
-Status: built and tested; waiting for the first deploy (see Milestones). Source: the user's request for a browser version to gather end-user feedback and a wider audience.
+Status: built, tested and deployed to <https://xkarinsan.github.io/central-brain/>. Source: the user's request for a browser version to gather end-user feedback and a wider audience.
 
 ## Context
 
@@ -94,7 +94,7 @@ Steps 1 to 4 build the engine; 5 to 8 the user-facing parts; 9 and 10 ship it.
 - [x] Phase 1: sandbox build runs the real services on the shim, with tests
 - [x] Phase 2: images show; desktop-only actions hidden
 - [x] Phase 3: banner, feedback and reset, tab sync, seeded vault
-- [ ] Phase 4: deployed to GitHub Pages (docs and D41 are written; the workflow has not run yet, and Pages must be switched to "GitHub Actions" once)
+- [x] Phase 4: deployed to GitHub Pages
 
 ## Built differently from the plan
 

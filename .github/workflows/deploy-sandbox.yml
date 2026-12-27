@@ -1,6 +1,6 @@
 name: Deploy sandbox
 
-# Builds the web sandbox (docs/plans/backlog/06-web-sandbox.md) and publishes it to GitHub Pages at
+# Builds the web sandbox (docs/plans/complete/06-web-sandbox.md) and publishes it to GitHub Pages at
 # https://<owner>.github.io/central-brain/. One-time setup: Settings -> Pages -> Source: "GitHub Actions".
 
 on:

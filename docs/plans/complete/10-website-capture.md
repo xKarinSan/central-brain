@@ -1,6 +1,6 @@
 # 10. Website capture (mini browser)
 
-Status: built and run in the real app (a local test site, driven over the debugging port) and the sandbox build compiles; the sandbox pad was not run in a browser by hand. Not committed. See "Found while building" at the end for where it differs from this plan. Source spec: Notion page "[12/12/2026] Note extraction from websites" (Experiments / Learnings / Central Brain), option 2 "Sandbox browser". Must work in the desktop app and in the web sandbox (plan 06). Every API change must also land in `src/sandbox/api.ts` (D41).
+Status: built and run in the real app (a local test site, driven over the debugging port) and the sandbox build compiles; the sandbox pad was not run in a browser by hand. Committed. See "Found while building" at the end for where it differs from this plan. Source spec: Notion page "[12/12/2026] Note extraction from websites" (Experiments / Learnings / Central Brain), option 2 "Sandbox browser". Must work in the desktop app and in the web sandbox (plan 06). Every API change must also land in `src/sandbox/api.ts` (D41).
 
 ## Context
 

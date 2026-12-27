@@ -1,6 +1,6 @@
 # 08. Video block
 
-Status: built and run in the real app (dev and a built `file://` run), except what is listed under "Found while building". Not committed. Source spec: Notion page "Video block" (Experiments / Learnings / Central Brain), inspired by VNotes (`xKarinSan/video-notes`). Every API change must also land in `src/sandbox/api.ts` (D41).
+Status: built and run in the real app (dev and a built `file://` run), except what is listed under "Found while building". Committed. Source spec: Notion page "Video block" (Experiments / Learnings / Central Brain), inspired by VNotes (`xKarinSan/video-notes`). Every API change must also land in `src/sandbox/api.ts` (D41).
 
 ## Scope
 

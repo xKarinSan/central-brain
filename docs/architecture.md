@@ -160,6 +160,8 @@ A note is plain Markdown that other tools can read. Anything the editor adds bey
 | Child page              | `[Title](./<uuid>/main.md)` alone in a paragraph                                                                                |
 | Link preview card       | the bare web address alone in a paragraph                                                                                       |
 | Image                   | `![alt](files/<name>)`                                                                                                          |
+| Indented blocks         | `<div data-indent>`, a blank line, the inner Markdown, a blank line, `</div>`; they belong to the block above                   |
+| Video                   | the bare YouTube address alone in a paragraph                                                                                   |
 | Toggle                  | `<details><summary>Title</summary>`, a blank line, the inner Markdown, a blank line, `</details>`. Open or closed is not saved. |
 | Diagram                 | `[Title](diagram:<uuid>)` alone in a paragraph (stays text inside a list item or table cell). The note holds only the id.       |
 | Table of contents       | `[TOC]` alone in a paragraph (stays text inside a list item or table cell)                                                      |
@@ -235,8 +237,10 @@ flowchart LR
 | `mcp/render.ts`     | Converts Mermaid and draws PNG/JPEG in a hidden window, which has the DOM and fonts main does not. |
 | `renderer/src/mcp/` | The confirmation dialog, and the holds that stop an open note overwriting a tool's write.          |
 
+On connect the server sends the client short instructions: search the vault straight away when the user asks about something they may have saved, and say so if nothing matches.
+
 The server runs only while the app is open. It reads the open vault on each call, so switching vaults needs no restart. The web sandbox has no server: its `mcp` calls are stubs.
 
 ## Future boundary
 
-The planned agent harness (FlightLLM) is out of scope for now. It would be the first real process boundary, for example a separate local process the main process talks to. That is where service-style isolation would start to apply.
+AI reaches the app only through the MCP server above; Claude is the harness (D49). If the app ever runs its own agent loop, that would be a separate local process the main process talks to, and the first place where service-style isolation would start to apply.

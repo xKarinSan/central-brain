@@ -1,6 +1,6 @@
 # Design v2: theme, logo and refreshed screens
 
-v2 restyles the app. It adds no features and removes none: every control, label, menu and dialog in the current app (as of 30/11/2026) is still there. It is a design reference only; the app code does not use it yet.
+v2 restyles the app. It adds no features and removes none: every control, label, menu and dialog in the current app (as of 30/11/2026) is still there. It is kept as a design reference: its logo and light and dark palette were applied to the app and later replaced by [v3](../v3/README.md), which is the current look.
 
 | Folder | What is in it |
 |---|---|

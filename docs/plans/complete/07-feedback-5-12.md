@@ -1,6 +1,6 @@
 # 07. Feedback of 5/12/2026
 
-Status: executing. All phases built; what is left is listed under "Still open". Source spec: Notion page "[5/12/2026] Feedback" (Experiments / Learnings / Central Brain). Six items, all from using the app. Plan 06 (web sandbox) gets the same changes where they touch the API or the print path; see "Sandbox demo changes" below. Every API change here must also land in `src/sandbox/api.ts` (D41).
+Status: built and committed. All phases built; what is left is listed under "Still open". Source spec: Notion page "[5/12/2026] Feedback" (Experiments / Learnings / Central Brain). Six items, all from using the app. Plan 06 (web sandbox) gets the same changes where they touch the API or the print path; see "Sandbox demo changes" below. Every API change here must also land in `src/sandbox/api.ts` (D41).
 
 ## Scope
 
@@ -101,8 +101,7 @@ Asked for after the first six: Tab on any block that sits directly below another
 ## Still open
 
 - By-eye checks: marker and grip spacing against Notion, the sidebar drag across a diagram, the code block keys and Ctrl+Shift number shortcuts in the app, the project PDF pages (sizes and counts are checked, the look is not), the sandbox after a deploy (timing of the new-page flow, folder picker, print dialog).
-- Decisions to write in `decisions.md`, `docs/architecture.md` and the README (the list below).
-- Nothing from this plan is committed yet.
+- Recorded since: the decisions listed below are D50 in `decisions.md`.
 
 ## Order and dependencies
 

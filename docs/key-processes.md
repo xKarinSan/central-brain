@@ -290,7 +290,7 @@ sequenceDiagram
   end
 ```
 
-1. The user turns the server on under **MCP** in the sidebar and adds it to Claude with the copied command. It only answers while the app is open.
+1. The user turns the server on under **MCP** in the sidebar and adds it to Claude with the copied command. It only answers while the app is open. On connect it tells Claude to search the vault straight away when asked about something the user may have saved.
 2. Before writing a note, the tool asks the page to **hold** it: unsaved typing is saved and the editor is locked. After the write the page is told to release it, and reads it again.
 3. `update_note` and `trash_item` first show a dialog in the app (before and after, or what goes to the trash). No answer in 50 s, Cancel, or a client that hangs up refuses the call. The note is checked again after approval, and nothing is written if it changed.
 4. The tool then tells the page the vault changed, so the sidebar refreshes. Tabs of trashed items close.

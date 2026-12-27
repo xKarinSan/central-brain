@@ -1,6 +1,6 @@
 # 09. Tabs
 
-Status: built, not committed. Tests, typecheck and build pass; the by-hand checks under Verification (step 3 onward) are not done yet. Source: user request (7/12/2026): "allow multiple tabs like Notion", so more than one item can be open at once. Every API change must also land in `src/sandbox/api.ts` (D41), though this plan needs no new API.
+Status: built and committed. Tests, typecheck and build pass; the by-hand checks under Verification (step 3 onward) are not done yet. Source: user request (7/12/2026): "allow multiple tabs like Notion", so more than one item can be open at once. Every API change must also land in `src/sandbox/api.ts` (D41), though this plan needs no new API.
 
 ## Scope
 

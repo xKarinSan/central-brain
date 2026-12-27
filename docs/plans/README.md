@@ -9,14 +9,14 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 3. [03-diagrams.md](complete/03-diagrams.md): Excalidraw canvas
 4. [04-ui-feedback.md](complete/04-ui-feedback.md): fixes and additions from the 29/1/2026 UI feedback
 5. [05-diagram-gaps.md](complete/05-diagram-gaps.md): gaps found using diagrams (30/11/2026): styles, shapes, projects, move and duplicate, mass PDF export (zip)
-6. [06-web-sandbox.md](06-web-sandbox.md): a browser version on GitHub Pages for end-user feedback: the real services on an IndexedDB filesystem shim, a seeded demo vault, feedback through a GitHub issue form (built; first deploy pending)
-7. [07-feedback-5-12.md](executing/07-feedback-5-12.md): built, not yet committed, from the 5/12/2026 feedback: multi-file and folder diagram import, resizable sidebar, smoother new-page transition, project PDF export, code block key commands, marker spacing for all blocks, indenting any block
+6. [06-web-sandbox.md](complete/06-web-sandbox.md): a browser version on GitHub Pages for end-user feedback: the real services on an IndexedDB filesystem shim, a seeded demo vault, feedback through a GitHub issue form (built and deployed)
+7. [07-feedback-5-12.md](complete/07-feedback-5-12.md): built, from the 5/12/2026 feedback: multi-file and folder diagram import, resizable sidebar, smoother new-page transition, project PDF export, code block key commands, marker spacing for all blocks, indenting any block
 
-8. [08-video-block.md](08-video-block.md): built, not committed: a YouTube video block with snapshots (saved as images) and timestamped notes, also shown in the read-only preview and exports
+8. [08-video-block.md](complete/08-video-block.md): built: a YouTube video block with snapshots (saved as images) and timestamped notes, also shown in the read-only preview and exports
 
 9. [09-tabs.md](complete/09-tabs.md): tabs so several notes, diagrams and projects stay open
 
-10. [10-website-capture.md](complete/10-website-capture.md): built, not committed: a mini browser tab where the user drags a rectangle over a website and copies it, or writes it into a new page, as note blocks with images and videos kept; a paste-in capture pad in the web sandbox
+10. [10-website-capture.md](complete/10-website-capture.md): built: a mini browser tab where the user drags a rectangle over a website and copies it, or writes it into a new page, as note blocks with images and videos kept; a paste-in capture pad in the web sandbox
 
 11. [11-chrome-sign-in.md](complete/11-chrome-sign-in.md): built, not yet checked end to end: a Chrome extension passes a site's login from the user's own Chrome to the browser tab, since Google refuses to sign in inside the app
 

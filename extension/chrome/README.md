@@ -1,7 +1,7 @@
 # Central Brain sign-in (Chrome extension)
 
 Google refuses to sign in inside the app's browser tabs. This extension passes a site's login from
-your own Chrome to the app instead (plan 11, `docs/plans/`).
+your own Chrome to the app instead ([plan 11](../../docs/plans/complete/11-chrome-sign-in.md)).
 
 ## Install (once)
 

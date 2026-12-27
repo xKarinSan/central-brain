@@ -6,6 +6,7 @@ As built, differing from the design below:
 
 - `confirm.ts` became `bridge.ts`, which also **holds** open notes (saved and locked) while a tool writes them. This answers open question 3: the editor did not reload on outside changes and would have overwritten the tool.
 - `mermaidScene.ts` became `render.ts` plus the `/mcp-render` page, which also draws PNG and JPEG.
+- The server sends instructions on connect, so Claude searches the vault without asking first.
 - The converter is version 3.x. The 2.x bundled with Excalidraw failed on subgraphs.
 - The server reads the open vault on each call, so it needs no restart when the vault changes.
 - Open questions 1 and 2: the app has to be open, and only local clients are supported.
