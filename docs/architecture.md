@@ -232,7 +232,7 @@ flowchart LR
 | ------------------- | -------------------------------------------------------------------------------------------------- |
 | `mcp/index.ts`      | Settings (on/off, port, token), lifecycle, IPC.                                                    |
 | `mcp/server.ts`     | HTTP without sessions. Refuses a wrong `Host`, any `Origin`, or a missing token.                   |
-| `mcp/tools.ts`      | The 17 tools and their input checks. Takes and returns ids, never paths.                           |
+| `mcp/tools.ts`      | The 18 tools and their input checks. Takes and returns ids, never paths; also takes a copied item link where an id goes (`shared/itemLink.ts`).                           |
 | `mcp/bridge.ts`     | Asks the page something and waits: approval, or saving and locking open notes.                     |
 | `mcp/render.ts`     | Converts Mermaid and draws PNG/JPEG in a hidden window, which has the DOM and fonts main does not. |
 | `renderer/src/mcp/` | The confirmation dialog, and the holds that stop an open note overwriting a tool's write.          |

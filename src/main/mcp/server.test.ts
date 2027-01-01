@@ -5,6 +5,7 @@ import { join } from 'path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { itemLink } from '../../shared/itemLink'
 import type { McpEvent } from '../../shared/mcp'
 import { DiagramService } from '../services/DiagramService'
 import { NoteService } from '../services/NoteService'
@@ -136,7 +137,7 @@ describe('tools', () => {
 
   it('lists every tool of the plan', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name)
-    expect(names).toHaveLength(17)
+    expect(names).toHaveLength(18)
     expect(names).not.toContain('purge')
   })
 
@@ -242,6 +243,37 @@ describe('tools', () => {
     const id = await note('x')
     expect((await call('export_item', { id, format: 'png' })).error).toBe(true)
     expect((await call('export_item', { id, format: 'md' })).data.fileName).toBe('out.md')
+  })
+
+  it('reads each kind of item by its copied link', async () => {
+    const noteId = await note('linked text')
+    const made = (await call('create_diagram', { name: 'Flow', mermaid: 'graph TD; a-->b' })).data
+    const got = await call('get_note', { id: itemLink('note', noteId) })
+    expect(got.data.id).toBe(noteId)
+    expect((await call('get_diagram', { id: itemLink('diagram', made.id) })).data.name).toBe('Flow')
+    const project = await call('get_project', { id: itemLink('project', made.project_id) })
+    expect(project.data).toMatchObject({
+      name: 'Flow',
+      diagrams: [{ id: made.id, title: 'Flow' }]
+    })
+    await call('insert_diagram_in_note', {
+      note_id: itemLink('note', noteId),
+      diagram_id: itemLink('diagram', made.id)
+    })
+    expect((await call('get_note', { id: noteId })).data.diagram_ids).toEqual([made.id])
+  })
+
+  it('refuses a bad link without changing anything', async () => {
+    const id = await note('old')
+    for (const bad of [
+      `central-brain#note#${id}`,
+      itemLink('diagram', id),
+      itemLink('note', '00000000-0000-0000-0000-000000000000')
+    ]) {
+      expect((await call('append_to_note', { id: bad, markdown: 'x' })).error).toBe(true)
+    }
+    expect((await call('get_note', { id: 'central-brain#oops' })).text).toContain('Copy link')
+    expect((await services.notes.read(id)).markdown).not.toContain('x')
   })
 
   it('leaves the files of a trashed item on disk', async () => {

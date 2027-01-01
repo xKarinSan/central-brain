@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useItemActions } from '../hooks/useItemActions'
 import { useTabActions } from '../hooks/useTabs'
 import type { DragItem } from '../lib/move'
+import { CopyLinkButton } from './CopyLinkButton'
 import { MoreIcon } from './Icons'
 import { useMoveDialog } from './MoveDialog'
 
 /**
- * The "..." button of a sidebar row: Duplicate and Move to. The menu is placed with fixed
+ * The "..." button of a sidebar row: Copy link, Duplicate and Move to. The menu is placed with fixed
  * coordinates so the sidebar's scrolling list cannot clip it.
  */
 export function RowMenu({
@@ -87,6 +88,7 @@ export function RowMenu({
             >
               Open in new tab
             </button>
+            <CopyLinkButton type={item.kind} id={item.id} className={itemClass} icon={false} />
             <button
               role="menuitem"
               className={itemClass}

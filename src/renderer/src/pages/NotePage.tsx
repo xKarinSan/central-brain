@@ -8,6 +8,7 @@ import { CheckIcon, CommentIcon, DownloadIcon, FileIcon, TrashIcon } from '../co
 import { isSandbox } from '../lib/sandbox'
 import { onNoteChanged, registerNote } from '../mcp/holds'
 import { BookmarkButton } from '../components/BookmarkButton'
+import { CopyLinkButton } from '../components/CopyLinkButton'
 import { BlockMarquee } from '../editor/BlockMarquee'
 import { BlockMenu } from '../editor/BlockMenu'
 import { DiagramPicker } from '../editor/DiagramPicker'
@@ -361,6 +362,12 @@ function NoteView({
             )}
           </button>
           <BookmarkButton
+            id={note.id}
+            className="hover:text-neutral-900"
+            labelClassName="hidden min-[1100px]:inline"
+          />
+          <CopyLinkButton
+            type="note"
             id={note.id}
             className="hover:text-neutral-900"
             labelClassName="hidden min-[1100px]:inline"

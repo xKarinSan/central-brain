@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ProjectContent } from '@shared/api'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { CopyLinkButton } from '../components/CopyLinkButton'
 import { ExportDialog, type ExportOption } from '../components/ExportDialog'
 import { DiagramIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon } from '../components/Icons'
 import { MAX_DESCRIPTION, NewProjectDialog } from '../components/NewProjectDialog'
@@ -220,6 +221,11 @@ function ProjectView({ project }: { project: ProjectContent }): React.JSX.Elemen
         >
           Duplicate
         </button>
+        <CopyLinkButton
+          type="project"
+          id={id}
+          className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm hover:bg-neutral-50"
+        />
         <button
           type="button"
           onClick={() => setExportOpen(true)}

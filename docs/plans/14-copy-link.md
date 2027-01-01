@@ -1,6 +1,8 @@
 # Plan 14: copy a link to a note, diagram or project, for Claude
 
-**Status: planned.** Source: Notion page "[1/1/2027] Adding a 'copy link' for each page/browser".
+**Status: built (D53).** Checked in the running app with an MCP client; not yet tried by pasting into Claude Code. Source: Notion page "[1/1/2027] Adding a 'copy link' for each page/browser".
+
+As built: Copy link on the diagram header is always icon only, and that header now drops its labels below 1600px and moves the toolbar down below 1000px (were 1180 and 860), because the actions ran under the toolbar.
 
 ## Context
 

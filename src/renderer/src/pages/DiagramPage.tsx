@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { DiagramContent, DiagramExportFormat } from '@shared/api'
 import { BookmarkButton } from '../components/BookmarkButton'
+import { CopyLinkButton } from '../components/CopyLinkButton'
 import { ExportDialog, type ExportOption } from '../components/ExportDialog'
 import { isSandbox } from '../lib/sandbox'
 import { CheckIcon, CopyIcon, DownloadIcon, HomeIcon, TrashIcon } from '../components/Icons'
@@ -666,7 +667,7 @@ function Canvas({
       </div>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 p-3.5 @max-[420px]:flex-wrap @max-[420px]:gap-2">
-        <div className="pointer-events-auto flex max-w-[calc(100%-220px)] @max-[420px]:max-w-full min-w-[170px] items-center gap-2.5 @[560px]:min-w-[240px] @[860px]:max-w-[calc(50%-250px)]">
+        <div className="pointer-events-auto flex max-w-[calc(100%-220px)] @max-[420px]:max-w-full min-w-[170px] items-center gap-2.5 @[560px]:min-w-[240px] @[1000px]:max-w-[calc(50%-250px)]">
           <Link
             to="/"
             aria-label="Home"
@@ -724,38 +725,44 @@ function Canvas({
         <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2.5">
           <BookmarkButton
             id={id}
-            labelClassName="hidden @[1180px]:inline"
-            className="h-10 justify-center rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1180px]:px-3.5"
+            labelClassName="hidden @[1600px]:inline"
+            className="h-10 justify-center rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1600px]:px-3.5"
+          />
+          <CopyLinkButton
+            type="diagram"
+            id={id}
+            labelClassName="hidden"
+            className="h-10 justify-center rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50"
           />
           <button
             aria-label="Duplicate"
             title="Duplicate"
-            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1180px]:px-3.5"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1600px]:px-3.5"
             onClick={() => void duplicateDiagram()}
           >
-            <CopyIcon /> <span className="hidden @[1180px]:inline">Duplicate</span>
+            <CopyIcon /> <span className="hidden @[1600px]:inline">Duplicate</span>
           </button>
           <button
             aria-label="Move to trash"
             title="Move to trash"
-            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1180px]:px-3.5"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-800 shadow-sm hover:bg-neutral-50 @[1600px]:px-3.5"
             onClick={() => void moveToTrash()}
           >
-            <TrashIcon /> <span className="hidden @[1180px]:inline">Move to trash</span>
+            <TrashIcon /> <span className="hidden @[1600px]:inline">Move to trash</span>
           </button>
           <button
             disabled={empty}
             aria-label="Export"
             title={empty ? 'Draw something to export it' : 'Export'}
-            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-indigo-600 @[1180px]:px-4"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-indigo-600 @[1600px]:px-4"
             onClick={() => setExportOpen(true)}
           >
-            <DownloadIcon /> <span className="hidden @[1180px]:inline">Export</span>
+            <DownloadIcon /> <span className="hidden @[1600px]:inline">Export</span>
           </button>
         </div>
       </header>
 
-      <div className="pointer-events-none absolute inset-x-0 top-[66px] z-20 flex justify-center px-3.5 @[860px]:top-3.5 @max-[420px]:top-[112px]">
+      <div className="pointer-events-none absolute inset-x-0 top-[66px] z-20 flex justify-center px-3.5 @[1000px]:top-3.5 @max-[420px]:top-[112px]">
         <div className="pointer-events-auto max-w-full">
           <DiagramToolbar
             active={snap?.tool ?? 'selection'}
@@ -775,7 +782,7 @@ function Canvas({
       </div>
 
       {snap && (
-        <div className="pointer-events-none absolute bottom-[72px] left-3.5 top-[126px] z-20 flex flex-col @[860px]:top-[72px] @max-[420px]:top-[210px]">
+        <div className="pointer-events-none absolute bottom-[72px] left-3.5 top-[126px] z-20 flex flex-col @[1000px]:top-[72px] @max-[420px]:top-[210px]">
           <PropertiesPanel
             style={snap.style}
             link={snap.link}

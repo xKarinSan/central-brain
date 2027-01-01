@@ -112,6 +112,14 @@ export const MoreIcon = ({ className }: IconProps): React.JSX.Element => (
   </svg>
 )
 
+export const LinkIcon = ({ className }: IconProps): React.JSX.Element => (
+  <svg {...base} aria-hidden="true" className={className}>
+    <path d="M6.500 9.500l3-3" />
+    <path d="M7.500 4.500l1.2-1.2a2.8 2.8 0 0 1 4 4L11.500 8.500" />
+    <path d="M8.500 11.500l-1.2 1.2a2.8 2.8 0 0 1-4-4L4.500 7.500" />
+  </svg>
+)
+
 export const CopyIcon = ({ className }: IconProps): React.JSX.Element => (
   <svg {...base} aria-hidden="true" className={className}>
     <rect x="5.500" y="5.500" width="8" height="8" rx="1.200" />

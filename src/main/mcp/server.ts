@@ -12,7 +12,11 @@ const INSTRUCTIONS =
   "Central Brain is the user's own vault of notes and diagrams. When the user asks about " +
   'something they may have written down or saved, or asks to find or look something up, call ' +
   'search straight away, without asking first. Then read what matches with get_note or ' +
-  'get_diagram. If nothing matches, say so before using other sources.'
+  'get_diagram. If nothing matches, say so before using other sources. ' +
+  'A string like central-brain#notes#<id> (or #diagrams#, #projects#) is a link the user copied ' +
+  'to name one item: pass it whole as the id to get_note, get_diagram or get_project without ' +
+  'searching first. If it is cut off or otherwise malformed, ask the user to copy and paste it ' +
+  'again; do not guess which item was meant.'
 
 export interface RunningServer {
   port: number

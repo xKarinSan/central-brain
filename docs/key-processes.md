@@ -295,3 +295,4 @@ sequenceDiagram
 3. `update_note` and `trash_item` first show a dialog in the app (before and after, or what goes to the trash). No answer in 50 s, Cancel, or a client that hangs up refuses the call. The note is checked again after approval, and nothing is written if it changed.
 4. The tool then tells the page the vault changed, so the sidebar refreshes. Tabs of trashed items close.
 5. `export_item` opens the Save As dialog; Claude gets the file name only.
+6. **Copy link** (a note, diagram or project page, or a sidebar row's menu) copies `central-brain#<notes|diagrams|projects>#<uuid>`. Pasted into Claude, it is passed as the id, so no search is needed. A malformed link, or one whose type does not match the item, is refused and Claude asks for it again.
