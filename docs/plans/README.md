@@ -24,6 +24,8 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 
 13. [13-mcp-server.md](13-mcp-server.md): built, not yet tried from Claude itself: a local MCP server in the Electron app so the user's own Claude (Code, Desktop) can search, read, create and edit notes and create diagrams from Mermaid, instead of a built-in chat on a Claude subscription
 
+14. [14-copy-link.md](14-copy-link.md): planned: a Copy link button for notes, diagrams and projects (`central-brain#<type>#<id>`), understood by the MCP server
+
 ## Stack (decided)
 
 Electron + electron-vite, React 18, TypeScript (strict), Tailwind, Zustand, TipTap (notes), `@excalidraw/excalidraw` (diagrams).
