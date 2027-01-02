@@ -45,11 +45,14 @@ jobs:
 
       # Made here, as a draft, so that the uploads cannot race to create two releases. Kept when the
       # job is run again.
+      # The notes are docs/releases/<tag>.md when there is one, and otherwise written by GitHub.
       - name: Create the draft release
         shell: bash
         run: |
+          file="docs/releases/$GITHUB_REF_NAME.md"
+          if [ -f "$file" ]; then notes=(--notes-file "$file"); else notes=(--generate-notes); fi
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" "${notes[@]}"
 
       # Uploads the installer, its blockmap and latest.yml.
       - run: npx electron-builder --win --publish always

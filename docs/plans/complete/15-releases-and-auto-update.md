@@ -14,7 +14,7 @@ git tag v1.0.1
 git push origin v1.0.1
 ```
 
-The tag is the version: the workflow writes it into `package.json` for that build, so nothing needs a version bump in a commit. `.github/workflows/release.yml` then runs the typecheck and tests (`test.yml`, which also runs on every push to `main`), publishes the Windows installer as a GitHub Release, and deploys the web sandbox. The release stays a draft until every file is uploaded.
+The tag is the version: the workflow writes it into `package.json` for that build, so nothing needs a version bump in a commit. `.github/workflows/release.yml` then runs the typecheck and tests (`test.yml`, which also runs on every push to `main`), publishes the Windows installer as a GitHub Release, and deploys the web sandbox. The release stays a draft until every file is uploaded. For its notes, commit `docs/releases/<tag>.md` before tagging; without that file GitHub writes them.
 
 One-time setup, on GitHub: Settings -> Environments -> `github-pages` -> add a **tag** rule `v*`. It allows only `main`, so the sandbox deploy would be refused.
 
