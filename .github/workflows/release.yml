@@ -1,0 +1,116 @@
+name: Release
+
+# Runs only for a version tag, such as v1.2.3 (plan 15):
+#   git tag v1.2.3 && git push origin v1.2.3
+# It publishes the Windows installer as a GitHub Release, which installed copies update from, and the
+# web sandbox (docs/plans/complete/06-web-sandbox.md) to GitHub Pages at
+# https://<owner>.github.io/central-brain/. The tag is the version: nothing in the repo needs a bump.
+#
+# One-time setup: Settings -> Pages -> Source: "GitHub Actions", and Settings -> Environments ->
+# github-pages -> add a tag rule "v*", or the sandbox deploy is refused.
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # --ignore-scripts skips the postinstall that downloads Electron, which the checks never run.
+      - run: npm ci --ignore-scripts
+
+      - run: npm run typecheck
+      - run: npm test
+      # `npm run lint` is not part of this gate: it already reports two react-refresh errors on main
+      # (ExportDialog.tsx, MoveDialog.tsx), which would block every release. Add it once they are fixed.
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Take the version from the tag
+        shell: bash
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+
+      - run: npx electron-vite build
+
+      # Made here, as a draft, so that the uploads cannot race to create two releases. Kept when the
+      # job is run again.
+      - name: Create the draft release
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+
+      # Uploads the installer, its blockmap and latest.yml.
+      - run: npx electron-builder --win --publish always
+
+      # Only now can installed copies see it, with every file in place.
+      - name: Publish the release
+        shell: bash
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+
+  sandbox-build:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Take the version from the tag
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+
+      - run: npm run build:sandbox
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/sandbox
+
+  sandbox-deploy:
+    needs: sandbox-build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # One deploy at a time; a newer tag waits for the running one instead of cancelling it half-way.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
