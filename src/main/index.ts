@@ -8,6 +8,7 @@ import { installBrowserGuard, registerBrowserIpc } from './ipc/browser'
 import { registerClipIpc } from './ipc/clip'
 import { registerExportIpc } from './ipc/export'
 import { registerVideoIpc } from './ipc/video'
+import { hasPendingWrites, writesSettled } from './pendingWrites'
 import { registerMcp, setMcpWindow } from './mcp'
 import {
   closeVault,
@@ -107,7 +108,15 @@ app.whenReady().then(async () => {
   })
 })
 
-app.on('before-quit', () => {
+// Not 'before-quit': when the app quits itself (to install an update) that fires while the window is
+// still open, and the page saves pending edits as the window closes. 'will-quit' comes after, and
+// quitting waits there until those saves are on disk.
+app.on('will-quit', (event) => {
+  if (hasPendingWrites()) {
+    event.preventDefault()
+    void writesSettled().then(() => app.quit())
+    return
+  }
   void closeVault()
 })
 

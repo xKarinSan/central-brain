@@ -13,6 +13,7 @@ import {
   type VaultTree
 } from '../../shared/api'
 import { loadSettings, updateSettings } from '../services/settings'
+import { trackWrite } from '../pendingWrites'
 import type { McpServices } from '../mcp/tools'
 import { BookmarkService, MAX_BOOKMARKS } from '../services/BookmarkService'
 import { ClipService } from '../services/ClipService'
@@ -236,14 +237,14 @@ export function registerVaultIpc(): void {
   ipcMain.handle(IpcChannels.noteSave, (_event, id: unknown, markdown: unknown, title: unknown) => {
     if (typeof markdown !== 'string') throw new Error('Invalid note content')
     if (title !== undefined && typeof title !== 'string') throw new Error('Invalid title')
-    return requireNotes().save(requireId(id), markdown, title)
+    return trackWrite(requireNotes().save(requireId(id), markdown, title))
   })
 
   ipcMain.handle(IpcChannels.noteCommentsRead, (_event, id: unknown) =>
     requireNotes().readComments(requireId(id))
   )
   ipcMain.handle(IpcChannels.noteCommentsSave, (_event, id: unknown, comments: unknown) =>
-    requireNotes().saveComments(requireId(id), comments)
+    trackWrite(requireNotes().saveComments(requireId(id), comments))
   )
 
   ipcMain.handle(IpcChannels.bookmarksList, (): Promise<string[]> => requireBookmarks().list())
@@ -268,11 +269,13 @@ export function registerVaultIpc(): void {
         throw new Error('Invalid name')
       if (thumbnail !== undefined && thumbnail !== null && typeof thumbnail !== 'string')
         throw new Error('Invalid thumbnail')
-      return requireDiagrams().save(
-        requireId(id),
-        json,
-        name === undefined ? undefined : (name as string).trim(),
-        thumbnail
+      return trackWrite(
+        requireDiagrams().save(
+          requireId(id),
+          json,
+          name === undefined ? undefined : (name as string).trim(),
+          thumbnail
+        )
       )
     }
   )
@@ -285,10 +288,12 @@ export function registerVaultIpc(): void {
     if (name !== undefined && typeof name !== 'string') throw new Error('Invalid name')
     if (description !== undefined && typeof description !== 'string')
       throw new Error('Invalid description')
-    return requireProjects().update(requireId(id), {
-      name: name as string | undefined,
-      description: description as string | undefined
-    })
+    return trackWrite(
+      requireProjects().update(requireId(id), {
+        name: name as string | undefined,
+        description: description as string | undefined
+      })
+    )
   })
   ipcMain.handle(IpcChannels.diagramThumbnail, (_event, id: unknown) =>
     requireDiagrams().thumbnail(requireId(id))

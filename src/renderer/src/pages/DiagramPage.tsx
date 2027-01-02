@@ -231,43 +231,48 @@ function Canvas({
   const lastSnapshot = useRef('')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  const flush = useCallback(async (): Promise<void> => {
-    clearTimeout(timer.current)
-    if (!dirty.current) return
-    const { elements, appState, files } = latest.current
-    if (!appState) return
-    dirty.current = false
-    const sendName = nameDirty.current && nameRef.current.trim() !== ''
-    const withScene = sceneDirty.current
-    nameDirty.current = false
-    sceneDirty.current = false
-    setStatus('saving')
-    try {
-      // The file always has a white background, so it looks right in any Excalidraw. The canvas
-      // itself is see-through to show the dots behind it.
-      const json = serializeAsJSON(
-        elements as never,
-        { ...appState, viewBackgroundColor: '#ffffff' },
-        files,
-        'local'
-      )
-      let thumbnail: string | null | undefined
-      if (withScene) thumbnail = await makeThumbnail(elements, files).catch(() => undefined)
-      await window.api.diagram.save(
-        id,
-        json,
-        sendName ? nameRef.current.trim() : undefined,
-        thumbnail
-      )
-      if (!dirty.current) setStatus('saved')
-      if (sendName) void refresh()
-    } catch {
-      dirty.current = true
-      nameDirty.current ||= sendName
-      sceneDirty.current ||= withScene
-      setStatus('error')
-    }
-  }, [id, refresh])
+  const flush = useCallback(
+    async (closing = false): Promise<void> => {
+      clearTimeout(timer.current)
+      if (!dirty.current) return
+      const { elements, appState, files } = latest.current
+      if (!appState) return
+      dirty.current = false
+      const sendName = nameDirty.current && nameRef.current.trim() !== ''
+      // A closing window is gone before a thumbnail is drawn, and the save would never be sent. The
+      // old thumbnail is kept, and the next edit draws a new one.
+      const withScene = sceneDirty.current && !closing
+      nameDirty.current = false
+      sceneDirty.current = false
+      setStatus('saving')
+      try {
+        // The file always has a white background, so it looks right in any Excalidraw. The canvas
+        // itself is see-through to show the dots behind it.
+        const json = serializeAsJSON(
+          elements as never,
+          { ...appState, viewBackgroundColor: '#ffffff' },
+          files,
+          'local'
+        )
+        let thumbnail: string | null | undefined
+        if (withScene) thumbnail = await makeThumbnail(elements, files).catch(() => undefined)
+        await window.api.diagram.save(
+          id,
+          json,
+          sendName ? nameRef.current.trim() : undefined,
+          thumbnail
+        )
+        if (!dirty.current) setStatus('saved')
+        if (sendName) void refresh()
+      } catch {
+        dirty.current = true
+        nameDirty.current ||= sendName
+        sceneDirty.current ||= withScene
+        setStatus('error')
+      }
+    },
+    [id, refresh]
+  )
 
   const schedule = useCallback((): void => {
     dirty.current = true
@@ -278,7 +283,7 @@ function Canvas({
 
   // Flush on navigation (unmount) and when the window closes.
   useEffect(() => {
-    const onUnload = (): void => void flush()
+    const onUnload = (): void => void flush(true)
     window.addEventListener('beforeunload', onUnload)
     return () => {
       window.removeEventListener('beforeunload', onUnload)
