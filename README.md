@@ -60,7 +60,7 @@ Download `central-brain-<version>-setup.exe` from the [latest release](https://g
 
 ## Release a version
 
-Push a tag. It becomes the version number, publishes the installer and redeploys the web sandbox; a push to `main` does neither.
+Push a tag. It becomes the version number, publishes the installer and redeploys the web sandbox. A push to `main` only runs the typecheck and tests.
 
 ```bash
 git tag v1.0.1

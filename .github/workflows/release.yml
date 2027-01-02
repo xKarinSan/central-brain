@@ -18,22 +18,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      # --ignore-scripts skips the postinstall that downloads Electron, which the checks never run.
-      - run: npm ci --ignore-scripts
-
-      - run: npm run typecheck
-      - run: npm test
-      # `npm run lint` is not part of this gate: it already reports two react-refresh errors on main
-      # (ExportDialog.tsx, MoveDialog.tsx), which would block every release. Add it once they are fixed.
+    uses: ./.github/workflows/test.yml
 
   windows:
     needs: check

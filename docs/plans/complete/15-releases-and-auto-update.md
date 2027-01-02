@@ -4,7 +4,7 @@
 
 ## Goal
 
-- A release happens on a tag `v<a.b.c>`, not on a push to `main`.
+- A release happens on a tag `v<a.b.c>`, not on a push to `main`. A push to `main` only runs the tests.
 - Each installed copy updates itself. Windows only.
 
 ## Releasing
@@ -14,7 +14,7 @@ git tag v1.0.1
 git push origin v1.0.1
 ```
 
-The tag is the version: the workflow writes it into `package.json` for that build, so nothing needs a version bump in a commit. `.github/workflows/release.yml` then runs the typecheck and tests, publishes the Windows installer as a GitHub Release, and deploys the web sandbox. The release stays a draft until every file is uploaded.
+The tag is the version: the workflow writes it into `package.json` for that build, so nothing needs a version bump in a commit. `.github/workflows/release.yml` then runs the typecheck and tests (`test.yml`, which also runs on every push to `main`), publishes the Windows installer as a GitHub Release, and deploys the web sandbox. The release stays a draft until every file is uploaded.
 
 One-time setup, on GitHub: Settings -> Environments -> `github-pages` -> add a **tag** rule `v*`. It allows only `main`, so the sandbox deploy would be refused.
 
@@ -31,10 +31,9 @@ A restart must not lose typing, and closing the window had the same gap:
 
 ## Check after the first release
 
-Install `v1.0.1` from the release page, push `v1.0.2`, and confirm that the button appears, the restart lands on 1.0.2, the notes are all there, and the sandbox shows the new version. Confirm too that a push to `main` deploys nothing.
+Install `v1.0.1` from the release page, push `v1.0.2`, and confirm that the button appears, the restart lands on 1.0.2, the notes are all there, and the sandbox shows the new version. Confirm too that a push to `main` runs the tests and deploys nothing.
 
 ## Not included
 
 - macOS and Linux releases.
 - Code signing. Windows SmartScreen may warn when the installer is run by hand.
-- Checks on pushes to `main`: the typecheck and tests now run only for a tag.

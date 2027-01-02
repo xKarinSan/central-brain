@@ -243,7 +243,7 @@ The server runs only while the app is open. It reads the open vault on each call
 
 ## Releases and auto-update (plan 15)
 
-A `v<a.b.c>` tag runs `.github/workflows/release.yml`, which publishes the Windows installer to GitHub Releases and the sandbox to GitHub Pages. In the installed app, `main/updater.ts` checks those releases, downloads a newer one and tells the page, which shows `UpdateButton`. Before quitting, the main process waits for saves in progress (`main/pendingWrites.ts`).
+A push to `main` runs the typecheck and tests (`.github/workflows/test.yml`). A `v<a.b.c>` tag runs `release.yml`, which runs them again and then publishes the Windows installer to GitHub Releases and the sandbox to GitHub Pages. In the installed app, `main/updater.ts` checks those releases, downloads a newer one and tells the page, which shows `UpdateButton`. Before quitting, the main process waits for saves in progress (`main/pendingWrites.ts`).
 
 ## Future boundary
 
