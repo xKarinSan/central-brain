@@ -1,6 +1,6 @@
 # Plan 06: Central Brain web sandbox
 
-Status: built, tested and deployed to <https://xkarinsan.github.io/central-brain/>. Source: the user's request for a browser version to gather end-user feedback and a wider audience.
+Status: built, tested and deployed to <https://xkarinsan.github.io/central-brain/>. Source: the user's request for a browser version to gather end-user feedback and a wider audience. Since 2/1/2027 it deploys from a version tag ([plan 15](15-releases-and-auto-update.md)).
 
 ## Context
 
@@ -240,6 +240,8 @@ Each tab holds its own in-memory index, so two open tabs could overwrite each ot
 - `seed.ts` copies the folder into `/vault` with `import.meta.glob` (text files as `?raw`, images as `?url`, then fetched). This runs only when IndexedDB holds no vault. `VaultService.init()` then rebuilds `index.json`, which can always be rebuilt.
 
 ### 9. Deploy (`.github/workflows/deploy-sandbox.yml`)
+
+**Replaced by [plan 15](15-releases-and-auto-update.md) (D54):** the workflow is now `release.yml`, and the sandbox deploys on a `v<a.b.c>` tag, not on a push to `main`. It ships together with a Windows installer, so D19 no longer holds. The steps below are as first built.
 
 - Runs on push to `main` and on `workflow_dispatch`, with `permissions: pages: write, id-token: write`.
 - Steps: `actions/setup-node` with Node 22, `npm ci --ignore-scripts` (skips the Electron download in `postinstall`), `npm run lint`, `npm run typecheck`, `npm test`, `npm run build:sandbox`, `actions/upload-pages-artifact` for `out/sandbox`, `actions/deploy-pages`.

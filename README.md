@@ -67,7 +67,7 @@ git tag v1.0.1
 git push origin v1.0.1
 ```
 
-See [plan 15](docs/plans/15-releases-and-auto-update.md), including the one-time GitHub setting it needs.
+See [plan 15](docs/plans/complete/15-releases-and-auto-update.md), including the one-time GitHub setting it needs.
 
 ## Run it
 
