@@ -241,6 +241,10 @@ On connect the server sends the client short instructions: search the vault stra
 
 The server runs only while the app is open. It reads the open vault on each call, so switching vaults needs no restart. The web sandbox has no server: its `mcp` calls are stubs.
 
+## Releases and auto-update (plan 15)
+
+A `v<a.b.c>` tag runs `.github/workflows/release.yml`, which publishes the Windows installer to GitHub Releases and the sandbox to GitHub Pages. In the installed app, `main/updater.ts` checks those releases, downloads a newer one and tells the page, which shows `UpdateButton`. Before quitting, the main process waits for saves in progress (`main/pendingWrites.ts`).
+
 ## Future boundary
 
 AI reaches the app only through the MCP server above; Claude is the harness (D49). If the app ever runs its own agent loop, that would be a separate local process the main process talks to, and the first place where service-style isolation would start to apply.

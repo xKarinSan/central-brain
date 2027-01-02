@@ -26,6 +26,8 @@ Source spec: Notion page "[28/11/2026] Frontend". UI references: `../designs/v1/
 
 14. [14-copy-link.md](14-copy-link.md): built: a Copy link button for notes, diagrams and projects (`central-brain#<type>#<id>`), understood by the MCP server
 
+15. [15-releases-and-auto-update.md](15-releases-and-auto-update.md): built, not yet released: a `v<a.b.c>` tag publishes a Windows installer and the web sandbox, and installed copies update themselves
+
 ## Stack (decided)
 
 Electron + electron-vite, React 18, TypeScript (strict), Tailwind, Zustand, TipTap (notes), `@excalidraw/excalidraw` (diagrams).

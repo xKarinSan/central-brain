@@ -41,7 +41,7 @@ A local-first desktop app that keeps your notes and diagrams in one place, with 
 
 - AI inside the app. There is no built-in chat or agent loop; the MCP server lets your own Claude do that work (D49).
 - Note generation from URLs (YouTube, Medium, Notion, Hello Interview).
-- An installer. The app runs from source (D19).
+- macOS and Linux installers. Only Windows is released.
 
 ## Try it in your browser
 
@@ -53,6 +53,21 @@ npm run build:sandbox    # build to out/sandbox
 npm run preview:sandbox  # serve that build
 npm run seed:sandbox     # regenerate the sample notes in src/sandbox/seed
 ```
+
+## Install it (Windows)
+
+Download `central-brain-<version>-setup.exe` from the [latest release](https://github.com/xKarinSan/central-brain/releases/latest) and run it. The installer is unsigned, so Windows SmartScreen may warn: choose **More info**, then **Run anyway**. The app updates itself after that: when a new version has downloaded, press **Restart to update** in the sidebar, or just close the app.
+
+## Release a version
+
+Push a tag. It becomes the version number, publishes the installer and redeploys the web sandbox; a push to `main` does neither.
+
+```bash
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+See [plan 15](docs/plans/15-releases-and-auto-update.md), including the one-time GitHub setting it needs.
 
 ## Run it
 
