@@ -397,6 +397,10 @@ export const IpcChannels = {
   /** Sent from main to the page with an McpEvent. */
   mcpEvent: 'mcp:event',
   appGetInfo: 'app:getInfo',
+  updateReady: 'update:ready',
+  updateInstall: 'update:install',
+  /** Sent from main to the renderer with the version of an update that has downloaded. */
+  updateDownloaded: 'update:downloaded',
   vaultGetStatus: 'vault:getStatus',
   vaultPickFolder: 'vault:pickFolder',
   vaultGetTree: 'vault:getTree',
@@ -462,6 +466,14 @@ export interface Api {
   }
   app: {
     getInfo(): Promise<AppInfo>
+  }
+  /** Auto-update of the installed Windows app (plan 15). */
+  update: {
+    /** The version that has downloaded and is waiting to be installed, or null. */
+    ready(): Promise<string | null>
+    /** Quits, installs the downloaded update and opens the app again. */
+    install(): Promise<void>
+    onReady(listener: (version: string) => void): () => void
   }
   note: {
     read(id: string): Promise<NoteContent>

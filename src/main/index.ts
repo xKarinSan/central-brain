@@ -9,6 +9,7 @@ import { registerClipIpc } from './ipc/clip'
 import { registerExportIpc } from './ipc/export'
 import { registerVideoIpc } from './ipc/video'
 import { hasPendingWrites, writesSettled } from './pendingWrites'
+import { registerUpdater } from './updater'
 import { registerMcp, setMcpWindow } from './mcp'
 import {
   closeVault,
@@ -101,6 +102,7 @@ app.whenReady().then(async () => {
   registerBrowserIpc(getClipService)
   await initVault()
   createWindow()
+  registerUpdater()
   await registerMcp()
 
   app.on('activate', () => {

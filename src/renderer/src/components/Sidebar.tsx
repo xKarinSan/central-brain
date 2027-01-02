@@ -14,6 +14,7 @@ import type { DropTarget } from '../lib/move'
 import { isSandbox } from '../lib/sandbox'
 import { SidebarFeedbackButton } from './SandboxBanner'
 import { SidebarResizeHandle } from './SidebarResizeHandle'
+import { UpdateButton } from './UpdateButton'
 import { clampSidebarWidth, useLayoutStore } from '../store/layoutStore'
 import { newBrowserPath } from '../store/tabsStore'
 import { useVaultStore } from '../store/vaultStore'
@@ -558,6 +559,7 @@ export function Sidebar({ vaultPath }: { vaultPath: string }): React.JSX.Element
             )}
           </NavLink>
         </nav>
+        <UpdateButton />
         {isSandbox && <SidebarFeedbackButton />}
         {newProject && <NewProjectDialog onClose={() => setNewProject(false)} />}
       </aside>

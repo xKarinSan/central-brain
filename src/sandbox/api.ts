@@ -168,6 +168,12 @@ export async function createSandbox(options: SandboxOptions): Promise<Sandbox> {
       onEvent: () => () => {}
     },
     app: { getInfo: async () => options.hooks.info },
+    // The web sandbox is reloaded to update it.
+    update: {
+      ready: async () => null,
+      install: async () => {},
+      onReady: () => () => {}
+    },
     note: {
       read: (id) => notes.read(requireId(id)),
       save: (id, markdown, title) => notes.save(requireId(id), markdown, title),

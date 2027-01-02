@@ -17,6 +17,15 @@ const api: Api = {
   app: {
     getInfo: () => ipcRenderer.invoke(IpcChannels.appGetInfo)
   },
+  update: {
+    ready: () => ipcRenderer.invoke(IpcChannels.updateReady),
+    install: () => ipcRenderer.invoke(IpcChannels.updateInstall),
+    onReady: (listener) => {
+      const handler = (_event: unknown, version: unknown): void => listener(String(version))
+      ipcRenderer.on(IpcChannels.updateDownloaded, handler)
+      return () => ipcRenderer.removeListener(IpcChannels.updateDownloaded, handler)
+    }
+  },
   note: {
     read: (id) => ipcRenderer.invoke(IpcChannels.noteRead, id),
     save: (id, markdown, title) => ipcRenderer.invoke(IpcChannels.noteSave, id, markdown, title),

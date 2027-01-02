@@ -39,6 +39,10 @@ linux:
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
+# Installed copies look here for updates (plan 15). A release is uploaded as a draft, and the
+# release workflow publishes it once every file is there.
 publish:
-  provider: generic
-  url: https://example.com/auto-updates
+  provider: github
+  owner: xKarinSan
+  repo: central-brain
+  releaseType: draft
